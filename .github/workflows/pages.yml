@@ -21,6 +21,7 @@ jobs:
       - run: node test/engine-smoke.js 100
       - run: node test/bot-memory.js
       - run: node test/wild-rule.js
+      - run: node test/no-peek.js
   deploy:
     needs: test
     runs-on: ubuntu-latest
