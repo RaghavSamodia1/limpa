@@ -313,6 +313,7 @@
     s.stack = deal.stack.map(get); s.discard = deal.discard.map(get); s.turn = deal.turn;
     return s;
   }
+  const cardNo = (c) => +String(c.id).slice(1);
   const cardById = (() => { let m = null; return (id) => { if (!m) m = new Map(buildCards().map((c) => [c.id, c])); return m.get(id); }; })();
 
   function teamScore(t) {
@@ -709,13 +710,23 @@
       if (tier === TIER.breakPure) act.confirmImpure = true;
       cands.push({ tier, act });
     }
-    const others = me.hand.filter((c) => c.id !== cardId);
-    const near = others.filter((c) => isWildType(c) || (!isWildType(card) && (c.r === card.r || (c.s === card.s && Math.abs(c.r - card.r) <= 2))));
+    const others = me.hand.filter((c) => c.id !== cardId), P0 = state.seats[seat] ? smartParams(state, seat) : CFG.smart;
+    // cards that can make a meld with it: for a natural card, wildcards and close cards; for a wildcard (a Joker or 2 taken
+    // from the pile), any two natural cards it can join (before, a wildcard was only paired with other wildcards, so the
+    // computers almost never took a Joker from the pile)
+    const near = isWildType(card) ? (P0.wildPick ? others.filter((c) => !isWildType(c)) : others.filter(isWildType))
+      : others.filter((c) => isWildType(c) || c.r === card.r || (c.s === card.s && Math.abs(c.r - card.r) <= 2));
     const sets = T.melds.filter((m) => m.type === 'set').length;
+    const P = P0, open = T.melds.filter((m) => m.type === 'seq' && !isComplete(m));
     for (const pair of combos(near, 2, 400)) {
       const cards = [card].concat(pair);
       const v = checkNewMeld(cards, sets);
-      if (v.ok) cands.push({ tier: rankNew(v.meld), act: { type: 'newMeld', cardIds: cards.map((c) => c.id) } });
+      if (!v.ok) continue;
+      let tier = rankNew(v.meld);
+      // a new run whose natural cards could extend a run of the same suit already on the table splits one long run into
+      // two short ones (Raghav's friend, 29 Nov 2026: "10-9-8 was down, Munnu opened 7-6-5"): try other uses first
+      if (P.splitPen && v.meld.type === 'seq' && cards.some((c) => !isWildType(c) && open.some((m) => m.suit === v.meld.suit && addOne(m, c).ok))) tier += P.splitPen;
+      cands.push({ tier, act: { type: 'newMeld', cardIds: cards.map((c) => c.id) } });
     }
     cands.sort((a, b) => a.tier - b.tier);
     for (const c of cands) if (c.tier <= limit && tryOn(state, seat, c.act)) return c.act;
@@ -861,7 +872,7 @@
     allSets: 0, wildNew: 1, wildAdd: 1, danger: 1, spendWild: 1, goOutCheck: 1,
     wildNewHand: 8, wildNewU: .3, wildAddLen: 4, wildAddU: .35, wildAddAny: .7,
     dangerW: 30, wildKeep: 70, wildBase: 15, sameRankW: 12, adjW: 26, gapW: 15, fitW: 60,
-    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
+    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, claimPureU: .75, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
     pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
@@ -1194,6 +1205,7 @@
     const s = clone(state), pool = s.stack.slice();
     s.seats.forEach((p, i) => { if (i !== seat) pool.push(...p.hand); });
     s.teams.forEach((t) => pool.push(...t.deck));
+    pool.sort((a, b) => cardNo(a) - cardNo(b));           // a fixed order first, so the deals depend only on what this player knows (test/no-peek.js)
     shuffle(pool); let k = 0;
     if (B) {
       const mem = mindOf(state, seat), byId = new Map(pool.map((c) => [c.id, c])), used = new Set();
@@ -1408,6 +1420,28 @@
   /* Finish drive: when the team is able to go out, look for a run of melds this turn that empties the hand
      (wildcards may be spent freely for it). Small depth-first search on copies of the game. */
   // goal 'claim': empty the hand while the team's extra deck is unclaimed (claims it), without spoiling a pure meld
+  // The order a careful player tries steps in when emptying the hand: natural cards onto unfinished melds, then new melds
+  // that don't split a run, then wildcard melds and finished melds, and last anything that spoils a pure meld. The search
+  // takes the first plan that works, so this decides which plan that is (it used to try the biggest new meld first).
+  function orderSteps(st, list) {
+    const seat = st.turn, T = st.teams[teamOf(seat)], hand = st.seats[seat].hand;
+    const card = (id) => hand.find((c) => c.id === id);
+    const open = T.melds.filter((m) => m.type === 'seq' && !isComplete(m));
+    const rank = (a) => {
+      if (a.type === 'addToMeld') {
+        const m = T.melds.find((x) => x.id === a.meldId), c = card(a.cardIds[0]), v = m && c ? addOne(m, c) : null;
+        if (!v || !v.ok) return 9;
+        if (meldPure(m) && !v.pure) return 8;                       // spoils a pure meld
+        if (isComplete(m)) return 5;
+        return isWildType(c) ? 4 : 0;
+      }
+      const cs = a.cardIds.map(card), wild = cs.some(isWildType);
+      const v = checkNewMeld(cs, T.melds.filter((m) => m.type === 'set').length);
+      const splits = v.ok && v.meld.type === 'seq' && cs.some((c) => !isWildType(c) && open.some((m) => m.suit === v.meld.suit && addOne(m, c).ok));
+      return (splits ? 3 : 1) + (wild ? 2 : 0) - cs.length * .01;
+    };
+    return list.map((a) => ({ a, k: rank(a) })).sort((x, y) => x.k - y.k).map((x) => x.a);
+  }
   function findGoOut(state, seat, P, goal) {
     const team = teamOf(seat), me = state.seats[seat], claim = goal === 'claim';
     if (me.hand.length > P.outMaxHand) return null;
@@ -1419,7 +1453,11 @@
     const cands = (st) => {
       const hand = st.seats[seat].hand, T = st.teams[team], sets = T.melds.filter((m) => m.type === 'set').length, out = [];
       for (const m of T.melds.slice().sort((a, b) => isComplete(a) - isComplete(b))) for (const c of hand) {     // unfinished melds take a card first
-        const v = addOne(m, c); if (v.ok && !(claim && breaksPure(m, v))) out.push({ type: 'addToMeld', meldId: m.id, cardIds: [c.id], confirmImpure: true });
+        const v = addOne(m, c); if (!v.ok || (claim && breaksPure(m, v))) continue;
+        // claiming the extra deck early is not worth spoiling a meld that is still pure (Raghav's friend, 29 Nov: a Joker
+        // went onto a pure run with no show on); late in the game it may be
+        if (claim && P.claimPureU && meldPure(m) && !v.pure && urgency(st) < P.claimPureU) continue;
+        out.push({ type: 'addToMeld', meldId: m.id, cardIds: [c.id], confirmImpure: true });
       }
       for (const g of findNewMeldsAll(hand, sets, P, true)) if (checkNewMeld(g, sets).ok) out.push({ type: 'newMeld', cardIds: g.map((c) => c.id) });
       for (const g of findWildMelds(hand, sets, P, true)) out.push({ type: 'newMeld', cardIds: g.map((c) => c.id) });
@@ -1433,7 +1471,7 @@
         if (apply(s2, seat, { type: 'discard', cardId: hand[0].id }).ok && done(s2)) return [{ type: 'discard', cardId: hand[0].id }];
       }
       if (depth <= 0 || !hand.length) return null;
-      const list = cands(st).sort((a, b) => b.cardIds.length - a.cardIds.length).slice(0, P.outBranch);
+      const list = (P.outOrder ? orderSteps(st, cands(st)) : cands(st).sort((a, b) => b.cardIds.length - a.cardIds.length)).slice(0, P.outBranch);
       for (const act of list) {
         const s2 = clone(st), r = apply(s2, seat, act);
         if (!r.ok) continue;
