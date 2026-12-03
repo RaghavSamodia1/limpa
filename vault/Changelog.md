@@ -17,4 +17,5 @@
 - #20 Computers keep wildcards out of melds that are still pure unless the natural cards are gone, the game is nearly over, or it claims the deck / goes out
 - #21 Computers extend a team meld instead of opening a second one beside it; habit audit tool and four more fixes (finished melds last, no wildcard for a held card, wildcard melds join too, more careful throws)
 - #22 Computers take a Joker from the pile (bug), stop splitting runs after a pickup or in go-out plans, claim the deck early without spoiling pure melds; no-peeking test runs before every deploy
+- #23 Smoother table: cards glide through view switches and pile changes, no restarting pulses or messages, cheaper redraws; `tools/measure-smoothness.js`
 Earlier: 3D UI, themes, bots (Easy/Smart/Expert), online rooms, GitHub Pages hosting, assistance, staged turns (later removed).

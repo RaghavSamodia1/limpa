@@ -311,7 +311,7 @@ a.btn{text-decoration:none}
 .seat .nm{display:flex;align-items:center;gap:7px;max-width:31vw}
 .seat .nm::before{content:"";width:8px;height:8px;border-radius:50%;background:rgb(var(--tcrgb));flex:none}
 .seat.turn .nm{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:var(--e2)}
-.seat.turn .nm::before{background:var(--accent);animation:breathe 1.2s ease-in-out infinite}
+.seat.turn .nm::before{background:var(--accent);animation:breathe 1.2s ease-in-out infinite;animation-delay:var(--sync12,0s)}
 
 /* ---------- the dock: guide, view switcher, your seat, buttons, hand ---------- */
 .dock{position:absolute;left:0;right:0;bottom:0;height:var(--dock-h);z-index:7;pointer-events:none}
@@ -347,7 +347,7 @@ a.btn{text-decoration:none}
 
 /* ---------- highlights: what to tap next ---------- */
 .hc.must::before,.stackcard.can::before,.topdis.can::before,.meld.hover::before,.hc.hintc::before,.meld.hintm::before,.stackcard.hintg::before,.topdis.hintg::before{
-  content:"";position:absolute;inset:-4px;border-radius:calc(.3em + 4px);pointer-events:none;box-shadow:0 0 0 3px var(--accent);animation:breathe 1.4s ease-in-out infinite}
+  content:"";position:absolute;inset:-4px;border-radius:calc(.3em + 4px);pointer-events:none;box-shadow:0 0 0 3px var(--accent);animation:breathe 1.4s ease-in-out infinite;animation-delay:var(--sync14,0s)}
 .hc.hintc::before,.meld.hintm::before,.stackcard.hintg::before,.topdis.hintg::before{box-shadow:0 0 0 3px var(--good),0 0 0 7px rgba(var(--good-rgb),.18)}
 .meld.hintm{position:relative}
 .meld.hover::before{border-radius:12px;animation:none}
@@ -386,7 +386,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .fly{position:fixed;left:0;top:0;pointer-events:none;z-index:90;transform-origin:50% 50%;will-change:transform,opacity;backface-visibility:hidden}
 .fly .card{position:absolute!important;left:0!important;top:0!important;margin:0!important;transform:none!important;animation:none!important;width:100%;height:100%;box-shadow:0 8px 18px rgba(33,26,21,.2)}
 #toast{position:absolute;left:50%;bottom:calc(var(--dock-h) + 10px);transform:translateX(-50%);z-index:60;width:max-content;max-width:92%;pointer-events:none}
-#toast div{background:var(--ink);color:#fff;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:700;line-height:1.35;margin-top:8px;animation:rise .22s var(--ease-out);text-align:center;box-shadow:var(--e3)}
+#toast div{background:var(--ink);color:#fff;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:700;line-height:1.35;margin-top:8px;text-align:center;box-shadow:var(--e3)}
 #toast .err{background:var(--bad)}
 #toast .good{background:var(--good)}
 #app:not(.ingame) #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
@@ -400,8 +400,6 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 @keyframes rot{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}
   .hc.must::before,.stackcard.can::before,.topdis.can::before,.hc.hintc::before,.meld.hintm::before,.stackcard.hintg::before,.topdis.hintg::before,.seat.turn .nm::before{animation:none;opacity:1}}
-/* a view switch (Your melds / All / Pile): the mats ease in instead of snapping */
-.game.enter .zonewrap,.game.enter .mid{animation:matin .26s ease-out both}
 .score .n{transform-origin:left center}
 /* ---------------- how a game ends ----------------
    A small scene above the scores. Win: the sun comes up behind a fan of cards and paper confetti falls once.
