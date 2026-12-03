@@ -47,4 +47,10 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - **Loading screen** (`#splash` in index.html, styled inline so it shows before anything else loads): the sun rises behind a fan of three cards, then the wordmark and three dots; shown at least 1.1 s, fades out. 
 - **Game over** (`.fin` in the results sheet): win = sun rises behind the fan, paper confetti falls once in the team/accent colours, totals count up; lose = sun sets, the fan folds, greyer sky, a kind line ("Good game. Next one is yours."); draw = sun on the horizon. Plays once per game (`UI.modal.seen`), never with reduced motion. Calm on purpose: no flashing, no coins.
 - **Table motion:** cards already in melds slide (and resize) to their new place when a meld is added (same view only, at most 48 cards); a card that lands settles (scale 1.06 to 1, 180 ms); a score that changes bounces once; on a view switch the mats ease in (opacity, 260 ms).
+- **Smoothness rules** (Raghav, 3 Dec 2026: "make it smooth, remove animation breaks"; measured with `tools/measure-smoothness.js`, 40 s of play at 4x CPU slowdown):
+  - Every redraw rebuilds the page, so anything that animates must survive it: cards glide from where they *visually* are (the snapshot reads screen positions, mid-animation included); a view switch glides the cards (it used to fade the whole table from 25% every turn, a blink); a mat that newly appears fades in from 0; the old top card slides into the pile row.
+  - Pulses (`breathe`) take `animation-delay: var(--sync12/14)`, set from one clock at each redraw, so they continue mid-beat instead of restarting.
+  - Messages (`#toast`) keep their element across redraws and animate in once from code; a sheet pops only when it opens.
+  - `fitMelds` reuses the last size when a mat's melds and size are unchanged (most moves).
+  - Before -> after: teleporting cards 44 -> 0, freezes over 100 ms 28 -> 15, long-task time 5.5 s -> 3.2 s per 30 s, restarted pulses/messages on every move -> none.
 - **Icons:** one hand-drawn stroke set in `index.html` (`#i-…` symbols), used through `<svg class="ic"><use href="#i-…"/></svg>`.

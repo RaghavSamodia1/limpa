@@ -119,10 +119,22 @@ function toast(text, kind) {
   drawToasts();
   setTimeout(() => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); }, kind === 'err' ? 4000 : 2400);
 }
+// Messages keep their own element across redraws (a redraw used to rebuild them, so each one popped in again on every move)
 function drawToasts() {
   let el = document.getElementById('toast');
   if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('aria-live','polite'); app.appendChild(el); }
-  el.innerHTML = UI.toasts.map((t) => `<div class="${t.kind||''}">${esc(t.text)}</div>`).join('');
+  const want = new Set(UI.toasts.map((t) => String(t.id)));
+  [...el.children].forEach((d) => {
+    if (want.has(d.dataset.id) || d.dataset.out) return;
+    d.dataset.out = '1';
+    const a = d.animate ? d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }) : null;
+    if (a) a.finished.then(() => d.remove(), () => d.remove()); else d.remove();
+  });
+  UI.toasts.forEach((t) => {
+    if (el.querySelector(`[data-id="${t.id}"]`)) return;
+    const d = document.createElement('div'); d.dataset.id = String(t.id); if (t.kind) d.className = t.kind; d.textContent = t.text; el.appendChild(d);
+    if (d.animate && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) d.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.23,1,.32,1)' });   // once, when it appears
+  });
 }
 
 /* ---------------- lobby & game flow ---------------- */
@@ -767,7 +779,8 @@ function snapshot() {
     cards[el.dataset.cid] = Object.assign(geom(el, z === 'hand'), { zone: z, html: z === 'top' || z === 'hist' ? el.outerHTML : null });
   });
   const stack = app.querySelector('.stackcard'), deck = app.querySelector('.zonewrap.own .dstack');
-  return { viewer: UI.drawnViewer, view: UI.lastView, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
+  const shown = ['.zonewrap.own', '.zonewrap.opp', '.mid'].filter((q) => { const e = app.querySelector(q); return e && e.offsetParent; });
+  return { viewer: UI.drawnViewer, view: UI.lastView, shown, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
 }
 function launch(node, from, to, delay, fade, done) {
   const w = document.createElement('div'); w.className = 'fly';
@@ -829,14 +842,17 @@ function playFlights(before) {
       const g = geom(el, true), dx = prev.cx - g.cx, dy = prev.cy - g.cy;
       if (Math.abs(dx) + Math.abs(dy) > 1.5) el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { duration: 240, easing: 'cubic-bezier(.23,1,.32,1)' });
     }
-    else if (prev && prev.pw && sameView && glides < 48 && prev.zone === z && (z === 'meld' || z === 'hist')) {   // cards already on the table make room: they slide (and resize) to their new place
+    else if (prev && prev.pw && glides < (sameView ? 48 : 90) && (prev.zone === z || (pile(prev.zone) && pile(z))) && (z === 'meld' || z === 'hist' || z === 'top')) {   // (a thrown card pushes the old top card down into the pile row: it slides there)   // cards already on the table slide (and resize) to their new place, also when the view switches
       const r = el.getBoundingClientRect(); if (!r.width || !el.offsetWidth) return;
       const kx = r.width / el.offsetWidth, ky = r.height / el.offsetHeight;                 // screen pixels per layout pixel here (the table is tilted)
       const dx = (prev.cx - (r.left + r.width / 2)) / kx, dy = (prev.cy - (r.top + r.height / 2)) / ky, sc = prev.pw / r.width;
       if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(sc - 1) < .02) return;
       glides++;
-      el.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: 280, easing: 'cubic-bezier(.3,.2,.2,1)' });
+      el.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: sameView ? 280 : 320, easing: 'cubic-bezier(.3,.2,.2,1)' });
     }
+  });
+  if (!sameView && before.shown && !REDUCED) ['.zonewrap.own', '.zonewrap.opp', '.mid'].forEach((q) => {   // a mat that just came into view fades in (the others glide)
+    const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
   });
   if (before.scores && UI.G) UI.G.teams.forEach((t, i) => {            // a score that just changed gives a small bounce
     if (before.scores[i] === null || E.teamScore(t) === before.scores[i]) return;
@@ -871,23 +887,29 @@ function fitMelds() {
   app.querySelectorAll('.zone').forEach((zone) => {
     const melds = zone.querySelector('.melds'), first = melds && melds.querySelector('.tc');
     if (!first || !zone.offsetParent) return;                 // nothing to fit while a mat is hidden
+    // Most redraws leave a mat's melds as they were (a draw, a throw, the other team's move): reuse the size found last
+    // time instead of measuring the layout again (the search was a fifth of all the work on a phone during play)
+    const sig = [all, UI.tilt, zone.clientWidth, zone.clientHeight, ...[...melds.children].map((m) => m.querySelectorAll('.tc').length)].join(',');
+    const ck = zone.parentElement ? zone.parentElement.className : 'z', hit = FIT_CACHE.get(ck);
+    if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
+    const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
     const mw0 = Math.min(first.offsetWidth, MELD_MAX), lo0 = all ? MELD_MIN_ALL : MELD_MIN;
     const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight + 1; };
     let lo, hi;
     if (fits(mw0)) {                                           // room to spare: grow into it, up to the cap
       const top = Math.min(MELD_MAX, mw0 * 1.3);
-      if (fits(top)) return;
+      if (fits(top)) return done(top.toFixed(1) + 'px', 1);
       lo = mw0; hi = top;
     } else {
-      if (!fits(lo0)) { melds.style.setProperty('--mw', lo0 + 'px'); worst = Math.min(worst, lo0 / mw0); return; }   // still too many: the mat scrolls
+      if (!fits(lo0)) return done(lo0 + 'px', lo0 / mw0);      // still too many: the mat scrolls
       lo = lo0; hi = mw0;
     }
-    for (let i = 0; i < 7; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
-    melds.style.setProperty('--mw', lo.toFixed(1) + 'px');
-    worst = Math.min(worst, lo / mw0);
+    for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+    done(lo.toFixed(1) + 'px', Math.min(1, lo / mw0));
   });
   return worst;
 }
+const FIT_CACHE = new Map();
 
 /* ---------------- render ---------------- */
 function render(carry) {
@@ -904,8 +926,18 @@ function render(carry) {
   if (UI.cover !== null && UI.screen === 'game') html += renderCover();
   if (UI.net && UI.net.status === 'lost' && UI.screen === 'game') html += '<div class="netbar">Connection lost. Reconnecting…</div>';
   app.classList.toggle('ingame', UI.screen === 'game');
-  app.innerHTML = html + '<div id="toast" aria-live="polite"></div>';
+  const toastEl = document.getElementById('toast');
+  app.innerHTML = html;
+  if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
   drawToasts();
+  // a sheet or menu pops in when it opens, not again on every redraw while it stays open
+  const mkey = UI.modal ? UI.modal.type + (UI.modal.seat === undefined ? '' : '') : '';
+  if (mkey && mkey === UI.lastModalKey) app.querySelectorAll('.modal,.ov').forEach((e) => { e.style.animation = 'none'; });
+  UI.lastModalKey = mkey;
+  // glows and pulses run on one clock, so a redraw picks them up mid-beat instead of restarting them
+  const now = performance.now();
+  document.documentElement.style.setProperty('--sync12', -(now % 1200).toFixed(0) + 'ms');
+  document.documentElement.style.setProperty('--sync14', -(now % 1400).toFixed(0) + 'ms');
   Object.keys(keep).forEach((id)=>{ const el=document.getElementById(id); if (el) { el.scrollLeft=keep[id][0]; el.scrollTop=keep[id][1]; } });
   if (UI.shake) { const el = document.querySelector(UI.shake); if (el) el.classList.add('shake'); UI.shake = null; }
   if (UI.modal && UI.modal.type === 'results' && !UI.modal.seen) {          // the ending plays once, not on every redraw
