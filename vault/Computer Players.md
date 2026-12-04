@@ -96,5 +96,20 @@ Still open: 17% of throws fit some opponent meld (mostly no safe card left; a sm
 - `test/wild-rule.js`: 7-2(=6)-5-4-3 of clubs early on, a Joker in hand: it stays in hand (Smart and Expert).
 - Not a deck change: Jokers stay 4 (a misread "reduce Jokers to 2" was built and reverted before shipping).
 
+## Rule hunt (Raghav, 4 Dec 2026: "this rule made it smarter, find more such rules")
+Built as switches (off) in `CFG.smart`, each measured Smart with team play vs current, 3200 games unless noted. None beat noise, so all stay off:
+| Rule | Param | Decisive |
+|---|---|---|
+| Spend a Joker before a 2 (a 2 can still be natural) | `jokerFirst` | 49.5% |
+| Follow the discard: a card the next player just threw or passed is safe | `followMul .3 / 0` | 49.7% / 49.1% |
+| Take a pile with a wildcard buried in it | `pileWild` | 51.2%, then 49.8% on 6400 fresh games (noise) |
+| Throw extra carefully when the next player has <= 4 cards | `dangerShort 1.6` | 50.0% |
+| Take any usable pile of 6+ | `bigPile 6` | 49.9% |
+| Never give the 7th card of their meld (stronger) | `dangerDone 80` | 50.1% |
+| No impure meld from a pickup while the team has no pure meld | `earlyImpure 3` | 49.4% |
+| Fewer 3-card wildcard melds (only 21% ever reach 7 cards) | `wildNewHand 99`, `wildNewU .6` | 50.2%, 49.2% (they still help empty the hand) |
+| Race: opponent can go out with <= 2-3 cards, play as if the game is ending (0.76 wildcards a game are left unused) | `raceHand 2 / 3` | 50.6% / 49.1% |
+Takeaway: `wild2` won because it removed a specific wasteful move (a Joker for one card, purity unchanged), not by adding caution; the general weights are already tuned. Measured facts kept for later: wildcards put on the table 10.5 a game, 30% of those melds ever score; pickups handed straight back 0 of 2,947.
+
 ## How to evaluate
 `node test/bot-eval.js 1600 smart smart '<newParamsJson>' '<oldParamsJson>'` (about 90 s). Expert games are slow (about 4 s per decision budget), use few games.
