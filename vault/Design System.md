@@ -1,6 +1,25 @@
-# Design system: "Morning" (one theme)
+# Design system: "Sunrise" (one theme; was "Morning")
 
 Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; hold yourself in the highest regard."
+
+## Sunrise (Raghav, 4 Dec 2026: "looks vibe coded, the colours aren't fun"; picked from mock-ups: "I like the gradients, remove some buttons and their borders, reduce borders")
+- **Gradients carry the look:** a peach-to-rose sky behind everything (`--sky`), an apricot table with a soft light, team-tinted gradient mats, gradient main buttons (`--grad-go`, saffron to raspberry), gradient selected chips (`--grad-ink`), gradient card backs (raspberry).
+- **Almost no borders:** buttons, chips, name pills, mats, toggles, inputs, lists and the dock have none; edges come from soft warm shadows (`--e1..3`, tinted brown, not grey) and frosted white (`--glass`). Drop targets are a soft tint, not a dashed line. Cards keep a near-invisible hairline plus a shadow (white on the table needs an edge).
+- **Fewer buttons:** "Join with a room code" became a link ("Have a code? Join"); "X is thinking" is plain text, not a box.
+- Contrast: main text 11.9:1 on the sky's darkest end, secondary 5.7 to 7.0:1, white on the main button 4.5:1 or more.
+- **Whole UI, not just colour** (Raghav: "not enough, just changes the colours; the whole UI to match"):
+  - Top bar: one frosted capsule (menu, scoreboard, help); the scoreboard is two halves with an italic "vs", scores in Fraunces; your team's half is tinted.
+  - Other players: avatar chips (emoji in a team-coloured ring); whose turn it is glows (`@keyframes glow`) and turns dark.
+  - Centre: the piles sit on a soft sun (`.mid::before`, radial gradient); stack count and timer chips use the dark gradient.
+  - Mats: 28 px corners, team-tinted gradient glass; the empty discard spot is a soft inset, not a dashed box.
+  - Cards: rounder corners (.36em), warm white gradient face, warm shadow; selected card = white gap + saffron ring + rose glow. Card back: raspberry gradient with sun rays and a gold sun carrying the "L".
+  - Buttons: all pills; dock "is thinking" shows that player's avatar and a dot trail.
+  - Sheets: menus, results and rules rise as rounded sheets with a grabber, over a raspberry-tinted blur.
+  - Main menu: the card fan rises in front of a sun with a horizon line; "Breakfast" in the button gradient.
+  - New game: team cards in a team-tinted gradient, team name in Fraunces in the team colour, avatars in team rings.
+- **Cards** (Raghav: "make the cards better"): number cards show the big suit centred on a soft round glow (`.cc::before`); aces get a thin ring and glow; court cards an italic Fraunces letter in a framed panel with a warm light; Jokers a violet gradient face with a gradient star; red is #C8243C; corner ranks weight 800.
+- **Suits as the game's icons** (Raghav: "use icons of the suits more often"): each team has an emblem, Bhujia ♦ and Kachori ♣ (`TEAM_SUIT`, `teamSuit()` in app.js): score chips, mat labels, team cards (new game, online room), results, pass-the-phone. The main menu shows ♠ ♥ ♣ ♦ under the wordmark; menu screens carry a faint scatter of suits (SVG tile on `.room`); sheet headings get a suit bullet in turn; screen titles a suit; the room code is framed in suits; the computer "thinks" by cycling through the four suits; an empty mat shows its team's ♣.
+- Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
 ## Direction
 A calm, warm, modern tabletop for a breakfast-named family game. **Removed casino cues:** green felt, wooden rim and planks, spotlight gradients, gold/yellow glows and pulsing rings, glossy candy buttons with thick bottom edges, 3D extruded logo, emoji everywhere, red patterned card backs with a coin logo, three colour themes.
