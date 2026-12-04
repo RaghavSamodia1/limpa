@@ -7,6 +7,16 @@ Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; 
 - **Almost no borders:** buttons, chips, name pills, mats, toggles, inputs, lists and the dock have none; edges come from soft warm shadows (`--e1..3`, tinted brown, not grey) and frosted white (`--glass`). Drop targets are a soft tint, not a dashed line. Cards keep a near-invisible hairline plus a shadow (white on the table needs an edge).
 - **Fewer buttons:** "Join with a room code" became a link ("Have a code? Join"); "X is thinking" is plain text, not a box.
 - Contrast: main text 11.9:1 on the sky's darkest end, secondary 5.7 to 7.0:1, white on the main button 4.5:1 or more.
+- **Whole UI, not just colour** (Raghav: "not enough, just changes the colours; the whole UI to match"):
+  - Top bar: one frosted capsule (menu, scoreboard, help); the scoreboard is two halves with an italic "vs", scores in Fraunces; your team's half is tinted.
+  - Other players: avatar chips (emoji in a team-coloured ring); whose turn it is glows (`@keyframes glow`) and turns dark.
+  - Centre: the piles sit on a soft sun (`.mid::before`, radial gradient); stack count and timer chips use the dark gradient.
+  - Mats: 28 px corners, team-tinted gradient glass; the empty discard spot is a soft inset, not a dashed box.
+  - Cards: rounder corners (.36em), warm white gradient face, warm shadow; selected card = white gap + saffron ring + rose glow. Card back: raspberry gradient with sun rays and a gold sun carrying the "L".
+  - Buttons: all pills; dock "is thinking" shows that player's avatar and a dot trail.
+  - Sheets: menus, results and rules rise as rounded sheets with a grabber, over a raspberry-tinted blur.
+  - Main menu: the card fan rises in front of a sun with a horizon line; "Breakfast" in the button gradient.
+  - New game: team cards in a team-tinted gradient, team name in Fraunces in the team colour, avatars in team rings.
 - Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
 ## Direction

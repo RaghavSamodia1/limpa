@@ -1104,7 +1104,7 @@ function renderGame() {
     const s = G.seats[seat];
     const on = G.turn === seat && G.phase !== 'over' && !UI.spinning;
     return `<div class="seat ${pos} ${on ? 'turn' : ''}" data-seat="${seat}" style="--tcrgb:var(--t${s.team}rgb)">
-      <div class="nm">${esc(s.name)}${s.away ? ' ⚠' : ''}</div></div>`;
+      <div class="nm"><span class="sava" aria-hidden="true">${s.avatar || '🙂'}</span><span class="snm">${esc(s.name)}${s.away ? ' ⚠' : ''}</span></div></div>`;
   };
   // Face-down hand with the player's real card count.
   const fan = (pos, seat) => {
@@ -1185,7 +1185,7 @@ function renderGame() {
       <button class="btn ${newValid ? 'green place' : ''}" data-act="newMeld" id="newBtn" ${on && selCards.length >= 3 ? '' : 'disabled'}>${newValid ? 'Place ✓' : 'New meld'}</button>
       ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
   else if (stage === 'watch' && UI.net && G.phase !== 'over' && !who.bot && !who.away && G.turn !== viewer) ctl = `<span class="ctl"><button class="btn" data-act="buzz" aria-label="Ring ${esc(who.name)}">🔔 Ring ${esc(who.name)}</button></span>`;
-  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${esc(who.away ? who.name + ' lost connection' : who.name === 'You' ? 'Your turn' : who.name + (who.bot ? ' is thinking…' : ' is playing…'))}</span></span>`;
+  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? esc(who.name + ' lost connection') : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${who.avatar || '🙂'}</span><span>${esc(who.name)} is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span>`}</span></span>`;
   else ctl = '<span class="ctl"></span>';
 
   const showTimer = myTurn && G.phase === 'draw' && UI.deadline;
@@ -1228,7 +1228,7 @@ function renderGame() {
     </div></div>
     <div class="hud">
       <button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
-      <div class="scorebar">${scoreChip(myTeam)}${scoreChip(oppTeam)}</div>
+      <div class="scorebar">${scoreChip(myTeam)}<span class="vs" aria-hidden="true">vs</span>${scoreChip(oppTeam)}</div>
       <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
     </div>
     <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
