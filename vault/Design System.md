@@ -17,6 +17,8 @@ Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; 
   - Sheets: menus, results and rules rise as rounded sheets with a grabber, over a raspberry-tinted blur.
   - Main menu: the card fan rises in front of a sun with a horizon line; "Breakfast" in the button gradient.
   - New game: team cards in a team-tinted gradient, team name in Fraunces in the team colour, avatars in team rings.
+- **Cards** (Raghav: "make the cards better"): number cards show the big suit centred on a soft round glow (`.cc::before`); aces get a thin ring and glow; court cards an italic Fraunces letter in a framed panel with a warm light; Jokers a violet gradient face with a gradient star; red is #C8243C; corner ranks weight 800.
+- **Suits as the game's icons** (Raghav: "use icons of the suits more often"): each team has an emblem, Bhujia ♦ and Kachori ♣ (`TEAM_SUIT`, `teamSuit()` in app.js): score chips, mat labels, team cards (new game, online room), results, pass-the-phone. The main menu shows ♠ ♥ ♣ ♦ under the wordmark; menu screens carry a faint scatter of suits (SVG tile on `.room`); sheet headings get a suit bullet in turn; screen titles a suit; the room code is framed in suits; the computer "thinks" by cycling through the four suits; an empty mat shows its team's ♣.
 - Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
 ## Direction

@@ -110,6 +110,9 @@ function cardHTML(c, cls, extra, inner) {
   return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
 }
 
+// Each team has a suit as its emblem: Bhujia the diamond (sharp, spicy), Kachori the club (round, puffed)
+const TEAM_SUIT = ['♦', '♣'];
+const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${TEAM_SUIT[t]}</span>`;
 function genId() { let s=''; for (let i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s; }
 function humans() { return UI.G ? UI.G.seats.map((s,i)=>s.bot?null:i).filter((i)=>i!==null) : []; }
 function toast(text, kind) {
@@ -989,6 +992,7 @@ function renderMenu() {
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
+      <div class="suitrow" aria-hidden="true"><span>♠</span><span class="r">♥</span><span>♣</span><span class="r">♦</span></div>
       <p class="sub">A team card game for four. Play on this phone, against the computer, or online with friends.</p>
     </header>
     <div class="menu-col">
@@ -1010,7 +1014,7 @@ function resumeButtons() {
 function renderJoin() {
   const pf = profile();
   return `<div class="screen join"><div class="room"></div>
-    <h1 class="logo" style="font-size:36px;margin:0">Join a game</h1>
+    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">♣</span> Join a game</h1>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
       <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${pf.avatar}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
@@ -1039,7 +1043,7 @@ function renderRoom() {
     const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Waiting for a friend…</span>' : '';
     return `<div class="seat-row ${!sp.bot && !sp.joined && i > 0 ? 'open' : ''}">${wait ? `<span class="ava dim">${ic('user')}</span>${wait}` : left}${right}</div>`;
   };
-  const team = (t) => `<div class="team panel t${t}"><div class="tname">${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
+  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
   const share = `<div class="sharerow">
       <button class="btn sm" data-act="share">${ic('share')}Share invite</button>
@@ -1056,8 +1060,8 @@ function renderRoom() {
 
 function renderLobby() {
   const L = UI.lobby;
-  const team = (t) => `<div class="team panel t${t}">
-      <input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t+1} name" />
+  const team = (t) => `<div class="team panel t${t}"><div class="thead">${teamSuit(t)}
+      <input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t+1} name" /></div>
       ${[t, t+2].map((i)=>`<div class="seat-row">
         <button class="ava" data-act="ava" data-seat="${i}" aria-label="Change avatar">${L.seats[i].avatar}</button>
         <input data-seatname="${i}" value="${esc(L.seats[i].name)}" maxlength="14" aria-label="Seat ${i+1} name" />
@@ -1066,7 +1070,7 @@ function renderLobby() {
     </div>`;
   const ready = L.seats.every((s)=>s.name.trim());
   return `<div class="screen lobby"><div class="room"></div>
-    <h1 class="logo" style="font-size:32px;margin:0">New game</h1>
+    <h1 class="logo" style="font-size:32px;margin:0"><span class="hsuit r" aria-hidden="true">♥</span> New game</h1>
     ${team(0)}${team(1)}
     <div class="level" role="group" aria-label="Computer skill"><span>Computer players</span>
       ${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}">${LEVEL_NAME[v]}</button>`).join('')}</div>
@@ -1118,8 +1122,8 @@ function renderGame() {
     const melds = T.melds.length
       ? T.melds.map((m) => meldHTML(m, own && playPhase, own && hintOn && H.meldId === m.id)).join('')
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
-    return `<div class="zonewrap ${own ? 'own' : 'opp'}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel">${esc(T.name)}</span>
+    return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
+      <span class="zlabel">${TEAM_SUIT[t]} ${esc(T.name)}</span>
       <div class="zone" id="${own ? 'ownArea' : 'oppArea'}">${deckHTML(t)}<div class="melds">${melds}</div></div></div>`;
   };
 
@@ -1280,7 +1284,7 @@ function renderCover() {
   return `<div class="ov"><div class="modal passbox">
     <div class="muted">Pass the phone to</div>
     <div class="ava">${s.avatar}</div>
-    <h2>${esc(s.name)}</h2><div class="muted" style="margin-bottom:14px">Team ${esc(T.name)}</div>
+    <h2>${esc(s.name)}</h2><div class="muted" style="margin-bottom:14px">${teamSuit(s.team)} Team ${esc(T.name)}</div>
     <button class="btn" data-act="reveal">I'm ${esc(s.name)}, show my cards</button>
   </div></div>`;
 }
@@ -1292,7 +1296,7 @@ function renderModal() {
     return `<div class="ov"><div class="modal passbox spinner">
       <div class="muted">${M.done?'First to play':'Choosing who starts…'}</div>
       <div class="ava">${s.avatar}</div><h2>${esc(s.name)}</h2>
-      <div class="muted">Team ${esc(G.teams[s.team].name)}</div></div></div>`;
+      <div class="muted">${teamSuit(s.team)} Team ${esc(G.teams[s.team].name)}</div></div></div>`;
   }
   if (M.type === 'install') {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -1389,7 +1393,7 @@ function renderModal() {
       <div class="finline">${line}</div>
       <div class="muted" style="text-align:center;font-size:12px">${R.reason==='out'?esc(G.seats[R.outSeat].name)+' went out':'The centre stack ran out'}</div>
       <table class="res">
-        <tr><th></th><th>${esc(b[0].name)}</th><th>${esc(b[1].name)}</th></tr>
+        <tr><th></th><th>${teamSuit(0)} ${esc(b[0].name)}</th><th>${teamSuit(1)} ${esc(b[1].name)}</th></tr>
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
         <tr><td>Impure melds</td><td>${b[0].impure}</td><td>${b[1].impure}</td></tr>
         <tr><td>Timpas</td><td>${b[0].timpas}</td><td>${b[1].timpas}</td></tr>

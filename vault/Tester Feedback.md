@@ -27,4 +27,5 @@ Raghav, 3 Dec 2026: "improve ui make it smooth remove animation breaks". Measure
 Raghav, 4 Dec 2026 (screen recording): "When the card goes to the pile it gets messed up, plus the icons on it are sized wrong; fix this animation and popping". Fixed in #24: the flying card is drawn at its real size, no landing bounce, mats slide with their cards on a view switch and stop clipping them.
 Raghav, 4 Dec 2026: "in a meld if there is already a 2, try and avoid additional Joker, add a level of hesitation; Jokers are 4". Done in #24 (`wild2`). See [[Computer Players]].
 Raghav, 4 Dec 2026: "looks vibe coded, the colours aren't fun"; after mock-ups: "I like the gradients, remove some buttons and their borders, reduce borders". Done in #25 (Sunrise). See [[Design System]].
+Raghav, 4 Dec 2026: "make the cards better and all the screens, use icons of the suits more often, then merge". Done in #25. See [[Design System]].
 Other reports: "joining a room takes too much time" (fixed by progress and retries, root cause unknown), "expert computer stalls for impure melds" (PR 11), "everything smaller" (reverted to per-stage views).

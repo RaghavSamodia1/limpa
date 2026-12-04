@@ -162,24 +162,28 @@ a.btn{text-decoration:none}
 /* ---------- cards ---------- */
 .card{position:relative;flex:none;background:linear-gradient(180deg,#FFFFFF 0%,#FFFBF6 100%);color:var(--suit-black);border-radius:.36em;border:1px solid rgba(var(--ink-rgb),.07);
   box-shadow:0 1px 2px rgba(120,40,10,.10),0 4px 10px rgba(120,40,10,.10);font-weight:700;line-height:1;user-select:none;-webkit-user-select:none}
-.card.red{color:var(--suit-red)}
-.card .cr{position:absolute;top:.14em;left:0;width:var(--sw);text-align:center;letter-spacing:-.03em;white-space:nowrap}
+.card.red{color:#C8243C}
+.card .cr{position:absolute;top:.14em;left:0;width:var(--sw);text-align:center;letter-spacing:-.03em;white-space:nowrap;font-weight:800}
 .card.ten .cr{letter-spacing:-.1em;margin-left:-.04em}
 .card .cs{position:absolute;top:1.12em;left:0;width:var(--sw);text-align:center;font-size:.9em}
-.card .cc{position:absolute;right:.12em;bottom:.06em;font-size:2.2em}
-.card .ace{position:absolute;left:var(--sw);right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:2.7em}
+.card .cc{position:absolute;left:var(--sw);right:.06em;top:.42em;bottom:.12em;display:flex;align-items:center;justify-content:center;font-size:2.15em;line-height:1;isolation:isolate}
+.card .cc::before{content:"";position:absolute;width:1.25em;height:1.25em;border-radius:50%;background:currentColor;opacity:.07;z-index:-1}
+.card .ace{position:absolute;left:var(--sw);right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:2.7em;isolation:isolate}
+.card .ace::before{content:"";position:absolute;width:1.05em;height:1.05em;border-radius:50%;border:.035em solid currentColor;opacity:.2;z-index:-1}
+.card .ace::after{content:"";position:absolute;width:.9em;height:.9em;border-radius:50%;background:currentColor;opacity:.06;z-index:-1}
 .card.has-ace .cc,.card.court .cc{display:none}
 .card .face{position:absolute;left:calc(var(--sw) + .04em);right:.18em;top:.2em;bottom:.2em;border-radius:.2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;
-  background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-rgb),.04));border:1px solid rgba(var(--accent-rgb),.22)}
-.card.red .face{background:linear-gradient(180deg,rgba(191,42,46,.07),rgba(191,42,46,.02));border-color:rgba(191,42,46,.2)}
-.card:not(.red) .face{background:linear-gradient(180deg,rgba(33,26,21,.06),rgba(33,26,21,.02));border-color:rgba(33,26,21,.16)}
-.card .face b{font-family:var(--font-display);font-weight:600;font-size:2em;line-height:1}
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-rgb),.04));border:0}
+.card.red .face{background:radial-gradient(circle at 50% 38%,rgba(255,214,170,.55),rgba(255,214,170,0) 60%),linear-gradient(170deg,rgba(214,40,58,.12),rgba(214,40,58,.03))}
+.card:not(.red) .face{background:radial-gradient(circle at 50% 38%,rgba(255,214,170,.55),rgba(255,214,170,0) 60%),linear-gradient(170deg,rgba(42,22,12,.10),rgba(42,22,12,.02))}
+.card .face::after{content:"";position:absolute;inset:.12em;border-radius:.14em;box-shadow:inset 0 0 0 .04em currentColor;opacity:.18;pointer-events:none}
+.card .face b{font-family:var(--font-display);font-weight:600;font-size:2.15em;line-height:1;font-style:italic}
 .card .face i{font-style:normal;font-size:.9em}
-.card.joker{background:linear-gradient(180deg,#fff 0,var(--wild-soft) 100%);color:var(--wild)}
+.card.joker{background:radial-gradient(circle at 70% 70%,rgba(167,139,250,.30),rgba(167,139,250,0) 55%),linear-gradient(170deg,#fff 0,#F1E9FF 100%);color:var(--wild)}
 .card.joker .cr{font-size:1.15em;top:.12em}
 .card .jl{position:absolute;top:2.1em;left:0;width:var(--sw);display:flex;justify-content:center;font-size:.36em;font-weight:700;letter-spacing:.06em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
 .hc .jl{top:2.6em;font-size:.4em}
-.jk{position:absolute;right:.12em;bottom:.04em;font-size:2.3em;line-height:1;color:var(--wild)}
+.jk{position:absolute;right:.12em;bottom:.04em;font-size:2.3em;line-height:1;background:linear-gradient(135deg,#9B6BFF,#5A3BB0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card.wild{background:linear-gradient(180deg,#fff 40%,var(--wild-soft) 100%)}
 .card .rep{position:absolute;left:2px;bottom:3px;font-size:.5em;background:var(--wild);color:#fff;padding:2px 4px;border-radius:5px;font-weight:700;letter-spacing:0}
 .card .xd{position:absolute;bottom:.3em;left:.3em;width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 0 .08em #fff}
@@ -191,7 +195,7 @@ a.btn{text-decoration:none}
 /* table cards overlap so the left strip (rank over suit) shows; the last card is shown whole */
 .tc{--sw:var(--strip);width:var(--mw);height:var(--mh);font-size:calc(var(--mw)*.36);margin-right:calc(var(--strip) - var(--mw))}
 .tc:last-child{margin-right:0}
-.tc .cc{font-size:1.8em;right:.1em}
+.tc .cc{font-size:1.75em}
 /* hand cards */
 .hc{--sw:calc(var(--hw)*.42);position:absolute;top:0;left:50%;margin-left:calc(var(--hw)/-2);width:var(--hw);height:var(--hh);font-size:calc(var(--hw)*.36);
   transform:rotate(var(--rot,0deg)) translateY(var(--lift,0px));transform-origin:var(--org);transition:transform 160ms var(--ease-out),box-shadow 160ms;touch-action:none;cursor:grab;
@@ -268,7 +272,7 @@ a.btn{text-decoration:none}
 .stackcard,.topdis{position:absolute;left:0;top:0;width:100%;height:100%;font-size:calc(var(--mw)*.44);--sw:calc(var(--mw)*.5)}
 .stackcard{box-shadow:var(--th),0 8px 14px rgba(33,26,21,.18)}
 .topdis{transform:rotate(-3deg);box-shadow:0 1px 0 var(--line-2),0 2px 0 #fff,0 3px 0 var(--line-2),0 4px 0 #fff,0 5px 0 var(--line-2),0 10px 16px rgba(33,26,21,.16)}
-.topdis .cc{font-size:1.6em}
+.topdis .cc{font-size:1.75em}
 .stackcard.can,.topdis.can{cursor:pointer}
 .cnt,.stackwrap .count{position:absolute;right:-8px;bottom:-8px;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--grad-ink);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:var(--e1);pointer-events:none;z-index:3;font-variant-numeric:tabular-nums}
 .slot{position:absolute;inset:0;border:0;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),inset 0 2px 8px rgba(194,33,79,.10);border-radius:.36em;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--ink-2);text-align:center;line-height:1.15;padding:3px;background:rgba(255,255,255,.35)}
@@ -308,8 +312,8 @@ a.btn{text-decoration:none}
 .scorebar{flex:1;display:flex;justify-content:center;align-items:center;gap:4px;min-width:0}
 .vs{font-family:var(--font-display);font-style:italic;font-size:15px;color:var(--ink-3);padding:0 2px}
 .score{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:86px;background:transparent;border-radius:999px;padding:3px 16px 3px 28px;white-space:nowrap;box-shadow:none;color:var(--ink)}
-.score::before{content:"";position:absolute;left:11px;top:50%;margin-top:-5px;width:10px;height:10px;border-radius:50%;background:var(--t0)}
-.score.t1::before{background:var(--t1)}
+.score::before{content:"♦";position:absolute;left:10px;top:50%;transform:translateY(-52%);font-size:15px;line-height:1;color:var(--t0)}
+.score.t1::before{content:"♣";color:var(--t1)}
 .score.mine.t0{background:linear-gradient(150deg,#FFE9D4,#FFD3B0);color:var(--t0-text)}
 .score.mine.t1{background:linear-gradient(150deg,#DDF6F2,#B9EAE4);color:var(--t1-text)}
 .score .tn{font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1.15;max-width:100px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
@@ -459,3 +463,28 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .ctl .status{display:flex;align-items:center;justify-content:center;gap:10px}
 .ctl .status .sava{width:30px;height:30px;font-size:17px;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6)}
 .ctl .status .dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(1) infinite}
+/* ---------- suits as the game's own icons ----------
+   Each team has a suit emblem (Bhujia ♦, Kachori ♣): score chips, mat labels, team cards, results. The menu screens carry
+   a faint scatter of suits, sheet headings a suit bullet, and the computer "thinks" by cycling through the four suits. */
+.tsuit{display:inline-block;font-size:1.05em;line-height:1;color:var(--t0)} .tsuit.t1{color:var(--t1)}
+.thead{display:flex;align-items:center;gap:8px}
+.thead .tsuit{font-size:24px;flex:none;filter:drop-shadow(0 2px 3px rgba(var(--ink-rgb),.15))}
+.suitrow{display:flex;gap:14px;justify-content:center;font-size:20px;line-height:1;color:var(--ink);opacity:.8;margin-top:-2px}
+.suitrow .r{color:#C8243C}
+.hsuit{font-size:.8em;color:var(--ink-3)} .hsuit.r{color:#C8243C}
+.room{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg font-family='Arial' font-size='22' fill='%23C2214F' fill-opacity='.06'%3E%3Ctext x='8' y='30'%3E%E2%99%A0%3C/text%3E%3Ctext x='68' y='34' transform='rotate(14 78 26)'%3E%E2%99%A5%3C/text%3E%3Ctext x='34' y='88' transform='rotate(-12 44 80)'%3E%E2%99%A3%3C/text%3E%3Ctext x='92' y='100'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E"),var(--sky);background-size:120px 120px,auto}
+.game .room{background-image:none}
+.modal h3{display:flex;align-items:center;gap:8px}
+.modal h3::before{content:"♠";font-size:1.15em;color:var(--ink)}
+.modal h3:nth-of-type(4n+2)::before{content:"♥";color:#C8243C}
+.modal h3:nth-of-type(4n+3)::before{content:"♣";color:var(--ink)}
+.modal h3:nth-of-type(4n)::before{content:"♦";color:#C8243C}
+.ctl .status .dots::after{content:"♠";width:1em;margin-left:6px;text-align:center;font-size:1.1em;animation:suits 1.6s steps(1) infinite}
+@keyframes suits{0%{content:"♠";color:var(--ink)}25%{content:"♥";color:#C8243C}50%{content:"♣";color:var(--ink)}75%{content:"♦";color:#C8243C}}
+.empty::before{content:"♣  ";color:rgb(var(--tcrgb));font-size:1.1em}
+.codebox b{background:var(--grad-go);-webkit-background-clip:text;background-clip:text;color:transparent}
+.codebox small::before{content:"♠ ♥  ";letter-spacing:0} .codebox small::after{content:"  ♣ ♦";letter-spacing:0}
+.passbox .ava,.spinner .ava{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(var(--accent-rgb),.35),var(--e2)}
+table.res th .tsuit{margin-right:2px}
+table.res th{white-space:nowrap}
+.room-screen .tname b{font-family:var(--font-display);font-weight:600;font-size:22px;color:var(--tc)}
