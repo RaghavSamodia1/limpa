@@ -1,6 +1,13 @@
-# Design system: "Morning" (one theme)
+# Design system: "Sunrise" (one theme; was "Morning")
 
 Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; hold yourself in the highest regard."
+
+## Sunrise (Raghav, 4 Dec 2026: "looks vibe coded, the colours aren't fun"; picked from mock-ups: "I like the gradients, remove some buttons and their borders, reduce borders")
+- **Gradients carry the look:** a peach-to-rose sky behind everything (`--sky`), an apricot table with a soft light, team-tinted gradient mats, gradient main buttons (`--grad-go`, saffron to raspberry), gradient selected chips (`--grad-ink`), gradient card backs (raspberry).
+- **Almost no borders:** buttons, chips, name pills, mats, toggles, inputs, lists and the dock have none; edges come from soft warm shadows (`--e1..3`, tinted brown, not grey) and frosted white (`--glass`). Drop targets are a soft tint, not a dashed line. Cards keep a near-invisible hairline plus a shadow (white on the table needs an edge).
+- **Fewer buttons:** "Join with a room code" became a link ("Have a code? Join"); "X is thinking" is plain text, not a box.
+- Contrast: main text 11.9:1 on the sky's darkest end, secondary 5.7 to 7.0:1, white on the main button 4.5:1 or more.
+- Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
 ## Direction
 A calm, warm, modern tabletop for a breakfast-named family game. **Removed casino cues:** green felt, wooden rim and planks, spotlight gradients, gold/yellow glows and pulsing rings, glossy candy buttons with thick bottom edges, 3D extruded logo, emoji everywhere, red patterned card backs with a coin logo, three colour themes.

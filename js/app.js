@@ -995,8 +995,7 @@ function renderMenu() {
       ${resumeButtons()}
       <button class="btn big" data-act="new">${ic('play', 'fill')}Play on this phone</button>
       <button class="btn ghost big" data-act="createRoom">${ic('users')}Play online with friends</button>
-      <button class="btn ghost" data-act="join">Join with a room code</button>
-      <div class="links"><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : '<button class="link" data-act="install">Add to home screen</button>'}</div>
+      <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : '<button class="link" data-act="install">Add to home screen</button>'}</div>
     </div></div>`;
 }
 

@@ -19,4 +19,5 @@
 - #22 Computers take a Joker from the pile (bug), stop splitting runs after a pickup or in go-out plans, claim the deck early without spoiling pure melds; no-peeking test runs before every deploy
 - #23 Smoother table: cards glide through view switches and pile changes, no restarting pulses or messages, cheaper redraws; `tools/measure-smoothness.js`
 - #24 Throw animation fixed (flying card at its real size, mats slide with their cards, no landing pop); computers hesitate to add a wildcard to a meld that already has a 2
+- #25 New look "Sunrise": gradients, almost no borders, fewer buttons
 Earlier: 3D UI, themes, bots (Easy/Smart/Expert), online rooms, GitHub Pages hosting, assistance, staged turns (later removed).
