@@ -60,4 +60,10 @@ for (const level of ['smart', 'expert']) {
   const a = E.botNextAction(G, 0);
   ok(a.type === 'addToMeld' && a.meldId === 'set', 'smart: Q of diamonds goes onto the unfinished set of queens, not the finished diamond run');
 }
+// A meld that already holds a 2: no Joker added on top of it just for one more card (Raghav, 4 Dec 2026). Here the 2 of
+// clubs stands in for the 6; a Joker could take the 6 and make the 2 natural, but the meld stays impure either way.
+for (const level of ['smart', 'expert']) {
+  const r = setup([['C', 7], ['C', 2], ['C', 5], ['C', 4], ['C', 3]], [['J', 0], ['S', 9], ['H', 6], ['D', 4], ['H', 11], ['D', 8]], { level });   // no clubs in hand, so nothing else extends it
+  ok(!/addToMeld/.test(r), level + ': 7-2(=6)-5-4-3 of clubs early in the game: the Joker stays in hand (' + r + ')');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

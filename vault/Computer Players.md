@@ -89,5 +89,12 @@ Still open: 17% of throws fit some opponent meld (mostly no safe card left; a sm
 - All four at Expert level vs without: 51.6% decisive, +13 a game (240 games): the same small edge, so they cost nothing and fix what people see.
 - **Rigged? No.** `test/no-peek.js` (runs before every deploy): for 240+ positions it reshuffles everything the player can't see (centre stack order, other hands, extra decks) and checks Smart and Expert make exactly the same move with the same random numbers. A planted cheat ("draw when a Joker is next") fails it at once. `determinize` now sorts the unseen pool before shuffling so its deals depend only on what the player knows. Likely cause of the feeling: the Joker bug left obvious piles.
 
+## A wildcard onto a meld that already has a 2 (Raghav, 4 Dec 2026)
+"In a meld if there is already a 2, try and avoid an additional Joker; add a level of hesitation" (also the friend's "4-5-2 + Joker"). In 5-4-2(=3) the engine lets a Joker take the 3 and makes the 2 natural: the meld grows by one card and stays impure, so a Joker is spent for one card. `smartMeldMoves` counted it as an ordinary add (only pure melds were guarded).
+- `wild2`: a wildcard goes onto a meld holding any 2 only to finish it (7 cards) or late (`wild2U .85`), and ranks 40 lower; using a wildcard taken from the pile tries other uses first (tier +3); go-out / claim plans try it after everything but spoiling a pure meld.
+- Ordinary-play cases 0.30 a game -> 0. Smart with team play, 3200 games: 51.3% decisive vs without.
+- `test/wild-rule.js`: 7-2(=6)-5-4-3 of clubs early on, a Joker in hand: it stays in hand (Smart and Expert).
+- Not a deck change: Jokers stay 4 (a misread "reduce Jokers to 2" was built and reverted before shipping).
+
 ## How to evaluate
 `node test/bot-eval.js 1600 smart smart '<newParamsJson>' '<oldParamsJson>'` (about 90 s). Expert games are slow (about 4 s per decision budget), use few games.
