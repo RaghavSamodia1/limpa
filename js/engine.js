@@ -708,7 +708,8 @@
       const act = { type: 'addToMeld', meldId: m.id, cardIds: [cardId] };
       const tier = rankAdd(m, v);
       if (tier === TIER.breakPure) act.confirmImpure = true;
-      cands.push({ tier, act });
+      const two = isWildType(card) && meldCards(m).some((x) => x.r === 2) && (state.seats[seat] ? smartParams(state, seat) : CFG.smart).wild2;
+      cands.push({ tier: two ? Math.min(TIER.breakPure, tier + 3) : tier, act });
     }
     const others = me.hand.filter((c) => c.id !== cardId), P0 = state.seats[seat] ? smartParams(state, seat) : CFG.smart;
     // cards that can make a meld with it: for a natural card, wildcards and close cards; for a wildcard (a Joker or 2 taken
@@ -723,6 +724,7 @@
       const v = checkNewMeld(cards, sets);
       if (!v.ok) continue;
       let tier = rankNew(v.meld);
+      if (P.earlyImpure && !v.meld.pure && completedInfo(T).pure === 0 && T.melds.every((m) => !meldPure(m))) tier += P.earlyImpure;   // no pure meld building yet: don't open an impure one with the top card
       // a new run whose natural cards could extend a run of the same suit already on the table splits one long run into
       // two short ones (Raghav's friend, 29 Nov 2026: "10-9-8 was down, Munnu opened 7-6-5"): try other uses first
       if (P.splitPen && v.meld.type === 'seq' && cards.some((c) => !isWildType(c) && open.some((m) => m.suit === v.meld.suit && addOne(m, c).ok))) tier += P.splitPen;
@@ -872,7 +874,7 @@
     allSets: 0, wildNew: 1, wildAdd: 1, danger: 1, spendWild: 1, goOutCheck: 1,
     wildNewHand: 8, wildNewU: .3, wildAddLen: 4, wildAddU: .35, wildAddAny: .7,
     dangerW: 30, wildKeep: 70, wildBase: 15, sameRankW: 12, adjW: 26, gapW: 15, fitW: 60,
-    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, claimPureU: .75, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
+    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
     pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
@@ -1063,7 +1065,7 @@
 
   // New melds that spend one wildcard: two to four natural cards plus a Joker or 2.
   function findWildMelds(hand, setsOnTable, P, late) {
-    const wild = hand.find(isWildType); if (!wild) return [];
+    const wild = (P.jokerFirst && hand.find((c) => c.s === 'J')) || hand.find(isWildType); if (!wild) return [];   // spend a Joker before a 2: a 2 can still be a real card later
     const nat = hand.filter((c) => !isWildType(c)); const out = [];
     for (const s of SUITS) {
       const cs = []; const seen = new Set();
@@ -1090,8 +1092,15 @@
     return out;
   }
 
+  // The other team can go out and one of them is down to a few cards: the end may come before this player's next turn,
+  // and wildcards left in hand score nothing, so play as if the game were nearly over.
+  function raceOn(state, seat, P) {
+    if (!P.raceHand) return false;
+    const o = 1 - teamOf(seat);
+    return canGoOut(state, o) && [0, 1, 2, 3].some((i) => teamOf(i) === o && state.seats[i].hand.length <= P.raceHand);
+  }
   function smartMeldMoves(state, seat, P, B) {
-    const me = state.seats[seat], T = state.teams[teamOf(seat)], u = urgency(state);
+    const me = state.seats[seat], T = state.teams[teamOf(seat)], u = raceOn(state, seat, P) ? Math.max(urgency(state), P.raceU) : urgency(state);
     const sets = T.melds.filter((m) => m.type === 'set').length, hand = me.hand, moves = [];
     const late = u > P.midSetU || hand.length <= P.midSetHand, seen = seenCounts(state, seat);
     const unseenB = (su, r) => (B ? B.free(su + r) : unseen(seen, su, r));
@@ -1100,7 +1109,12 @@
       for (const c of hand) {
         const v = addOne(m, c); if (!v.ok) continue;
         const usesWild = wasPure && !v.pure;
-        let score = P.addBase + len * P.addLenW + (m.type === 'set' ? 4 : 0);
+        // A meld that already holds a 2 has its wildcard (or soon will): a Joker or another 2 on top of it is spent for one
+        // card. Hesitate: only to finish the meld or near the end, and rank it lower (Raghav, 4 Dec 2026: "if there is
+        // already a 2, try and avoid an additional Joker")
+        const onTwo = P.wild2 && isWildType(c) && meldCards(m).some((x) => x.r === 2);
+        if (onTwo && !((len + 1 >= CFG.completeAt && !isComplete(m)) || u > P.wild2U)) continue;
+        let score = P.addBase + len * P.addLenW + (m.type === 'set' ? 4 : 0) - (onTwo ? P.wild2Pen : 0) - (P.jokerFirst && isWildType(c) && c.s !== 'J' ? 2 : 0);
         if (len + 1 === CFG.completeAt) score += P.completeW + (v.pure ? P.pureW : 0);
         if (P.doneLast && isComplete(m)) score = P.addBase - 10 + (len >= 10 && meldPure(m) ? len : 0);   // a finished meld scores nothing more (a long pure run may still grow into a Timpa): unfinished melds take the card first
         const act = { type: 'addToMeld', meldId: m.id, cardIds: [c.id] };
@@ -1165,10 +1179,16 @@
     let keep = 0;
     if (B && P.danger) {                                     // the next player is an opponent: what this card would hand them
       const q = (seat + 1) % 4, pile = state.discard.length + 1;
-      keep += P.dangerUse * useChance(state, B, q, c) * (1 + P.dangerPile * (pile - 1));
+      let use = useChance(state, B, q, c);
+      if (P.followMul !== 1 && !isWildType(c)) {                // the next player threw this very card, or declined it on the pile, not long ago: they have no use for it
+        const mem = mindOf(state, seat), k = ctype(c), recent = (l) => l && l[q] && l[q].some((e) => e.k === k && state.turnNo - e.t <= P.infAge);
+        if (recent(mem.threw) || recent(mem.passed)) use *= P.followMul;
+      }
+      if (P.dangerShort && state.seats[q].hand.length <= 4) use *= P.dangerShort;   // the next player is close to going out
+      keep += P.dangerUse * use * (1 + P.dangerPile * (pile - 1));
       if (!isWildType(c) && O.melds.some((m) => !isComplete(m) && meldCards(m).length === CFG.completeAt - 1 && addOne(m, c).ok)) keep += P.dangerDone;
     }
-    if (isWildType(c)) keep += P.spendWild ? P.wildKeep * (1 - u) + P.wildBase : 100;
+    if (isWildType(c)) keep += (P.spendWild ? P.wildKeep * (1 - u) + P.wildBase : 100) + (P.jokerFirst && c.s !== 'J' ? 3 : 0);
     else {
       for (const o of me.hand) {
         if (o.id === c.id || isWildType(o)) continue;
@@ -1411,6 +1431,8 @@
       const test = clone(state);
       if (apply(test, seat, { type: 'pickup' }).ok && findUseFor(test, seat, test.mustUse, P.pickTier)) {
         if (!CFG.botPilePayoff || !P.pilePayoff || simulating || pilePaysOff(state, seat).ok) return { type: 'pickup' };
+        if (P.pileWild && state.discard.slice(0, -1).some(isWildType)) return { type: 'pickup' };
+        if (P.bigPile && state.discard.length >= P.bigPile) return { type: 'pickup' };            // a big pile is worth a modest use of its top card   // a Joker or 2 buried in the pile comes with it
       }
     }
     if (!state.stack.length) return { type: 'endGame' };
@@ -1432,6 +1454,7 @@
         const m = T.melds.find((x) => x.id === a.meldId), c = card(a.cardIds[0]), v = m && c ? addOne(m, c) : null;
         if (!v || !v.ok) return 9;
         if (meldPure(m) && !v.pure) return 8;                       // spoils a pure meld
+        if (isWildType(c) && meldCards(m).some((x) => x.r === 2)) return 7;   // a wildcard onto a meld that already has a 2
         if (isComplete(m)) return 5;
         return isWildType(c) ? 4 : 0;
       }

@@ -18,4 +18,5 @@
 - #21 Computers extend a team meld instead of opening a second one beside it; habit audit tool and four more fixes (finished melds last, no wildcard for a held card, wildcard melds join too, more careful throws)
 - #22 Computers take a Joker from the pile (bug), stop splitting runs after a pickup or in go-out plans, claim the deck early without spoiling pure melds; no-peeking test runs before every deploy
 - #23 Smoother table: cards glide through view switches and pile changes, no restarting pulses or messages, cheaper redraws; `tools/measure-smoothness.js`
+- #24 Throw animation fixed (flying card at its real size, mats slide with their cards, no landing pop); computers hesitate to add a wildcard to a meld that already has a 2
 Earlier: 3D UI, themes, bots (Easy/Smart/Expert), online rooms, GitHub Pages hosting, assistance, staged turns (later removed).
