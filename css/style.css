@@ -432,3 +432,4 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .confetti i{position:absolute;top:-16px;left:var(--x);width:var(--w);height:calc(var(--w)*1.5);border-radius:2px;background:var(--c);opacity:0;animation:confetti var(--t) calc(.5s + var(--d)) cubic-bezier(.3,.1,.6,1) both}
 @keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(var(--r))}85%{opacity:1}100%{opacity:0;transform:translateY(96dvh) translateX(24px) rotate(calc(var(--r) + 540deg))}}
 .ov .modal{position:relative;z-index:2}
+.zone.settling{overflow:visible}

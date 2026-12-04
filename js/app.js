@@ -780,7 +780,8 @@ function snapshot() {
   });
   const stack = app.querySelector('.stackcard'), deck = app.querySelector('.zonewrap.own .dstack');
   const shown = ['.zonewrap.own', '.zonewrap.opp', '.mid'].filter((q) => { const e = app.querySelector(q); return e && e.offsetParent; });
-  return { viewer: UI.drawnViewer, view: UI.lastView, shown, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
+  const matAt = {}; shown.forEach((q) => { const r = app.querySelector(q).getBoundingClientRect(); matAt[q] = { x: r.left, y: r.top }; });
+  return { viewer: UI.drawnViewer, view: UI.lastView, shown, matAt, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
 }
 function launch(node, from, to, delay, fade, done) {
   const w = document.createElement('div'); w.className = 'fly';
@@ -807,14 +808,19 @@ function flyCard(el, from, delay) {
   const node = el.cloneNode(true);
   ['data-cid', 'data-id', 'data-act', 'data-drag', 'data-drop', 'role', 'aria-label', 'aria-pressed'].forEach((a) => node.removeAttribute(a));
   node.classList.remove('sel', 'must', 'fresh', 'deal', 'can');
+  // The clone flies outside the table, where the table's card sizes don't apply: give it the landing card's own text size
+  // and size variables, so its index and pips are drawn exactly as they will be when it lands (they used to fly oversized
+  // and shrink with a pop on landing: Raghav's recording, 4 Dec 2026)
+  const cs = getComputedStyle(el);
+  node.style.fontSize = cs.fontSize;
+  ['--mw', '--mh', '--strip', '--sw'].forEach((v) => { const x = cs.getPropertyValue(v); if (x) node.style.setProperty(v, x.trim()); });
   FLY.set(cid, (FLY.get(cid) || 0) + 1); el.style.visibility = 'hidden';
   launch(node, from, to, delay, false, () => {
     const k = (FLY.get(cid) || 1) - 1;
     if (k) { FLY.set(cid, k); return; }
     FLY.delete(cid);
     app.querySelectorAll(`[data-cid="${cid}"]`).forEach((e) => {
-      e.style.visibility = '';
-      if (e.animate) e.animate([{ scale: 1.06 }, { scale: 1 }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });   // settles as it lands
+      e.style.visibility = '';                                // lands as it is: no bounce (it read as a pop)
     });
   });
 }
@@ -828,8 +834,17 @@ function playFlights(before) {
     if (fan) { const r = fan.getBoundingClientRect(); src = { cx: r.left, cy: r.top, pw: UI.M ? UI.M.W * .1 : 40, tilt: UI.tilt, rot: 0 }; }
   }
   const pile = (zz) => zz === 'top' || zz === 'hist';
-  const sameView = before.view === UI.lastView;       // when the view switches everything moves at once: the mats fade in instead
+  const sameView = before.view === UI.lastView;
   let n = 0, glides = 0;
+  // On a view switch a mat that stays on screen slides to its new place (its box used to jump while its cards travelled,
+  // so they floated outside it); its cards glide inside it, so they move with the mat and settle into their new size.
+  const MAT_MS = 320, MAT_EASE = 'cubic-bezier(.3,.2,.2,1)', matShift = new Map();
+  if (!sameView && before.matAt && !REDUCED) Object.keys(before.matAt).forEach((q) => {
+    const e = app.querySelector(q); if (!e || !e.offsetParent) return;
+    const r = e.getBoundingClientRect(), o = before.matAt[q], k = r.width / (e.offsetWidth || r.width) || 1;
+    const dx = o.x - r.left, dy = o.y - r.top; if (Math.abs(dx) + Math.abs(dy) < 2) return;
+    matShift.set(e, { dx, dy, k });                     // started after every card below is measured, so their landing spots are the real ones
+  });
   app.querySelectorAll('[data-cid]').forEach((el) => {
     const z = zoneOf(el); if (z === 'other') return;
     const prev = before.cards[el.dataset.cid];
@@ -845,12 +860,20 @@ function playFlights(before) {
     else if (prev && prev.pw && glides < (sameView ? 48 : 90) && (prev.zone === z || (pile(prev.zone) && pile(z))) && (z === 'meld' || z === 'hist' || z === 'top')) {   // (a thrown card pushes the old top card down into the pile row: it slides there)   // cards already on the table slide (and resize) to their new place, also when the view switches
       const r = el.getBoundingClientRect(); if (!r.width || !el.offsetWidth) return;
       const kx = r.width / el.offsetWidth, ky = r.height / el.offsetHeight;                 // screen pixels per layout pixel here (the table is tilted)
-      const dx = (prev.cx - (r.left + r.width / 2)) / kx, dy = (prev.cy - (r.top + r.height / 2)) / ky, sc = prev.pw / r.width;
+      const mat = matShift.size ? matShift.get(el.closest('.zonewrap')) : null;    // the part of the move its mat already makes
+      const dx = (prev.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (prev.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = prev.pw / r.width;
       if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(sc - 1) < .02) return;
       glides++;
-      el.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: sameView ? 280 : 320, easing: 'cubic-bezier(.3,.2,.2,1)' });
+      const dur = sameView ? 280 : MAT_MS, zone = el.closest('.zone');
+      const a = el.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: dur, easing: MAT_EASE });
+      if (zone && zone.scrollHeight <= zone.clientHeight + 1) {         // a mat that doesn't scroll lets its cards show past its edge while they glide (they were cut off)
+        zone.classList.add('settling'); zone.__glides = (zone.__glides || 0) + 1;
+        const done = () => { if (--zone.__glides <= 0) zone.classList.remove('settling'); };
+        a.finished.then(done, done);
+      }
     }
   });
+  matShift.forEach((m, e) => e.animate([{ translate: (m.dx / m.k) + 'px ' + (m.dy / m.k) + 'px' }, { translate: '0px 0px' }], { duration: MAT_MS, easing: MAT_EASE }));
   if (!sameView && before.shown && !REDUCED) ['.zonewrap.own', '.zonewrap.opp', '.mid'].forEach((q) => {   // a mat that just came into view fades in (the others glide)
     const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
   });

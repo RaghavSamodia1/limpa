@@ -52,5 +52,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
   - Pulses (`breathe`) take `animation-delay: var(--sync12/14)`, set from one clock at each redraw, so they continue mid-beat instead of restarting.
   - Messages (`#toast`) keep their element across redraws and animate in once from code; a sheet pops only when it opens.
   - `fitMelds` reuses the last size when a mat's melds and size are unchanged (most moves).
+  - Flying cards are drawn outside the table, so a clone takes the landing card's computed `font-size` and `--mw/--mh/--strip/--sw` (it used to fly with an oversized index and pips and shrink on landing: Raghav's recording, 4 Dec). No bounce on landing.
+  - On a view switch, a mat that stays on screen slides to its new place and its cards glide inside it (the mat's move is subtracted from each card's), all started after every landing spot is measured; a mat's edge stops clipping while its cards glide (`.zone.settling`, until the last glide finishes).
   - Before -> after: teleporting cards 44 -> 0, freezes over 100 ms 28 -> 15, long-task time 5.5 s -> 3.2 s per 30 s, restarted pulses/messages on every move -> none.
 - **Icons:** one hand-drawn stroke set in `index.html` (`#i-…` symbols), used through `<svg class="ic"><use href="#i-…"/></svg>`.
