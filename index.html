@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
-<meta name="theme-color" content="#F6F2EA" />
+<meta name="theme-color" content="#FFE3C4" />
 <meta name="description" content="Limpa's Breakfast: a 2v2 team card game. Play with friends on one phone, or against the computer." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" href="icons/icon-192.png" />
-<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/icon-180.png" />
 <meta name="apple-mobile-web-app-title" content="Limpa's" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -19,17 +19,17 @@
 <link rel="stylesheet" href="css/style.css" />
 <style>
 /* Loading screen: styled here so it shows before the stylesheet, the fonts and the game code arrive */
-#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#F6F2EA;color:#211A15;pointer-events:none;transition:opacity .35s ease-out}
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(172deg,#FFE9CF 0%,#FFD7C2 48%,#FBCAD6 100%);color:#2A160C;pointer-events:none;transition:opacity .35s ease-out}
 #splash.out{opacity:0}
-#splash .sky{position:relative;width:200px;height:118px;overflow:hidden;border-bottom:2px solid #CFC3B1}
-#splash .sun{position:absolute;left:50%;bottom:-40px;width:104px;height:104px;margin-left:-52px;border-radius:50%;background:#D9731C;box-shadow:0 0 0 12px rgba(217,115,28,.16),0 0 0 26px rgba(217,115,28,.08);animation:sp-sun 1.1s cubic-bezier(.2,.8,.2,1) both}
-#splash .c{position:absolute;left:50%;bottom:8px;width:44px;height:62px;margin-left:-22px;border-radius:7px;background:#fff;border:1px solid #E0D7C8;box-shadow:0 4px 10px rgba(33,26,21,.14);transform-origin:50% 100%;font:700 20px/62px Georgia,serif;text-align:center;transform:translateX(var(--x)) rotate(var(--r));animation:sp-fan .7s cubic-bezier(.2,.8,.2,1) both}
+#splash .sky{position:relative;width:200px;height:118px;overflow:hidden;border-bottom:2px solid rgba(194,33,79,.25)}
+#splash .sun{position:absolute;left:50%;bottom:-40px;width:104px;height:104px;margin-left:-52px;border-radius:50%;background:radial-gradient(circle,#FFF2C8 0,#FFC98F 60%,#FFA77E 100%);box-shadow:0 0 0 12px rgba(255,180,120,.25),0 0 0 26px rgba(255,160,130,.12);animation:sp-sun 1.1s cubic-bezier(.2,.8,.2,1) both}
+#splash .c{position:absolute;left:50%;bottom:8px;width:44px;height:62px;margin-left:-22px;border-radius:8px;background:#fff;border:0;box-shadow:0 4px 10px rgba(33,26,21,.14);transform-origin:50% 100%;font:700 20px/62px Georgia,serif;text-align:center;transform:translateX(var(--x)) rotate(var(--r));animation:sp-fan .7s cubic-bezier(.2,.8,.2,1) both}
 #splash .c1{--r:-14deg;--x:-34px;color:#211A15;animation-delay:.25s}
-#splash .c2{--r:0deg;--x:0px;z-index:1;bottom:14px;background:#2C231C;border-color:#2C231C;color:#F6F2EA;font-style:italic;animation-delay:.35s}
-#splash .c3{--r:14deg;--x:34px;color:#B3261E;animation-delay:.45s}
+#splash .c2{--r:0deg;--x:0px;z-index:1;bottom:14px;background:linear-gradient(155deg,#C2335E,#8E1F4F 72%);border-color:#8E1F4F;color:#FFE2BE;font-style:italic;animation-delay:.35s}
+#splash .c3{--r:14deg;--x:34px;color:#C8243C;animation-delay:.45s}
 #splash .name{font:600 30px/1.05 "Fraunces",Georgia,"Times New Roman",serif;letter-spacing:-.01em;animation:sp-in .6s .5s ease-out both}
 #splash .dots{display:flex;gap:7px;animation:sp-in .4s .8s ease-out both}
-#splash .dots i{width:7px;height:7px;border-radius:50%;background:#857A6F;animation:sp-dot 1.1s ease-in-out infinite}
+#splash .dots i{width:7px;height:7px;border-radius:50%;background:#C2214F;animation:sp-dot 1.1s ease-in-out infinite}
 #splash .dots i:nth-child(2){animation-delay:.15s}
 #splash .dots i:nth-child(3){animation-delay:.3s}
 @keyframes sp-sun{from{transform:translateY(70px)}to{transform:none}}

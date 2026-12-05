@@ -1040,7 +1040,7 @@ function renderRoom() {
     else if (i === 0) right = `<span class="tag">Host</span>`;
     else if (sp.joined) right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="kick">Remove</button>` : `<span class="tag ok">Here ✓</span>`;
     else right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="cpu">Use computer</button>` : `<span class="tag">Waiting…</span>`;
-    const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Waiting for a friend…</span>' : '';
+    const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Open seat</span>' : '';
     return `<div class="seat-row ${!sp.bot && !sp.joined && i > 0 ? 'open' : ''}">${wait ? `<span class="ava dim">${ic('user')}</span>${wait}` : left}${right}</div>`;
   };
   const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
