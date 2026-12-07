@@ -997,8 +997,8 @@ function renderMenu() {
     </header>
     <div class="menu-col">
       ${resumeButtons()}
-      <button class="btn big" data-act="new">${ic('play', 'fill')}Play on this phone</button>
-      <button class="btn ghost big" data-act="createRoom">${ic('users')}Play online with friends</button>
+      <button class="btn big" data-act="new">${ic('cards')}Play on this phone</button>
+      <button class="btn ghost big" data-act="createRoom">${ic('friends')}Play online with friends</button>
       <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : '<button class="link" data-act="install">Add to home screen</button>'}</div>
     </div></div>`;
 }
@@ -1088,7 +1088,8 @@ const stackEdge = (n) => {
 
 function deckHTML(t) {
   const T = UI.G.teams[t];
-  return T.deckStatus === 'unclaimed' ? `<div class="deck" title="Extra deck: claim it by emptying your hand"><div class="back dstack"><b>${esc(T.name)}</b></div></div>` : '';
+  // a tab on the edge of the team's mat, not inside it: the mat is for melds (Raghav, 7 Dec 2026)
+  return T.deckStatus === 'unclaimed' ? `<div class="xdeck" title="${esc(T.name)}'s extra deck: claim it by emptying your hand"><div class="back dstack"></div><span>Extra deck</span></div>` : '';
 }
 
 function renderGame() {
@@ -1123,8 +1124,8 @@ function renderGame() {
       ? T.melds.map((m) => meldHTML(m, own && playPhase, own && hintOn && H.meldId === m.id)).join('')
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel">${TEAM_SUIT[t]} ${esc(T.name)}</span>
-      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}">${deckHTML(t)}<div class="melds">${melds}</div></div></div>`;
+      <span class="zlabel">${TEAM_SUIT[t]} ${esc(T.name)}</span>${deckHTML(t)}
+      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}"><div class="melds">${melds}</div></div></div>`;
   };
 
   const canDraw = myTurn && G.phase === 'draw' && G.stack.length;

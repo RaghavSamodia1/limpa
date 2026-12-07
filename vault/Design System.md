@@ -24,6 +24,8 @@ Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; 
   - `.game{isolation:isolate}`: the 3D table and hand stay under sheets; flying cards sit below sheets too (`.fly` z-index 40).
   - 320 px wide: tighter scoreboard so "Kachori" fits. Short screens (<= 620 px tall): player pills a little higher and the top mat lower, so its label clears them.
   - Online room: an empty seat reads "Open seat".
+- **Extra deck** (Raghav, 7 Dec 2026: "move the extra pile out of the team's play area"): a tab on the mat's top edge, right side (`.xdeck`: a tiny tilted card back plus "Extra deck"), opposite the team label; the mat holds only melds. On screens up to 360 px wide the label moves to the left edge so the two never meet. It keeps the `dstack` class, so claimed cards still fly from it.
+- **Button icons** (Raghav: "play icons are bad"): new filled icons, "Play on this phone" = two fanned cards with a heart cut out (`#i-cards`), "Play online with friends" = two friends (`#i-friends`), a softer play triangle (`#i-play`); on big buttons each sits in a round chip (white 22% on the gradient, the accent colour on a light button).
 - **App icon** (`tools/make-icon.js` renders icons/icon-512, 192, 180 from HTML): the sunrise sky, a glowing sun on the horizon, the raspberry sun-ray card back behind a white ace of spades; theme colour #FFE3C4; the loading screen matches (sky, sun, raspberry card back).
 - Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
