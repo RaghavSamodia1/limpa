@@ -511,3 +511,9 @@ table.res th{white-space:nowrap}
 .btn.big .ic{width:34px;height:34px;padding:5px;margin-left:-10px;border-radius:50%;background:rgba(255,255,255,.22);flex:none}
 .btn.big.ghost .ic{background:rgba(var(--ink-rgb),.07);color:var(--accent)}
 @media (max-width:360px){ .zlabel{left:16px;transform:none} .xdeck{right:12px} }   /* narrow: label left, extra-deck tab right */
+/* players' pictures: drawn breakfast characters (js/avatars.js) filling their circle */
+.ava,.sava{overflow:hidden;padding:0}
+.ava svg,.sava svg{width:100%;height:100%;display:block;border-radius:50%}
+.ava-emoji{display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.sava svg,.ctl .status .sava svg{transform:scale(1.28)}     /* small chips: zoom in on the character */
+.zonewrap:has(.xdeck) .zone{padding-top:30px}              /* room under the extra-deck tab for the first row's badges */

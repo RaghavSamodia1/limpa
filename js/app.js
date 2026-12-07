@@ -6,6 +6,8 @@
 'use strict';
 const E = window.LimpaEngine;
 const AVATARS = ['🥞','🍳','☕','🥐','🧇','🍩','🥟','🍪','🫖','🍯'];
+// a player's picture: the drawn breakfast character for their avatar (js/avatars.js), or the emoji itself
+const avaArt = (a) => (window.LimpaAvatars ? window.LimpaAvatars.html(a) : esc(a || '🙂'));
 const BOT_NAMES = ['Chunnu','Munnu','Tunnu','Pappu','Guddu','Bablu'];
 const LEVELS = ['easy', 'smart', 'expert'], LEVEL_NAME = { easy: 'Easy', smart: 'Smart', expert: 'Expert' };
 const SUIT_ORDER = { S:0, H:1, D:2, C:3, J:4 };
@@ -1017,7 +1019,7 @@ function renderJoin() {
     <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">♣</span> Join a game</h1>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
-      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${pf.avatar}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
+      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
       <label for="gidIn" class="muted jl">Room code (from your friend's invite)</label>
       <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(UI.joinCode || '')}" />
       <button class="btn big" data-act="doJoin">Join</button>
@@ -1034,8 +1036,8 @@ function renderRoom() {
   if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
   const seatRow = (i) => {
     const sp = L.seats[i], mine = i === (host ? 0 : N.mySeat);
-    let right = '', left = `<span class="ava">${esc(sp.avatar)}</span><span class="rname">${esc(sp.name)}${mine ? ' <i class="you">you</i>' : ''}</span>`;
-    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${esc(sp.avatar)}</button><input class="textin sm" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
+    let right = '', left = `<span class="ava">${avaArt(sp.avatar)}</span><span class="rname">${esc(sp.name)}${mine ? ' <i class="you">you</i>' : ''}</span>`;
+    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
     if (sp.bot) right = host ? `<button class="toggle on" data-act="roomSeat" data-seat="${i}" data-mode="open">Computer</button>` : `<span class="tag">Computer</span>`;
     else if (i === 0) right = `<span class="tag">Host</span>`;
     else if (sp.joined) right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="kick">Remove</button>` : `<span class="tag ok">Here ✓</span>`;
@@ -1063,7 +1065,7 @@ function renderLobby() {
   const team = (t) => `<div class="team panel t${t}"><div class="thead">${teamSuit(t)}
       <input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t+1} name" /></div>
       ${[t, t+2].map((i)=>`<div class="seat-row">
-        <button class="ava" data-act="ava" data-seat="${i}" aria-label="Change avatar">${L.seats[i].avatar}</button>
+        <button class="ava" data-act="ava" data-seat="${i}" aria-label="Change avatar">${avaArt(L.seats[i].avatar)}</button>
         <input data-seatname="${i}" value="${esc(L.seats[i].name)}" maxlength="14" aria-label="Seat ${i+1} name" />
         <button class="toggle ${L.seats[i].bot?'on':''}" data-act="botToggle" data-seat="${i}" aria-pressed="${L.seats[i].bot}">${L.seats[i].bot?'Computer':'Person'}</button>
       </div>`).join('')}
@@ -1109,7 +1111,7 @@ function renderGame() {
     const s = G.seats[seat];
     const on = G.turn === seat && G.phase !== 'over' && !UI.spinning;
     return `<div class="seat ${pos} ${on ? 'turn' : ''}" data-seat="${seat}" style="--tcrgb:var(--t${s.team}rgb)">
-      <div class="nm"><span class="sava" aria-hidden="true">${s.avatar || '🙂'}</span><span class="snm">${esc(s.name)}${s.away ? ' ⚠' : ''}</span></div></div>`;
+      <div class="nm"><span class="sava" aria-hidden="true">${avaArt(s.avatar)}</span><span class="snm">${esc(s.name)}${s.away ? ' ⚠' : ''}</span></div></div>`;
   };
   // Face-down hand with the player's real card count.
   const fan = (pos, seat) => {
@@ -1190,7 +1192,7 @@ function renderGame() {
       <button class="btn ${newValid ? 'green place' : ''}" data-act="newMeld" id="newBtn" ${on && selCards.length >= 3 ? '' : 'disabled'}>${newValid ? 'Place ✓' : 'New meld'}</button>
       ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
   else if (stage === 'watch' && UI.net && G.phase !== 'over' && !who.bot && !who.away && G.turn !== viewer) ctl = `<span class="ctl"><button class="btn" data-act="buzz" aria-label="Ring ${esc(who.name)}">🔔 Ring ${esc(who.name)}</button></span>`;
-  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? esc(who.name + ' lost connection') : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${who.avatar || '🙂'}</span><span>${esc(who.name)} is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span>`}</span></span>`;
+  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? esc(who.name + ' lost connection') : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${avaArt(who.avatar)}</span><span>${esc(who.name)} is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span>`}</span></span>`;
   else ctl = '<span class="ctl"></span>';
 
   const showTimer = myTurn && G.phase === 'draw' && UI.deadline;
@@ -1198,7 +1200,7 @@ function renderGame() {
   const ringStyle = showTimer ? `--ringbg:${ringBg(msLeft / (E.CFG.drawSeconds * 1000), msLeft <= 10000)}` : '';
   const me = G.seats[viewer];
   const meBlock = `<div class="me ${myTurn ? 'turn' : ''}" style="--tcrgb:var(--t${myTeam}rgb)">
-      <div class="ring" id="myRing" style="${ringStyle}"><div class="ava">${me.avatar}</div>${showTimer ? `<span class="chip ${msLeft <= 10000 ? 'low' : ''}" id="timer">⏱ ${Math.ceil(msLeft / 1000)}s</span>` : ''}</div>
+      <div class="ring" id="myRing" style="${ringStyle}"><div class="ava">${avaArt(me.avatar)}</div>${showTimer ? `<span class="chip ${msLeft <= 10000 ? 'low' : ''}" id="timer">⏱ ${Math.ceil(msLeft / 1000)}s</span>` : ''}</div>
       <div class="nm you">${esc(me.name)}</div></div>`;
 
   let handHTML;
@@ -1284,7 +1286,7 @@ function renderCover() {
   const s = UI.G.seats[UI.cover]; const T = UI.G.teams[s.team];
   return `<div class="ov"><div class="modal passbox">
     <div class="muted">Pass the phone to</div>
-    <div class="ava">${s.avatar}</div>
+    <div class="ava">${avaArt(s.avatar)}</div>
     <h2>${esc(s.name)}</h2><div class="muted" style="margin-bottom:14px">${teamSuit(s.team)} Team ${esc(T.name)}</div>
     <button class="btn" data-act="reveal">I'm ${esc(s.name)}, show my cards</button>
   </div></div>`;
@@ -1296,7 +1298,7 @@ function renderModal() {
     const s = G.seats[M.seat];
     return `<div class="ov"><div class="modal passbox spinner">
       <div class="muted">${M.done?'First to play':'Choosing who starts…'}</div>
-      <div class="ava">${s.avatar}</div><h2>${esc(s.name)}</h2>
+      <div class="ava">${avaArt(s.avatar)}</div><h2>${esc(s.name)}</h2>
       <div class="muted">${teamSuit(s.team)} Team ${esc(G.teams[s.team].name)}</div></div></div>`;
   }
   if (M.type === 'install') {
@@ -1333,7 +1335,7 @@ function renderModal() {
     return `<div class="ov"><div class="modal">
       <h2>Menu</h2>
       <h3>Players</h3>
-      <div class="rows">${G.seats.map((s, i) => `<div class="row" style="cursor:default"><span class="ava" style="width:34px;height:34px;font-size:18px">${s.avatar}</span>
+      <div class="rows">${G.seats.map((s, i) => `<div class="row" style="cursor:default"><span class="ava" style="width:34px;height:34px;font-size:18px">${avaArt(s.avatar)}</span>
         <span class="rl">${esc(s.name)}<small>${esc(G.teams[s.team].name)}</small></span>
         <button class="toggle ${s.bot ? 'on' : ''}" data-act="seatBot" data-seat="${i}" aria-pressed="${s.bot}">${s.bot ? 'Computer' : 'Person'}</button></div>`).join('')}</div>
       <p class="note">Switch any seat between a person and the computer, even mid-game.</p>
