@@ -19,6 +19,12 @@ Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; 
   - New game: team cards in a team-tinted gradient, team name in Fraunces in the team colour, avatars in team rings.
 - **Cards** (Raghav: "make the cards better"): number cards show the big suit centred on a soft round glow (`.cc::before`); aces get a thin ring and glow; court cards an italic Fraunces letter in a framed panel with a warm light; Jokers a violet gradient face with a gradient star; red is #C8243C; corner ranks weight 800.
 - **Suits as the game's icons** (Raghav: "use icons of the suits more often"): each team has an emblem, Bhujia ♦ and Kachori ♣ (`TEAM_SUIT`, `teamSuit()` in app.js): score chips, mat labels, team cards (new game, online room), results, pass-the-phone. The main menu shows ♠ ♥ ♣ ♦ under the wordmark; menu screens carry a faint scatter of suits (SVG tile on `.room`); sheet headings get a suit bullet in turn; screen titles a suit; the room code is framed in suits; the computer "thinks" by cycling through the four suits; an empty mat shows its team's ♣.
+- **Fit fixes** (Raghav, 5 Dec 2026: "the circles outsize the cards, find more issues and fix"; checked with `tools/check-screens.js` on 320 to 430 px phones):
+  - Glows and rings behind suits are capped to their space (`min(1.25em,86%)`, `aspect-ratio:1`), never past the card.
+  - `.game{isolation:isolate}`: the 3D table and hand stay under sheets; flying cards sit below sheets too (`.fly` z-index 40).
+  - 320 px wide: tighter scoreboard so "Kachori" fits. Short screens (<= 620 px tall): player pills a little higher and the top mat lower, so its label clears them.
+  - Online room: an empty seat reads "Open seat".
+- **App icon** (`tools/make-icon.js` renders icons/icon-512, 192, 180 from HTML): the sunrise sky, a glowing sun on the horizon, the raspberry sun-ray card back behind a white ace of spades; theme colour #FFE3C4; the loading screen matches (sky, sun, raspberry card back).
 - Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
 ## Direction
@@ -60,7 +66,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - **Seat names:** white pills with a team dot; dark pill for whoever's turn it is.
 - **Dock:** paper sheet with a hairline top; view switcher as a segmented control.
 - **Settings:** list rows with real switches (label left, switch right). Toasts: dark snackbars (red for errors, green for good news).
-- **App icon:** saffron square, the espresso card back behind a white ace of spades (`icons/`, rendered from an HTML source with Playwright).
+- **App icon:** see Sunrise above (`tools/make-icon.js`).
 - **Layout details:** the three name pills sit in one row under the top bar; the other players' face-down fans are kept in place but not drawn (cards still fly from that side); score chips are two lines (team name over score) so 3-digit scores never truncate; the All view tightens mats, piles and extra decks so an iPhone SE fits every meld.
 - **Card shape:** every card is 1 : 1.4 (hand cards 1 : 1.42). `--mh` is computed once on `:root`, so any rule that changes `--mw` must also set `--mh:calc(var(--mw)*1.4)`; forgetting it stretched the piles to 1 : 2.1 in the single-mat views (fixed, guarded by `test/layout.js`).
 - **Loading screen** (`#splash` in index.html, styled inline so it shows before anything else loads): the sun rises behind a fan of three cards, then the wordmark and three dots; shown at least 1.1 s, fades out. 
