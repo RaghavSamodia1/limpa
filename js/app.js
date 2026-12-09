@@ -771,10 +771,15 @@ const FLY = new Map();   // card id -> flights in progress
 // frames, so on a phone the card looked like it jumped to the pile and then crept (tester video, 6 Nov 2026).
 const FLY_MS = 400, FLY_EASE = 'cubic-bezier(.3,.2,.2,1)';
 const zoneOf = (el) => el.closest('.hand') ? 'hand' : el.closest('.topwrap') ? 'top' : el.closest('.history') ? 'hist' : el.closest('.meld') ? 'meld' : 'other';
+// Diagonal table (fork): the table is turned TROT degrees and scaled, the hand turned HROT and scaled HSCALE (as in
+// style.css), so a flying card takes the same angle and size as where it starts and lands.
+const TROT = 20, HROT = -16, HSCALE = .74;
 function geom(el, flat) {
   const r = el.getBoundingClientRect();
-  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, pw: flat ? el.offsetWidth : r.width, tilt: flat ? 0 : UI.tilt,
-    rot: flat ? (parseFloat(el.style.getPropertyValue('--rot')) || 0) : 0, nw: el.offsetWidth, nh: el.offsetHeight };
+  const a = TROT * Math.PI / 180, ar = (el.offsetHeight / el.offsetWidth) || 1.4;
+  const tableW = Math.sqrt((r.width * r.height) / ((Math.cos(a) + ar * Math.sin(a)) * (Math.sin(a) + ar * Math.cos(a))));   // the card's own width, from its turned bounding box
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, pw: flat ? el.offsetWidth * HSCALE : tableW, tilt: flat ? 0 : UI.tilt,
+    rot: flat ? (parseFloat(el.style.getPropertyValue('--rot')) || 0) + HROT : TROT, nw: el.offsetWidth, nh: el.offsetHeight };
 }
 function snapshot() {
   if (REDUCED || UI.dealing || UI.screen !== 'game' || !app.querySelector('.game')) return null;
@@ -859,14 +864,16 @@ function playFlights(before) {
     else if (src) from = src;
     if (from) flyCard(el, from, Math.min(n++, 14) * 28);
     else if (prev && prev.pw && z === 'hand' && prev.zone === 'hand' && !REDUCED) {          // a card that stayed in the hand glides to its new place (or lifts / drops) instead of snapping
-      const g = geom(el, true), dx = prev.cx - g.cx, dy = prev.cy - g.cy;
+      const g = geom(el, true), sx = prev.cx - g.cx, sy = prev.cy - g.cy, ha = -HROT * Math.PI / 180;
+      const dx = (sx * Math.cos(ha) - sy * Math.sin(ha)) / HSCALE, dy = (sx * Math.sin(ha) + sy * Math.cos(ha)) / HSCALE;   // the move in the turned hand's own directions
       if (Math.abs(dx) + Math.abs(dy) > 1.5) el.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0px 0px' }], { duration: 240, easing: 'cubic-bezier(.23,1,.32,1)' });
     }
     else if (prev && prev.pw && glides < (sameView ? 48 : 90) && (prev.zone === z || (pile(prev.zone) && pile(z))) && (z === 'meld' || z === 'hist' || z === 'top')) {   // (a thrown card pushes the old top card down into the pile row: it slides there)   // cards already on the table slide (and resize) to their new place, also when the view switches
       const r = el.getBoundingClientRect(); if (!r.width || !el.offsetWidth) return;
       const kx = r.width / el.offsetWidth, ky = r.height / el.offsetHeight;                 // screen pixels per layout pixel here (the table is tilted)
       const mat = matShift.size ? matShift.get(el.closest('.zonewrap')) : null;    // the part of the move its mat already makes
-      const dx = (prev.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (prev.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = prev.pw / r.width;
+      const sx = prev.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0), sy = prev.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0), ta = -TROT * Math.PI / 180;
+      const k = geom(el, false).pw / el.offsetWidth, dx = (sx * Math.cos(ta) - sy * Math.sin(ta)) / k, dy = (sx * Math.sin(ta) + sy * Math.cos(ta)) / k, sc = prev.pw / geom(el, false).pw;   // the move in the turned table's own directions
       if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(sc - 1) < .02) return;
       glides++;
       const dur = sameView ? 280 : MAT_MS, zone = el.closest('.zone');
@@ -1233,14 +1240,16 @@ function renderGame() {
       ${mid}
       ${zone(myTeam, true)}
     </div></div>
-    <div class="hud">
-      <button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
-      <div class="scorebar">${scoreChip(myTeam)}<span class="vs" aria-hidden="true">vs</span>${scoreChip(oppTeam)}</div>
-      <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
+    <div class="hud stats">
+      <div class="hudtop"><button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+        <span class="stk" aria-label="${G.stack.length} cards left in the centre">${G.stack.length}<small>left</small></span>
+        <button class="iconbtn" data-act="rules" aria-label="How to play">?</button></div>
+      <div class="scorebar">${scoreChip(myTeam)}${scoreChip(oppTeam)}</div>
+      <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
+      ${views}
     </div>
-    <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
     <div class="dock">
-      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3">🟠 Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
+      <div class="cta">${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3">🟠 Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
       <div class="actions">${meBlock}${ctl}</div>
       <div class="handwrap">${handHTML}</div>
     </div>
