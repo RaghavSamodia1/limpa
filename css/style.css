@@ -565,3 +565,28 @@ table.res th{white-space:nowrap}
 .plane{transform:translate(3%,2%) rotateZ(var(--trot)) scale(.79) rotateX(var(--tilt))}
 .handwrap{right:3%;width:61%;bottom:calc(16px + env(safe-area-inset-bottom))}
 .hand{transform:perspective(900px) rotateZ(var(--hrot)) rotateX(6deg) scale(.74)}
+/* pass 3, the band (Raghav, 10 Dec 2026: "top right is empty and so is bottom left; rework the mat"). The table is no
+   longer the old portrait mat turned: it is a wide band rising to the right at 20 degrees, sized in js/app.js (metrics)
+   so its top edge runs just under the stats card and its bottom edge just over the hand and buttons. The screen's sides
+   cut it on a slant, so their melds sit toward the upper right and ours toward the lower left, along the band. */
+.game .plane{left:50%;width:var(--bl);margin-left:calc(var(--bl)/-2);height:var(--bh);top:var(--btop);bottom:auto;
+  padding:16px 0 10px;gap:6px;justify-content:space-between;transform-origin:50% 50%;transform:rotateZ(var(--trot)) rotateX(calc(var(--tilt)*.6))}
+.game .tablefill{inset:0;border-radius:44px;
+  background:radial-gradient(ellipse 40% 60% at 62% 30%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),linear-gradient(160deg,var(--table) 0,var(--table-2) 100%);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 24px 50px -30px rgba(120,40,20,.35)}
+.game .zonewrap{width:var(--bzw)}
+.game .zonewrap.opp{transform:translateX(var(--bsh))}
+.game .zonewrap.own{transform:translateX(calc(var(--bsh)*-1));margin-top:14px}
+.game .mid{width:var(--bmw)}
+.game.show-own.show-opp .zone{padding:16px 8px 6px}
+.game .zonewrap.opp .zlabel{left:24px;transform:none}
+.game .zonewrap.own .zlabel{left:24px;transform:none}
+.stats .views{display:none}
+.hud.stats{width:min(40vw,154px)}
+.stats .score{padding:2px 10px 2px 24px}
+.stats .seat .sava{width:31px;height:31px}
+/* the pile's history rides beside the piles, in the band's free middle */
+.game .mid{justify-content:flex-start;padding-left:calc(var(--bmw)*.08)}
+.game .mid .history{display:flex;flex:1 1 auto;min-width:0;overflow:hidden;padding:0 0 0 6px;align-self:center}
+.game .mid .dir{display:none}
+@media (max-height:700px){ .game .plane{padding:12px 0 4px;gap:2px} .game .zonewrap.own{margin-top:10px} .game.show-own.show-opp .zone{padding:13px 6px 4px} }

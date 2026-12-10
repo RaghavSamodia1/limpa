@@ -751,13 +751,29 @@ function metrics(n, showHand) {
   const yf = Math.max(70, safeT + 78);         // far edge of the table on screen
   const yo = Math.max(10, safeT + 30);         // vanishing point of the perspective
   const ph = Math.max(300, PERSP * (yb - yf) / ((yf - yo) * s + PERSP * c));
-  return { W, H, hw, hh, rows, per, step, rowStep, R, actH, guideH, handH, dockH, safeT, safeB, ph, yo };
+  // The band (fork): a wide table rising to the right at |TROT| degrees. Its top edge passes just under the stats card's
+  // corner, its bottom edge just over the hand and the buttons, so it reaches into the top-right and bottom-left corners.
+  const t = Math.tan(Math.abs(TROT) * Math.PI / 180), cs = Math.cos(Math.abs(TROT) * Math.PI / 180);
+  const sc = app.querySelector('.hud.stats');
+  const statsR = 10 + (sc ? sc.offsetWidth : Math.min(W * .44, 178)), statsB = safeT + 8 + (sc ? sc.offsetHeight : 168);
+  const yTR = statsB + 10 - t * (W - statsR);                                     // top edge at the right side of the screen
+  const hHand = handH * HSCALE, handTopR = H - 16 - safeB - .96 * hHand - .05 * W;   // top of the turned hand at its right end
+  const xl = W * .36, ht = Math.tan(-HROT * Math.PI / 180);
+  const yBR = Math.min(handTopR - 10,
+    handTopR + ht * (W * .97 - xl) - t * (W - xl) - 10,                           // clear of the hand's lower left end
+    H - safeB - 14 - 118 - t * (W - 150));                                        // clear of the stacked buttons
+  const bh = Math.max(240, (yBR - yTR) * cs), bcy = (yTR + yBR) / 2 + t * W / 2;
+  const hv = (W / 2) / cs, m = 40;
+  const band = { h: bh, cy: bcy, L: 2 * (hv + t * bh / 2) + 40, zw: 2 * hv - t * (bh / 2 - m) - 18, sh: t * (bh / 2 + m) / 2, midw: 2 * hv - 2 * t * m - 24 };
+  return { W, H, hw, hh, rows, per, step, rowStep, R, actH, guideH, handH, dockH, safeT, safeB, ph, yo, band };
 }
 function setVars(M) {
   const st = app.style;
   st.setProperty('--dock-h', M.dockH + 'px'); st.setProperty('--act-h', M.actH + 'px'); st.setProperty('--guide-h', M.guideH + 'px'); st.setProperty('--hand-h', M.handH + 'px');
   st.setProperty('--ph', M.ph.toFixed(1) + 'px'); st.setProperty('--po', M.yo + 'px');
   st.setProperty('--sat', M.safeT + 'px');
+  const B = M.band; st.setProperty('--bh', B.h.toFixed(1) + 'px'); st.setProperty('--btop', (B.cy - B.h / 2).toFixed(1) + 'px'); st.setProperty('--bl', B.L.toFixed(1) + 'px');
+  st.setProperty('--bzw', B.zw.toFixed(1) + 'px'); st.setProperty('--bsh', B.sh.toFixed(1) + 'px'); st.setProperty('--bmw', B.midw.toFixed(1) + 'px'); st.setProperty('--trot', TROT + 'deg');
   st.setProperty('--tilt', UI.tilt + 'deg'); st.setProperty('--persp', PERSP + 'px');
 }
 
@@ -773,10 +789,10 @@ const FLY_MS = 400, FLY_EASE = 'cubic-bezier(.3,.2,.2,1)';
 const zoneOf = (el) => el.closest('.hand') ? 'hand' : el.closest('.topwrap') ? 'top' : el.closest('.history') ? 'hist' : el.closest('.meld') ? 'meld' : 'other';
 // Diagonal table (fork): the table is turned TROT degrees and scaled, the hand turned HROT and scaled HSCALE (as in
 // style.css), so a flying card takes the same angle and size as where it starts and lands.
-const TROT = 20, HROT = -16, HSCALE = .74;
+const TROT = -20, HROT = -16, HSCALE = .74;   // the table now rises to the right (Raghav, 10 Dec 2026)
 function geom(el, flat) {
   const r = el.getBoundingClientRect();
-  const a = TROT * Math.PI / 180, ar = (el.offsetHeight / el.offsetWidth) || 1.4;
+  const a = Math.abs(TROT) * Math.PI / 180, ar = (el.offsetHeight / el.offsetWidth) || 1.4;
   const tableW = Math.sqrt((r.width * r.height) / ((Math.cos(a) + ar * Math.sin(a)) * (Math.sin(a) + ar * Math.cos(a))));   // the card's own width, from its turned bounding box
   return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, pw: flat ? el.offsetWidth * HSCALE : tableW, tilt: flat ? 0 : UI.tilt,
     rot: flat ? (parseFloat(el.style.getPropertyValue('--rot')) || 0) + HROT : TROT, nw: el.offsetWidth, nh: el.offsetHeight };
@@ -928,7 +944,7 @@ function fitMelds() {
     const ck = zone.parentElement ? zone.parentElement.className : 'z', hit = FIT_CACHE.get(ck);
     if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
     const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
-    const mw0 = Math.min(first.offsetWidth, MELD_MAX), lo0 = all ? MELD_MIN_ALL : MELD_MIN;
+    const mw0 = Math.min(first.offsetWidth, MELD_MAX), lo0 = all ? (app.clientHeight < 700 ? 24 : MELD_MIN_ALL) : MELD_MIN;   // short phones: the band is thin
     const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight + 1; };
     let lo, hi;
     if (fits(mw0)) {                                           // room to spare: grow into it, up to the cap
@@ -1158,7 +1174,7 @@ function renderGame() {
   else if (G.mustUse && stage === 'play') g1 = 'Use the glowing card, or Return.';
   else if (G.finalTurn && stage === 'draw') g1 = 'Last turn: take the pile or end.';
   const deckNote = stage === 'play' && G.teams[myTeam].deckStatus === 'claimed' && !G.teams[myTeam].deckUsed;
-  const viewNow = UI.peek || (stage === 'draw' ? 'piles' : stage === 'play' ? 'mine' : 'all');   // big and simple by default; All is one tap away
+  const viewNow = 'all';   // fork: the band always shows both teams and the piles   // big and simple by default; All is one tap away
   const entering = UI.lastStage !== stage || UI.lastView !== viewNow;
   UI.lastStage = stage; UI.lastView = viewNow;
   const showOwn = viewNow === 'all' || viewNow === 'mine';          // by default the whole table is shown
@@ -1246,7 +1262,6 @@ function renderGame() {
         <button class="iconbtn" data-act="rules" aria-label="How to play">?</button></div>
       <div class="scorebar">${scoreChip(myTeam)}${scoreChip(oppTeam)}</div>
       <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
-      ${views}
     </div>
     <div class="dock">
       <div class="cta">${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3">🟠 Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
