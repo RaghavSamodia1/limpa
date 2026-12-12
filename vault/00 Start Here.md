@@ -2,6 +2,7 @@
 
 Open this folder (`vault/`) as an Obsidian vault. Claude reads it at the start of each session (see `CLAUDE.md` in the repo root). **Update the notes below whenever something is decided, built or reported.**
 
+- [[Launch]] the 15 Dec store launch: what ships, store rules, what Raghav must do, todo
 - [[Product]] what it is, who plays it, where it lives
 - [[Architecture]] files, how the UI and engine work
 - [[Game Rules Summary]] the rules that matter for code (full text: `docs/RULES.md`)

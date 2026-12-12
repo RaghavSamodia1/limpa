@@ -105,6 +105,7 @@
   root.LimpaAvatars = {
     keys: Object.keys(ART).filter((k) => k !== '🍽️'),
     has: (a) => !!ART[a],
+    name: (a) => ({ '🥞': 'Pancake', '🍳': 'Egg', '☕': 'Chai', '🥐': 'Croissant', '🧇': 'Waffle', '🍩': 'Donut', '🥟': 'Samosa', '🍪': 'Cookie', '🫖': 'Teapot', '🍯': 'Honey', '🍽️': 'Plate' }[a] || 'Picture'),
     // every call gets its own gradient ids, so many pictures on one screen never share (and break) a definition
     html: (a) => (ART[a] ? ART[a]('av' + (++n)) : `<span class="ava-emoji">${esc(a || '🙂')}</span>`),
   };

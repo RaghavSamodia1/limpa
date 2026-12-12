@@ -1,0 +1,56 @@
+# Store listing text
+
+Same text on both stores unless a line says otherwise. Keep it plain; avoid "for kids" wording (the audience is set to 18+).
+
+- **App name (30):** Limpa's Breakfast
+- **Subtitle, App Store (30):** Team card game for four
+- **Short description, Play (80):** A 2v2 team card game. Play against the computer or with friends, even offline.
+- **Category:** Games > Card. Secondary (App Store): Games > Board.
+- **Price:** Free, with an optional in-app purchase (Supporter pack) and tips.
+- **Keywords, App Store (100):** `card game,team,partners,2v2,melds,rummy,offline,friends,multiplayer,ranked,leaderboard,bots`
+- **Support URL:** `https://raghavsamodia1.github.io/limpa/` (needs the support email set in `js/config.js` so the privacy page shows it)
+- **Marketing URL:** same.
+- **Copyright:** 2026 Raghav Samodia
+
+## Promotional text (App Store, 170)
+Bhujia or Kachori? Grab a partner, build melds together and outscore the other team. Play the computer offline, or invite friends online.
+
+## Description
+Limpa's Breakfast is a team card game for four: two teams of two, Bhujia against Kachori. Draw, build melds with your partner and throw your way to the higher score.
+
+PLAY ANY WAY
+• Against the computer, offline, at Easy, Smart or Expert.
+• On one phone, passing it round the table.
+• Online with friends: share a 6-digit room code and play from your own phones.
+
+CLIMB THE LEADERBOARD
+• Make a free account (optional) to get a chess-style rating.
+• Rise from Toast to Grand Thali, see the top players and how your friends rank.
+
+PLAY WITH FRIENDS
+• Add friends by name or friend code.
+• See who is online and invite them to your room with one tap.
+
+MADE TO BE EASY ON THE EYES
+• Big cards, clear type, calm colours and simple controls.
+• New player help suggests a move at every step while you learn.
+
+FAIR AND PRIVATE
+• No ads. No tracking. The whole game is free.
+• You can play without an account. If you make one, you can download or delete your data any time.
+• Optional Supporter pack adds card backs and table colours; it never changes the game.
+
+## What's new (1.0.0)
+First release: ratings and a leaderboard, friends with an online dot, quick invites, and a new table for setting up a game.
+
+## App Review notes (App Store)
+- The full game works offline with computer players: tap "Play on this phone", then "Play".
+- Accounts are optional and use a one-time email code (no password, no third-party sign in, so Sign in with Apple is not required by 4.8).
+- To try accounts: tap Sign in on the main menu and use any email address you can read; a 6-digit code arrives within a minute. Accounts are open to anyone 18+, so no demo account is needed.
+- Account deletion: Settings > Delete my account (5.1.1(v)). Download my data: Settings > Download my data.
+- Players see each other's usernames and pictures. There is no chat. Name filter, Block and Report are on every player card (1.2).
+- Export compliance: only standard HTTPS (`ITSAppUsesNonExemptEncryption` = NO).
+
+## Screenshots
+Phone portrait. Needed: App Store 6.9" (1320 x 2868) and 6.5" (1284 x 2778); Play phone (1080 x 1920 or larger, 9:16).
+Shots, in order: the table mid-game, the New game table, the leaderboard, friends with online dots, the profile with the rating graph, the menu. Take them from the demo build (`index.html?demo`, which has sample players and friends) at those sizes once the look is final.

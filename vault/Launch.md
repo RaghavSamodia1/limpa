@@ -1,0 +1,54 @@
+# Launch: 15 December 2026 (App Store and Play Store)
+Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard and ranking like chess, friends with an online dot to invite quickly, settings, data protection and compliance. 15 Dec is the launch on the App Store and Play Store."
+
+## What ships
+- Play on this phone against the computer, with no account and no internet (unchanged, always free of sign in).
+- Online rooms with friends (unchanged PeerJS rooms), plus accounts on top:
+  - Sign in with an email code (no password, no web redirect, works inside the store app). Optional: only needed for ratings, the leaderboard and friends.
+  - Chess-style rating (Elo) for each account, rank titles, a leaderboard (everyone and friends).
+  - Friends: add by username or friend code, requests, an online dot, one-tap invite to your room.
+  - Settings page, privacy policy and terms in the app, export my data, delete my account.
+- Backend: Supabase (Postgres with row level security, email code sign in). Online dots come from a heartbeat call every 20 s (online = seen in the last 75 s), not Realtime. Free tier. Ratings are computed on the server, never trusted from a phone. Schema: `supabase/migrations/`, tests: `test/server-sql.js`.
+- Revenue: free game, no ads; an optional Supporter pack (looks only) and two tips, in the store apps only. See "Paying for itself" below.
+
+## Store rules that shape the work
+- **Apple 5.1.1(v):** an app that lets you create an account must let you delete it inside the app. Done in Settings.
+- **Apple 4.8:** Sign in with Apple is only required when the app offers another company's sign in (Google, Facebook). Email code sign in is our own, so it is not required.
+- **Apple 1.2 (user content):** usernames are seen by others, so: a name filter, block, and report a name. Done in the friend card.
+- **Apple 4.2 (minimum functionality):** web wrappers can be rejected. Ours plays fully offline with computer players, uses haptics, and has no browser chrome. Keep that in the review notes.
+- **Apple export compliance:** only standard HTTPS: `ITSAppUsesNonExemptEncryption` = NO.
+- **Google Play, new personal developer accounts** (made after 13 Nov 2023): a closed test with at least 12 testers opted in for 14 days in a row before production can be requested. If Raghav's account is new and personal, the public Play launch cannot be 15 Dec: start the closed test that day; public around 30 Dec at the earliest. Organisation accounts and older accounts are exempt.
+- **Google Play account deletion policy:** an in-app path and a web page where people can ask for deletion without the app. Web page: `privacy.html#delete` on the site.
+- **Privacy policy URL** is required by both stores: `https://raghavsamodia1.github.io/limpa/privacy.html`.
+- **India DPDP Act 2023:** notice, consent, purpose limits, deletion, a grievance contact. It treats anyone under 18 as a child and needs verifiable parental consent for a child's data. Decision for launch: **accounts are 18+**; anyone can play without an account (no personal data leaves the phone). Revisit with a parental consent flow later.
+- **GDPR / UK GDPR:** same notice and rights (access = export, erasure = delete); data stored in the Supabase region chosen at project creation (pick Mumbai `ap-south-1` for India players).
+
+## What only Raghav can do (each takes days)
+1. Apple Developer Program ($99/yr) and a Mac with Xcode to upload the build. Review is usually 1-2 days.
+2. Google Play Console ($25 once). Check the account type and date (see above). Identity checks can take days.
+3. Create a free Supabase project (region Mumbai), then give Claude the project URL and the anon public key (safe to share; the database rules protect the data). Then run `supabase/migrations/*.sql` in the SQL editor, or hand Claude a personal access token through the secure credential form so it can apply them.
+4. A support email shown in the store listings and the privacy policy (set `supportEmail` in `js/config.js`; the policy pages fill it in).
+5. **Email for sign-in codes:** Supabase's built-in sender only mails the project's own team, so players would get no code. Needs custom SMTP: a domain (about $10/yr, also gives the support address) plus Resend's free plan (3,000 emails/month). The Magic Link and Confirm signup templates must show `{{ .Token }}`. Steps in `docs/store/build.md`.
+6. **Purchases:** App Store Connect Paid Apps agreement, bank and tax; join the Small Business Program (15% fee); Play payments profile; create the three products (`supporter_pack`, `tip_small`, `tip_large`).
+7. Store listing: text in `docs/store/listing.md`, privacy and age answers in `docs/store/privacy-answers.md`, build steps in `docs/store/build.md`. Screenshots: Claude makes them once the look is final.
+8. Confirm the names used: the policy names Raghav Samodia (India) as the data controller and the app id is `io.github.raghavsamodia1.limpa`. Change both before the first upload if the stores will show a company instead.
+
+## Paying for itself (Raghav, 12 Dec: "add to this revenue model just enough for this to be able to pay for its own cost")
+- **Costs a year:** Apple $99, Google $25 once, a domain about $10, Supabase $0 (free plan: 500 MB, 50,000 monthly users; paused after a week with no traffic), Resend $0 (3,000 emails/month), PeerJS broker $0. **About $135 the first year, $110 after.** If the game outgrows the free plan: Supabase Pro $25/month, so about $410/yr.
+- **Income:** Supporter pack $2.99 (₹249 tier): 4 card backs and 3 table colours, looks only, never an edge. Tips $0.99 (Chai) and $4.99 (Breakfast). After the 15% small-business store fee and sales tax, about **$2.20 kept per pack**.
+- **Break-even:** about **60 packs in year one** (about 5 a month), 190 a year if Supabase Pro is ever needed. No ads, no subscription, nothing locked in the game, nothing sold on the web build (the web shows the looks and says the pack is in the store apps).
+- Why so small: Raghav asked for "just enough". Looks-only keeps the game fair and keeps store review simple (no loot boxes, no currencies).
+
+## Todo (12 Dec), status
+1. Launch plan (this note). Done.
+2. New game screen: players around a table, picture picker, skill as one control, Play always in reach. Done.
+3. Backend schema and server rules, tested on a local Postgres 16 (`test/server-sql.js`). Done.
+4. Sign up and sign in (email code), username and picture, 18+ and privacy consent. Done (demo server `?demo`).
+5. Ratings, ranks, leaderboard. Done.
+6. Friends, online dots, quick invite, block and report. Done.
+7. Settings page. Done.
+8. Privacy policy, terms (`privacy.html`, `terms.html`, also inside the app), export, delete, store privacy answers, fonts bundled (no Google Fonts). Done.
+9. Capacitor config, build script, store icon and splash, Android back button, listing text, build guide. Done; the native projects are made on Raghav's machines (`docs/store/build.md`).
+10. Supporter pack and tips (`js/shop.js`). Done.
+11. Tests (`test/accounts-ui.js`), vault notes, PR. Done.
+12. Waiting on Raghav: Supabase project and keys, SMTP and domain, support email, Apple and Google accounts and agreements, then the uploads.

@@ -147,7 +147,7 @@ function newLobby() {
   return {
     gameId: genId(), teamNames: ['Bhujia','Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'),
     seats: [
-      { name:'You', avatar:'🥞', bot:false },
+      { name:(store.get('name') || 'You').slice(0, 14), avatar:profile().avatar, bot:false },
       { name:BOT_NAMES[0], avatar:'🍳', bot:true },
       { name:BOT_NAMES[1], avatar:'☕', bot:true },
       { name:BOT_NAMES[2], avatar:'🥐', bot:true },
@@ -159,6 +159,7 @@ function startGame() {
   const L = UI.lobby;
   stopBot();
   UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, seats:L.seats.map((s)=>({...s, level:L.level})) });
+  UI.G.startedAt = Date.now();                 // with gameId: names this game for the rating server
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
@@ -371,9 +372,12 @@ let wakeLock = null;
 async function keepAwake() { try { if (navigator.wakeLock && document.visibilityState === 'visible' && UI.net) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (UI.net) keepAwake(); });
 
+// your account id, sent to the room so each phone can report the game for ratings (js/account.js); null when signed out
+const UID_RE = /^[0-9a-f-]{36}$/;
+const myUid = () => (window.Account && Account.state === 'in' && Account.session && UID_RE.test(Account.session.uid || '') ? Account.session.uid : null);
 function publicLobby() {
   const L = UI.lobby;
-  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, started: !!UI.G, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined })) };
+  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, started: !!UI.G, seats: L.seats.map((s, i) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined, uid: s.bot ? null : i === 0 ? myUid() : s.uid || null })) };
 }
 function broadcastLobby() {
   const N = UI.net; if (!isHost()) return;
@@ -468,7 +472,7 @@ function hostHello(key, m) {
   }
   Object.keys(N.peers).forEach((k) => { if (N.peers[k] === seat && k !== key) { N.tr.drop(k); delete N.peers[k]; } });
   N.peers[key] = seat;
-  Object.assign(L.seats[seat], { name, avatar, joined: true, bot: false });
+  Object.assign(L.seats[seat], { name, avatar, joined: true, bot: false, uid: UID_RE.test(m.uid || '') ? m.uid : null });
   N.tr.send(key, { t: 'welcome', seat, token: N.tokens[seat], code: N.code, lobby: publicLobby() });
   if (G) {
     const st = G.seats[seat]; const was = st.away || st.takenOver;
@@ -522,6 +526,7 @@ function startOnlineGame() {
   if (L.seats.some((s) => !s.bot && !s.joined)) { toast('Still waiting for everyone to join.', 'err'); return; }
   stopBot();
   UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
+  UI.G.startedAt = Date.now();
   Rec.start(UI.G, { mode: 'online' });
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
   UI.viewer = 0; UI.spinning = false; UI.dealing = true; setTimeout(() => { UI.dealing = false; }, 1600); resetDeckSeen();
@@ -550,7 +555,7 @@ function guestConnect() {
     onOpen() {
       const pf = profile(); N.lastMsg = Date.now(); N.stage = 'hello'; if (UI.screen === 'room' && !N.joined) render();
       const tr = N.tr, stamp = N.lastMsg;
-      const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token }); setTimeout(hello, 4000); } };
+      const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token, uid: myUid() }); setTimeout(hello, 4000); } };
       hello();
     },
     onMessage: guestMessage,
@@ -950,7 +955,10 @@ function render(carry) {
   else if (UI.screen === 'lobby') html = renderLobby();
   else if (UI.screen === 'room') html = renderRoom();
   else if (UI.screen === 'game') html = renderGame();
+  else if (window.Social && Social.screens[UI.screen]) html = Social.screens[UI.screen]();
+  else { UI.screen = 'menu'; html = renderMenu(); }
   if (UI.modal) html += renderModal();
+  if (window.Social) html += Social.overlay();
   if (UI.cover !== null && UI.screen === 'game') html += renderCover();
   if (UI.net && UI.net.status === 'lost' && UI.screen === 'game') html += '<div class="netbar">Connection lost. Reconnecting…</div>';
   app.classList.toggle('ingame', UI.screen === 'game');
@@ -981,6 +989,7 @@ function render(carry) {
   if (before) playFlights(before);
   UI.drawnViewer = UI.viewer;
   hideFlying();
+  if (window.Social) Social.afterRender();
 }
 window.addEventListener('resize', () => { if (UI.screen === 'game') render(); });
 
@@ -991,6 +1000,7 @@ function renderMenu() {
   const fan = [['S', 1], ['H', 13], ['D', 12]].map(([su, r], i) =>
     cardHTML({ id: 'm' + i, s: su, r }, '', `style="transform:translateX(${(i - 1) * 46}%) rotate(${(i - 1) * 9}deg)"`)).join('');
   return `<div class="screen menu"><div class="room"></div>
+    ${window.Social ? Social.menuBar() : ''}
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
@@ -1060,26 +1070,47 @@ function renderRoom() {
   return `<div class="screen room-screen"><div class="room"></div>${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
 }
 
+// The four seats drawn around a small table: you at the bottom, your partner opposite, the other team left and right.
+// Lines in each team's colour join partners, so "teammates sit opposite" needs no sentence (Raghav, 12 Dec 2026).
+// seat(i) returns the inside of one seat; centre is what sits in the middle of the table.
+const SEAT_POS = ['b', 'l', 't', 'r'];
+function seatTable(seat, centre) {
+  return `<div class="ntable"><div class="felt" aria-hidden="true"><i class="pline v"></i><i class="pline h"></i></div>
+    <div class="tcentre">${centre}</div>
+    ${[0, 1, 2, 3].map((i) => `<div class="nseat pos-${SEAT_POS[i]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
+}
+const LEVEL_NOTE = { easy: 'Relaxed. Misses chances, good for learning.', smart: 'Solid. Builds melds and watches the pile.', expert: 'Plans whole turns ahead. Hard to beat.' };
+function levelPicker(L, on) {
+  return `<div class="skill" role="group" aria-label="Computer skill"><span class="skl">Computer skill</span>
+    <div class="segs">${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}" ${on ? '' : 'disabled'}>${LEVEL_NAME[v]}</button>`).join('')}</div>
+    <p class="sknote">${on ? LEVEL_NOTE[L.level] : 'No computer players in this game.'}</p></div>`;
+}
+const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
 function renderLobby() {
   const L = UI.lobby;
-  const team = (t) => `<div class="team panel t${t}"><div class="thead">${teamSuit(t)}
-      <input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t+1} name" /></div>
-      ${[t, t+2].map((i)=>`<div class="seat-row">
-        <button class="ava" data-act="ava" data-seat="${i}" aria-label="Change avatar">${avaArt(L.seats[i].avatar)}</button>
-        <input data-seatname="${i}" value="${esc(L.seats[i].name)}" maxlength="14" aria-label="Seat ${i+1} name" />
-        <button class="toggle ${L.seats[i].bot?'on':''}" data-act="botToggle" data-seat="${i}" aria-pressed="${L.seats[i].bot}">${L.seats[i].bot?'Computer':'Person'}</button>
-      </div>`).join('')}
-    </div>`;
-  const ready = L.seats.every((s)=>s.name.trim());
+  const seat = (i) => {
+    const sp = L.seats[i];
+    return `<button class="ava big" data-act="avaPick" data-seat="${i}" aria-label="Change ${esc(sp.name || 'this player')}'s picture">${avaArt(sp.avatar)}</button>
+      <input class="sname" data-seatname="${i}" value="${esc(sp.name)}" maxlength="14" aria-label="Seat ${i + 1} name" />
+      <button class="mode ${sp.bot ? 'cpu' : ''}" data-act="botToggle" data-seat="${i}" aria-pressed="${sp.bot}" aria-label="${sp.bot ? 'Computer player, tap for a person' : 'Person, tap for a computer player'}">${ic(sp.bot ? 'cpu' : 'user')}${sp.bot ? 'Computer' : 'Person'}</button>`;
+  };
+  const ready = L.seats.every((s) => s.name.trim());
+  const bots = L.seats.some((s) => s.bot), people = L.seats.filter((s) => !s.bot).length;
   return `<div class="screen lobby"><div class="room"></div>
-    <h1 class="logo" style="font-size:32px;margin:0"><span class="hsuit r" aria-hidden="true">♥</span> New game</h1>
-    ${team(0)}${team(1)}
-    <div class="level" role="group" aria-label="Computer skill"><span>Computer players</span>
-      ${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}">${LEVEL_NAME[v]}</button>`).join('')}</div>
-    <p class="note" style="text-align:center;max-width:340px">Teammates sit opposite each other. With more than one person on this phone, you pass it between turns.</p>
-    <button class="btn big" data-act="play" ${ready?'':'disabled'} style="width:min(340px,100%)">${ic('play', 'fill')}Play</button>
-    <button class="btn ghost sm" data-act="home">${ic('back')}Back</button>
+    <header class="topbar"><button class="iconbtn" data-act="home" aria-label="Back">${ic('back')}</button><h1>New game</h1><span class="tb-sp"></span></header>
+    ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`)}
+    ${levelPicker(L, bots)}
+    <div class="lobby-foot">${people > 1 ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
+      <button class="btn big" data-act="play" ${ready ? '' : 'disabled'}>${ic('play', 'fill')}Play</button></div>
   </div>`;
+}
+function renderAvaPick(M) {
+  const cur = M.seat === 'me' ? profile().avatar : UI.lobby && UI.lobby.seats[M.seat] ? UI.lobby.seats[M.seat].avatar : '';
+  const taken = new Set(M.seat === 'me' || !UI.lobby ? [] : UI.lobby.seats.filter((s, i) => i !== M.seat).map((s) => s.avatar));
+  return `<div class="ov"><div class="modal sheet avapick" role="dialog" aria-label="Pick a picture">
+    <h2>Pick a picture</h2>
+    <div class="avagrid">${AVATARS.map((a) => `<button class="avaopt ${a === cur ? 'on' : ''} ${taken.has(a) ? 'taken' : ''}" data-act="pickAva" data-a="${a}" aria-pressed="${a === cur}" aria-label="${esc(window.LimpaAvatars ? LimpaAvatars.name(a) : a)}">${avaArt(a)}</button>`).join('')}</div>
+    <button class="btn ghost sm" data-act="close">Done</button></div></div>`;
 }
 
 const stackEdge = (n) => {
@@ -1294,6 +1325,7 @@ function renderCover() {
 
 function renderModal() {
   const M = UI.modal; const G = UI.G;
+  const sm = window.Social && Social.modal(M); if (sm) return sm;
   if (M.type === 'spin') {
     const s = G.seats[M.seat];
     return `<div class="ov"><div class="modal passbox spinner">
@@ -1310,6 +1342,7 @@ function renderModal() {
       ${ios ? '<p class="muted" style="font-size:14px">On iPhone this only works in Safari.</p>' : ''}
       <div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
   }
+  if (M.type === 'avaPick') return renderAvaPick(M);
   if (M.type === 'rules') return `<div class="ov"><div class="modal">${rulesHTML()}<div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
   if (M.type === 'confirmImpure') {
     return `<div class="ov"><div class="modal" style="text-align:center">
@@ -1394,6 +1427,7 @@ function renderModal() {
       ${scene}
       <div class="winner">${win}</div>
       <div class="finline">${line}</div>
+      ${window.Social ? Social.resultLine() : ''}
       <div class="muted" style="text-align:center;font-size:12px">${R.reason==='out'?esc(G.seats[R.outSeat].name)+' went out':'The centre stack ran out'}</div>
       <table class="res">
         <tr><th></th><th>${teamSuit(0)} ${esc(b[0].name)}</th><th>${teamSuit(1)} ${esc(b[1].name)}</th></tr>
@@ -1438,6 +1472,7 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const a = el.dataset.act; const G = UI.G;
+  if (window.Social && Social.act(a, el)) return;
   switch (a) {
     case 'new': UI.lobby = newLobby(); UI.screen = 'lobby'; render(); break;
     case 'join': UI.screen = 'join'; UI.joinMsg = ''; UI.joinCode = ''; render(); break;
@@ -1462,6 +1497,13 @@ app.addEventListener('click', (e) => {
       const r = act(action);
       if (!r.ok) { UI.shake = '#meld-' + action.meldId; render(); }
       break;
+    }
+    case 'avaPick': UI.modal = { type: 'avaPick', seat: el.dataset.seat === 'me' ? 'me' : +el.dataset.seat }; render(); break;
+    case 'pickAva': {
+      const M = UI.modal, a = el.dataset.a; if (!M || !AVATARS.includes(a)) break;
+      if (M.seat === 'me') { store.set('avatar', a); if (isHost()) { UI.lobby.seats[0].avatar = a; broadcastLobby(); } else if (isGuest()) guestSend({ t: 'profile', name: profile().name, avatar: a }); if (window.Account) Account.setAvatar(a); }
+      else if (UI.lobby && UI.lobby.seats[M.seat]) { UI.lobby.seats[M.seat].avatar = a; if (M.seat === 0) store.set('avatar', a); }
+      UI.modal = null; render(); break;
     }
     case 'ava': { const s = UI.lobby.seats[+el.dataset.seat]; s.avatar = AVATARS[(AVATARS.indexOf(s.avatar)+1)%AVATARS.length]; render(); break; }
     case 'botToggle': { const s = UI.lobby.seats[+el.dataset.seat]; s.bot = !s.bot; if (!s.bot && BOT_NAMES.includes(s.name)) s.name = 'Player ' + (+el.dataset.seat+1); render(); break; }
@@ -1656,9 +1698,24 @@ function dropTarget(x, y) {
   return null;
 }
 
-window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain };
+window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
+  esc, ic, avaArt, toast, store, profile, settingsRows, recordsRow, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
+// Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;
+// in a game it opens the game menu, and only on the main menu does it leave the app.
+{ const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (CapApp && CapApp.addListener) CapApp.addListener('backButton', () => {
+    const app = document.getElementById('app');
+    const tap = (sel) => { const el = app && app.querySelector(sel); if (el) { el.click(); return true; } return false; };
+    if (UI.modal) { tap('.ov [data-act="close"]'); return; }
+    if (UI.screen === 'game') { UI.modal = { type: 'menu' }; render(); return; }
+    if (tap('.topbar .iconbtn[data-act]')) return;
+    if (UI.screen === 'menu') CapApp.exitApp();
+  });
+}
+if (window.Shop && Shop.init) Shop.init();
+if (window.Social) Social.init();
 render();
 { // the loading screen stays long enough to be seen (not a flash), then fades into the menu
   const sp = document.getElementById('splash');

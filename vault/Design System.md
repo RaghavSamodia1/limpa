@@ -84,3 +84,11 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
   - On a view switch, a mat that stays on screen slides to its new place and its cards glide inside it (the mat's move is subtracted from each card's), all started after every landing spot is measured; a mat's edge stops clipping while its cards glide (`.zone.settling`, until the last glide finishes).
   - Before -> after: teleporting cards 44 -> 0, freezes over 100 ms 28 -> 15, long-task time 5.5 s -> 3.2 s per 30 s, restarted pulses/messages on every move -> none.
 - **Icons:** one hand-drawn stroke set in `index.html` (`#i-…` symbols), used through `<svg class="ic"><use href="#i-…"/></svg>`.
+
+## Added for the launch (12 Dec 2026)
+- Fonts are bundled in `fonts/` (Figtree variable 300-900, Fraunces 600 and 600 italic, Latin only) and declared at the top of `css/style.css`. No Google Fonts request: works offline in the store apps and sends no player's address to Google.
+- New icons in `index.html`: cpu, gear, trophy, bell, mail, shield, plus, check, x, out, trash, down, doc, heart, lock, restore.
+- Rank chip colours `.rank.r0` (Toast) to `.r7` (Grand Thali), warm to deep.
+- Online dot `.odot.on` (green), `.odot.busy` (in a game, amber).
+- Looks: card backs Berry (default), Espresso, Indigo, Leaf, Saffron; tables Peach (default), Mint, Sky, Rose. Each is a pair of CSS variables (`--back/--back-2`, `--table/--table-2`).
+- Privacy pages (`css/legal.css`) follow the same paper, ink and Fraunces headings, with a dark version.

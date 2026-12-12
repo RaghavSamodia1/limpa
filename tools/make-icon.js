@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Renders the app icon (icons/icon-192.png, icons/icon-512.png, icons/icon-180.png) from the HTML below with Playwright.
+// Renders the app icon (icons/icon-192.png, icons/icon-512.png, icons/icon-180.png, and assets/icon-only.png + assets/splash.png for the store apps) from the HTML below with Playwright.
 // "Sunrise": the peach-to-raspberry sky, a glowing sun on the horizon, the raspberry sun-ray card back behind a white ace
 // of spades. Everything that matters sits inside the centre 80% so the maskable (rounded/circle) crop keeps it.
 //   node tools/make-icon.js
@@ -28,11 +28,20 @@ html,body{margin:0;width:${S}px;height:${S}px;overflow:hidden}
 <div class="c back"><b>L</b></div><div class="c face"><span class="r">A</span><span class="s">♠</span><span class="big"><span>♠</span></span></div></div></body></html>`;
 (async () => {
   const b = await chromium.launch();
-  for (const S of [512, 192, 180]) {
+  const fs = require('fs'); fs.mkdirSync(path.join(__dirname, '..', 'assets'), { recursive: true });
+  // the web icons, then the 1024 store icon that `npx @capacitor/assets generate` turns into every iOS and Android size
+  for (const [S, file] of [[512, 'icons/icon-512.png'], [192, 'icons/icon-192.png'], [180, 'icons/icon-180.png'], [1024, 'assets/icon-only.png']]) {
     const pg = await (await b.newContext({ viewport: { width: S, height: S }, deviceScaleFactor: 1 })).newPage();
     await pg.setContent(html(S)); await pg.waitForTimeout(150);
-    await pg.screenshot({ path: path.join(__dirname, '..', 'icons', `icon-${S}.png`) });
+    await pg.screenshot({ path: path.join(__dirname, '..', file) });
     await pg.close();
   }
+  // the launch screen: the icon, rounded, in the middle of the app's background colour
+  const pg = await (await b.newContext({ viewport: { width: 2732, height: 2732 }, deviceScaleFactor: 1 })).newPage();
+  const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '..', 'assets', 'icon-only.png')).toString('base64');
+  await pg.setContent(`<body style="margin:0;width:2732px;height:2732px;display:grid;place-items:center;background:#FFE3C4">
+    <img src="${icon}" style="width:560px;height:560px;border-radius:124px;box-shadow:0 24px 60px rgba(150,60,40,.22)"></body>`);
+  await pg.waitForTimeout(150);
+  await pg.screenshot({ path: path.join(__dirname, '..', 'assets', 'splash.png') });
   await b.close(); console.log('icons written');
 })();
