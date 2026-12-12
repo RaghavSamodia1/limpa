@@ -5,5 +5,5 @@ window.LIMPA_VERSION = '1.0.0';
 window.LIMPA_CONFIG = {
   supabaseUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co',
   supabaseKey: 'sb_publishable_sE1VUC-__FGkgbJXFAqIsA_e9OPDXln',
-  supportEmail: '',
+  supportEmail: 'ferretchaapgames@gmail.com',
 };

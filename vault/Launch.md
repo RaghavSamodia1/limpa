@@ -53,4 +53,5 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 11. Tests (`test/accounts-ui.js`), vault notes, PR. Done.
 12. Supabase project made (12 Dec): `fwwbrbnlgivhpcsminkk`, URL and publishable key in `js/config.js`. Migration run by Raghav (checked: functions exist, signed-out calls and table reads refused).
     Templates cannot be edited without custom SMTP (Raghav hit this), so the default email has a link, not a code: the web game now also signs in from that link (`Account.fromLink`, needs Site URL + Redirect URL set). The store apps need the code, so custom SMTP is required before the store launch. Fastest: a Gmail for the game with an app password (also the support email); see `docs/store/build.md`.
-13. Waiting on Raghav: Site URL and Redirect URL, custom SMTP then the code template, SMTP and domain, support email, Apple and Google accounts and agreements, then the uploads.
+13. Support email and the game Gmail: ferretchaapgames@gmail.com (in `js/config.js`; shown in the privacy page, terms and Settings). First SMTP test (12 Dec) failed: Supabase said "Error sending confirmation email" (Gmail refused the login, most likely).
+14. Waiting on Raghav: Site URL and Redirect URL, working SMTP then the code template, SMTP and domain, support email, Apple and Google accounts and agreements, then the uploads.
