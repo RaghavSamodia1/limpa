@@ -22,3 +22,10 @@ Big, simple, older-player friendly. Minimal text. Use the space. Don't regress s
 Portrait vs landscape; screen-reader description of the 3D table; 3-player mode (see [[Open Items]]).
 | Wildcards always auto-place, even when dragged (drop spot ignored) | Raghav: "cards should auto place, I shouldn't tell where in the meld it goes"; a drag to a slightly wrong spot was refused (2♥ onto 5♥4♥3♥★A♥) |
 | Meld cards between 32 and 80 px (28 px in All) | Raghav: cards started too big (one meld ballooned to ~150 px and overflowed) then got too small |
+| New game is a table: four seats around a felt, partners across, each seat a big picture button, a name field and a Person/Computer switch; one skill picker; Play pinned at the bottom | Raghav, 12 Dec: "make this screen better" (sent a screenshot of the old list of rows). The table shows who partners whom at a glance |
+| Accounts are optional; signing in is one email, one 6-digit code, then a name and picture | Play must never wait on a sign in; codes work inside the store apps with no web redirect and no password to forget |
+| Accounts are 18+; anyone can play without one | India's DPDP Act needs verifiable parental consent for under-18s; no account = no personal data leaves the phone |
+| Rank titles are breakfasts (Toast up to Grand Thali), with the Elo number beside them; "new" until 5 rated games | Chess-style rating as Raghav asked, in the game's own voice; the number for players who care |
+| The menu's top bar: your chip (picture, name, rank), then Leaderboard, Friends (with a count of requests and invites) and Settings | One place for everything account-related, out of the way of the two Play buttons |
+| A friend's invite shows as a banner at the bottom with Join, gone after 45 s; never over a game, the friends screen or a room | Quick invites without covering the top bar or interrupting a game |
+| Looks (card back, table colour) live in Settings; locked ones show a lock and say where to get them | The Supporter pack is looks only, so the game is the same for everyone |

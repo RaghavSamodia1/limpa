@@ -5,6 +5,20 @@
   "description": "Limpa's Breakfast: a 2v2 team card game.",
   "scripts": {
     "test": "node test/engine-smoke.js 200 && node test/bot-memory.js",
-    "arena": "node test/bot-eval.js 1000 smart easy"
+    "arena": "node test/bot-eval.js 1000 smart easy",
+    "www": "node tools/build-www.js",
+    "store:assets": "node tools/make-icon.js && npx @capacitor/assets generate --iconBackgroundColor '#FFE3C4' --splashBackgroundColor '#FFE3C4'",
+    "cap:sync": "node tools/build-www.js && npx cap sync",
+    "cap:ios": "node tools/build-www.js && npx cap sync ios && npx cap open ios",
+    "cap:android": "node tools/build-www.js && npx cap sync android && npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/app": "9.0.2",
+    "@capacitor/assets": "4.0.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/ios": "9.2.0",
+    "cordova-plugin-purchase": "13.20.1"
   }
 }

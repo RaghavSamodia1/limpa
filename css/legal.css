@@ -1,0 +1,23 @@
+/* The privacy policy and terms as web pages (privacy.html, terms.html). Inside the app the same <main> is shown in the Settings style. */
+@font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/figtree.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/fraunces-600.woff2) format("woff2")}
+:root{--ink:#3B1F17;--muted:#7A5A4E;--paper:#FFF4EA;--card:#FFFFFF;--line:rgba(59,31,23,.1);--accent:#C2401F;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#F6E7DC;--muted:#C7AA9C;--paper:#1E1411;--card:#2A1C18;--line:rgba(246,231,220,.12);--accent:#FF8A65;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 max(5vw,16px,env(safe-area-inset-left)) 48px}
+header,main,footer{max-width:720px;margin:0 auto}
+header{padding:20px 0 8px}
+header a{font:600 22px/1.2 "Fraunces",Georgia,serif;color:var(--ink);text-decoration:none}
+main{background:var(--card);border-radius:22px;padding:22px clamp(18px,4vw,36px) 28px;margin-top:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+h2{font:600 22px/1.25 "Fraunces",Georgia,serif;margin:28px 0 8px;letter-spacing:-.01em}
+h2:first-of-type{margin-top:18px}
+p,li{margin:0 0 10px}
+ul{padding-left:22px;margin:0 0 10px}
+.lede{color:var(--muted);margin:0}
+a{color:var(--accent)}
+.email{font-weight:700}
+.tw{overflow-x:auto;margin:6px 0 14px}
+table{width:100%;min-width:520px;border-collapse:collapse;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-weight:700;color:var(--muted)}
+footer{padding:18px 0;color:var(--muted)}

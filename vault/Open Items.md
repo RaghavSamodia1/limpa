@@ -11,4 +11,9 @@
 9. Done: the Expert plans whole turns and searches take-the-pile vs draw, on several threads (see [[Computer Players]]). Next ideas: think during the human's turn (pondering); a learned evaluation so searches can stop early instead of playing every game to the end; check battery/heat on a real phone with 3-4 threads.
 10. Hidden-information hygiene for online play: card ids name the card (fixed at deal time). Redaction now drops a bot's plan and other players' last drawn card id; a full audit of what guests receive is still worth doing.
 11. Redesign (Morning theme): check on Raghav's iPhone in Safari and as the home-screen app (status bar is now dark-on-light, `default`).
-12. Store app: only if wanted later, wrap the PWA with Capacitor (see [[Product]]).
+12. Store apps: set up (see [[Launch]] and `docs/store/build.md`). Raghav: Supabase project + keys, SMTP + domain, support email, Apple/Google accounts and agreements, then build and upload.
+13. Accounts for under-18s: needs a verifiable parental consent flow (DPDP). Until then accounts are 18+.
+14. The online room screen (`renderRoom`) still uses the old seat rows; could reuse the New game table (`seatTable`).
+15. Ratings are trusted per phone with a cross-check for online games only; a determined cheater can still farm computer games (capped at 40 a day). Revisit if the leaderboard gets gamed.
+16. Store screenshots: make them from the demo build once the look is final (`docs/store/listing.md` lists the shots and sizes).
+17. Push notifications for invites when the app is closed (not in 1.0; invites only show while the app is open).

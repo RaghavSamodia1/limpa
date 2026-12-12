@@ -31,6 +31,13 @@ On a phone, "Add to Home Screen" installs it full-screen with its own icon.
 
 ![The menu, the table and the menu sheet](docs/screenshots/morning.png)
 
+## Accounts, ratings and the store apps
+
+- **Accounts are optional** (18+): sign in with a 6-digit email code for a chess-style rating, the leaderboard and friends with online dots and one-tap invites. Without an account nothing leaves the phone. Server: Supabase (`supabase/migrations/`), switched on by `js/config.js`. Try it all without a server at `index.html?demo`.
+- **Privacy:** `privacy.html` and `terms.html` (also in Settings), Download my data and Delete my account in Settings.
+- **Store apps:** Capacitor (`capacitor.config.json`, `npm run cap:ios` / `cap:android`). Steps, listing text and the stores' privacy answers: `docs/store/`.
+- **Supporter pack:** the game is free with no ads; an optional purchase in the store apps adds card backs and table colours, only to pay the running costs (`js/shop.js`).
+
 ## Online rooms
 
 Rooms are peer to peer (WebRTC through [PeerJS](https://peerjs.com), vendored in `js/vendor/`). There is no game server: the **host's phone runs the game**,

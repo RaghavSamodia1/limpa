@@ -21,4 +21,6 @@
 - #24 Throw animation fixed (flying card at its real size, mats slide with their cards, no landing pop); computers hesitate to add a wildcard to a meld that already has a 2
 - #25 New look "Sunrise": gradients, almost no borders, fewer buttons
 - #26 Card glows stay inside cards; fit fixes on small phones; sheets always cover the table; new app icon and loading screen; `tools/check-screens.js`
+- #27 Extra deck moves to a tab on the mat's edge; new button icons; drawn breakfast-character avatars
+- (this PR) Launch: New game table; accounts with email codes; Elo ratings, ranks and leaderboard; friends with online dots and quick invites; Settings; privacy policy and terms, data export and deletion; bundled fonts; Supporter pack and tips; Capacitor store setup and store docs
 Earlier: 3D UI, themes, bots (Easy/Smart/Expert), online rooms, GitHub Pages hosting, assistance, staged turns (later removed).

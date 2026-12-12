@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.raghavsamodia1.limpa",
+  "appName": "Limpa's Breakfast",
+  "webDir": "www",
+  "backgroundColor": "#FFE3C4",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Limpa's Breakfast"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

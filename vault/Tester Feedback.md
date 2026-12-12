@@ -29,4 +29,6 @@ Raghav, 4 Dec 2026: "in a meld if there is already a 2, try and avoid additional
 Raghav, 4 Dec 2026: "looks vibe coded, the colours aren't fun"; after mock-ups: "I like the gradients, remove some buttons and their borders, reduce borders". Done in #25 (Sunrise). See [[Design System]].
 Raghav, 4 Dec 2026: "make the cards better and all the screens, use icons of the suits more often, then merge". Done in #25. See [[Design System]].
 Raghav, 5 Dec 2026: "the circles outsize the cards, find more issues and fix; also update icon". Fixed in #26 with a screen checker over five phone sizes; new Sunrise icon and loading screen. See [[Design System]].
+Raghav, 7 Dec 2026: "move the extra pile out of the team's play area, also play icons are bad". Done in #27: the extra deck is a tab on the mat's edge; new button icons in round chips. See [[Design System]].
+Raghav, 7 Dec 2026: "profile icons are not fun". Done in #27: drawn breakfast characters with faces replace the emoji. See [[Design System]].
 Other reports: "joining a room takes too much time" (fixed by progress and retries, root cause unknown), "expert computer stalls for impure melds" (PR 11), "everything smaller" (reverted to per-stage views).
