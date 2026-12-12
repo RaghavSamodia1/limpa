@@ -170,7 +170,9 @@ const NATIVE = () => {
   // ---- the web pages
   {
     const pg = await page('privacy.html');
-    ok(await pg.has('main #delete') && !(await pg.has('[data-support-email] a')), 'privacy.html stands alone, with the deletion section');
+    ok(await pg.has('main #delete'), 'privacy.html stands alone, with the deletion section');
+    const mail = await pg.evaluate(() => (window.LIMPA_CONFIG || {}).supportEmail);
+    ok(mail ? (await pg.text('[data-support-email] a')) === mail : !(await pg.has('[data-support-email] a')), 'the support email shows on the page when one is set');
     ok(pg.errs.length === 0, 'privacy.html has no errors');
   }
   await b.close(); server.close();
