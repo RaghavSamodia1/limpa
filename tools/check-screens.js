@@ -47,7 +47,7 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         // 3 off screen
         document.querySelectorAll('button, a, input, [data-act]').forEach((e) => { if (!vis(e) || e.closest('.hand') || e.closest('.modal')) return; const r = R(e); if (r.left < -1 || r.right > vw + 1) out.push('off screen sideways: ' + label(e)); });
         // 4 overlaps between parts that must not touch
-        const parts = [...document.querySelectorAll('.hud, .seat .nm, .zlabel, .stackwrap, .topwrap, .views, .actions .btn, .actions .status, .me, .guide')].filter(vis);
+        const parts = [...document.querySelectorAll('.hud, .seat .nm, .zlabel, .xdeck, .stackwrap, .topwrap, .views, .actions .btn, .actions .status, .me, .guide')].filter(vis);
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = R(parts[i]), c = R(parts[j]); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (ox > 3 && oy > 3) out.push('overlap: ' + label(parts[i]) + ' / ' + label(parts[j])); }
         // 5 small tap targets
         document.querySelectorAll('.btn, .iconbtn, .vchip, .seg, .toggle').forEach((e) => { if (!vis(e)) return; const r = R(e); if (r.height < 36) out.push('small tap target: ' + label(e) + ' ' + Math.round(r.height) + 'px'); });

@@ -1,0 +1,280 @@
+/* Accounts, ratings and friends: the phone side.
+   Talks to Supabase (sign in by email code, then the server functions in supabase/migrations) with plain fetch, no
+   library. Playing on this phone never needs any of this: an account only adds a rating, the leaderboard and friends.
+   With no server configured (js/config.js) everything here stays off. `?demo` in the address (or Account.useFake())
+   runs against an in-page pretend server with sample players, for tests and previews; nothing leaves the phone then. */
+(function (root) {
+  'use strict';
+  const TERMS_VERSION = '2026-12-15';
+  const BEAT_MS = 20000;
+  const KEY = 'limpa.acct.';
+  const ls = {
+    get(k) { try { return JSON.parse(localStorage.getItem(KEY + k)); } catch (e) { return null; } },
+    set(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} },
+  };
+
+  // Rank titles by rating, breakfast style. Chess-like Elo underneath: everyone starts at 1200.
+  const RANKS = [[0, 'Toast'], [1000, 'Poha'], [1100, 'Upma'], [1200, 'Paratha'], [1300, 'Dosa'], [1450, 'Chole Bhature'], [1600, 'Thali'], [1800, 'Grand Thali']];
+  const rankOf = (r) => { let t = RANKS[0]; for (const x of RANKS) if (r >= x[0]) t = x; const i = RANKS.indexOf(t);
+    return { title: t[1], floor: t[0], next: RANKS[i + 1] ? RANKS[i + 1][0] : null, nextTitle: RANKS[i + 1] ? RANKS[i + 1][1] : null, tier: i }; };
+  const PLACEMENT = 5;   // the first games are placement games: the rating moves fast (K 40) and shows as "new"
+
+  // ------------------------------------------------------------------ transports
+  function supabase(url, key) {
+    url = url.replace(/\/+$/, '');
+    async function call(path, body, token) {
+      let res;
+      try {
+        res = await fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: key, Authorization: 'Bearer ' + (token || key) }, body: JSON.stringify(body || {}) });
+      } catch (e) { const err = new Error('offline'); err.offline = true; throw err; }
+      let data = null; const txt = await res.text(); try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+      if (!res.ok) {
+        const err = new Error((data && (data.message || data.msg || data.error_description || data.error)) || ('HTTP ' + res.status));
+        err.status = res.status; err.code = data && (data.code || data.error_code); throw err;
+      }
+      return data;
+    }
+    return {
+      sendCode: (email) => call('/auth/v1/otp', { email, create_user: true }),
+      verify: (email, token) => call('/auth/v1/verify', { type: 'email', email, token }),
+      refresh: (rt) => call('/auth/v1/token?grant_type=refresh_token', { refresh_token: rt }),
+      logout: (at) => call('/auth/v1/logout', {}, at).catch(() => null),
+      rpc: (fn, args, at) => call('/rest/v1/rpc/' + fn, args || {}, at),
+    };
+  }
+
+  // A pretend server that follows the same rules as supabase/migrations, kept in memory (tests, previews).
+  function fakeServer() {
+    const S = { users: {}, byEmail: {}, now: () => Date.now() };
+    const mk = (id, email, username, avatar, rating, games, wins, online, status, room) => {
+      S.users[id] = { id, email, username, avatar, rating, peak: rating, games, wins, code: ('LB' + id.slice(-4)).toUpperCase().slice(0, 6), showOnline: true,
+        seen: online ? Infinity : 0, status: status || 'online', room: room || null, friends: {}, blocks: new Set(), history: [], reports: {}, invites: [], made: S.now() };
+      if (email) S.byEmail[email] = id; return S.users[id];
+    };
+    // sample players for the preview
+    [['f1', 'Asha', '🍳', 1342, 31, 19, true, 'playing', '482913'], ['f2', 'Bholi', '☕', 1288, 24, 13, true, 'online'], ['f3', 'Tinku', '🥐', 1190, 12, 5, false],
+     ['p1', 'ChaiQueen', '🫖', 1712, 96, 63], ['p2', 'DosaDon', '🧇', 1655, 80, 50], ['p3', 'Mithu', '🍩', 1530, 44, 27], ['p4', 'Rahul_07', '🥟', 1466, 52, 29],
+     ['p5', 'Neha', '🍪', 1401, 19, 11], ['p6', 'Golu', '🍯', 1250, 9, 4], ['p7', 'Pinky', '🥞', 1102, 14, 5]]
+      .forEach(([id, n, a, r, g, w, on, st, room]) => mk(id, null, n, a, r, g, w, on, st, room));
+    const link = (a, b, status, by) => { S.users[a].friends[b] = { status, by }; S.users[b].friends[a] = { status, by }; };
+    let session = null;
+    const me = () => { if (!session) throw Object.assign(new Error('not signed in'), { code: '28000' }); const u = S.users[session]; if (!u || !u.username) throw Object.assign(new Error('no profile yet'), { code: 'P0002' }); return u; };
+    const find = (h) => { h = String(h || '').trim().toLowerCase(); return Object.values(S.users).find((u) => u.username && u.username.toLowerCase() === h) || Object.values(S.users).find((u) => u.code.toLowerCase() === h); };
+    const nameOk = (n) => /^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(n) && !/(fuck|shit|bitch|cunt|dick|chutiya|bhenchod|madarchod|randi|admin|support)/i.test(n);
+    const blocked = (a, b) => a.blocks.has(b.id) || b.blocks.has(a.id);
+    const online = (u) => u.showOnline && S.now() - u.seen < 75000;
+    const prof = (u) => ({ username: u.username, avatar: u.avatar, friend_code: u.code, rating: u.rating, peak: u.peak, games: u.games, wins: u.wins, show_online: u.showOnline,
+      terms_version: TERMS_VERSION, rank: 1 + Object.values(S.users).filter((q) => q.games > 0 && q.rating > u.rating).length });
+    const botR = (l) => (l === 'easy' ? 900 : l === 'smart' ? 1200 : 1500);
+    const err = (m, code) => Object.assign(new Error(m), { code });
+    const rpc = {
+      my_profile() { const u = S.users[session]; return u && u.username ? prof(u) : null; },
+      claim_profile({ p_username, p_avatar, p_age_ok }) {
+        const u = S.users[session]; if (u.username) return prof(u);
+        if (!p_age_ok) throw err('accounts are for people aged 18 or older', '22023');
+        if (!nameOk(p_username)) throw err('name not allowed', '22023');
+        if (find(p_username) && find(p_username).username) throw err('name taken', '23505');
+        Object.assign(u, { username: p_username, avatar: p_avatar || '🥞' });
+        // the preview starts you with two friends and a request, so the friends page has something to show
+        link(u.id, 'f1', 'accepted', 'f1'); link(u.id, 'f2', 'accepted', u.id); link(u.id, 'f3', 'pending', 'f3');
+        u.invites.push({ id: 1, from: 'f1', room: '482913', at: S.now() });
+        return prof(u);
+      },
+      update_profile({ p_username, p_avatar, p_show_online }) {
+        const u = me();
+        if (p_username && p_username !== u.username) { if (!nameOk(p_username)) throw err('name not allowed', '22023'); const t = find(p_username); if (t && t !== u && t.username) throw err('name taken', '23505'); u.username = p_username; }
+        if (p_avatar) u.avatar = p_avatar; if (typeof p_show_online === 'boolean') u.showOnline = p_show_online; return prof(u);
+      },
+      request_friend({ p_handle }) {
+        const u = me(), t = find(p_handle); if (!t || !t.username || blocked(u, t)) return 'not_found'; if (t === u) return 'self';
+        const l = u.friends[t.id]; if (l) { if (l.status === 'accepted') return 'already'; if (l.by === t.id) { link(u.id, t.id, 'accepted', t.id); return 'accepted'; } return 'pending'; }
+        link(u.id, t.id, 'pending', u.id); return 'requested';
+      },
+      respond_friend({ p_username, p_accept }) { const u = me(), t = find(p_username); if (!t) return 'not_found'; const l = u.friends[t.id]; if (!l || l.status !== 'pending') return 'not_found';
+        if (p_accept) { if (l.by !== t.id) return 'not_found'; link(u.id, t.id, 'accepted', l.by); return 'accepted'; } delete u.friends[t.id]; delete t.friends[u.id]; return 'declined'; },
+      remove_friend({ p_username }) { const u = me(), t = find(p_username); if (t) { delete u.friends[t.id]; delete t.friends[u.id]; } return 'removed'; },
+      block_user({ p_username }) { const u = me(), t = find(p_username); if (!t || t === u) return 'not_found'; u.blocks.add(t.id); delete u.friends[t.id]; delete t.friends[u.id];
+        u.invites = u.invites.filter((i) => i.from !== t.id); return 'blocked'; },
+      unblock_user({ p_username }) { const u = me(), t = find(p_username); if (t) u.blocks.delete(t.id); return 'unblocked'; },
+      report_user({ p_username }) { const u = me(), t = find(p_username); return !t || t === u ? 'not_found' : 'reported'; },
+      heartbeat({ p_status, p_room }) {
+        const u = me(); u.seen = S.now(); u.status = p_status === 'playing' ? 'playing' : 'online'; u.room = /^\d{6}$/.test(p_room || '') ? p_room : null;
+        const fr = Object.entries(u.friends);
+        return {
+          friends: fr.filter(([, l]) => l.status === 'accepted').map(([id]) => { const f = S.users[id], on = online(f);
+            return { username: f.username, avatar: f.avatar, rating: f.rating, online: on, status: on ? f.status : 'offline', room: on ? f.room : null }; })
+            .sort((a, b) => (b.online - a.online) || a.username.localeCompare(b.username)),
+          requests: fr.filter(([, l]) => l.status === 'pending' && l.by !== u.id).map(([id]) => ({ username: S.users[id].username, avatar: S.users[id].avatar, rating: S.users[id].rating })),
+          sent: fr.filter(([, l]) => l.status === 'pending' && l.by === u.id).map(([id]) => S.users[id].username),
+          invites: u.invites.filter((i) => S.now() - i.at < 600000).map((i) => ({ id: i.id, username: S.users[i.from].username, avatar: S.users[i.from].avatar, room: i.room, at: new Date(i.at).toISOString() })),
+        };
+      },
+      invite_friend({ p_username, p_room }) { const u = me(), t = find(p_username); if (!t || !u.friends[t.id] || u.friends[t.id].status !== 'accepted') return 'not_friends';
+        if (!/^\d{6}$/.test(p_room || '')) return 'bad_room'; t.invites.push({ id: S.now(), from: u.id, room: p_room, at: S.now() }); return 'sent'; },
+      dismiss_invite({ p_id }) { const u = me(); u.invites = u.invites.filter((i) => i.id !== p_id); return 'dismissed'; },
+      report_game({ p_game, p_kind, p_seats, p_winner, p_turns, p_secs }) {
+        const u = me(); const mi = p_seats.findIndex((s) => s && s.uid === u.id); if (mi < 0) throw err('you are not in this game', '22023');
+        if (p_turns < 8 || p_secs < 120) return { status: 'too_short' };
+        if (u.reports[p_game]) return { status: 'duplicate' };
+        const team = mi % 2, sr = (s) => (s.uid ? (S.users[s.uid] ? S.users[s.uid].rating : 1200) : s.bot ? botR(s.level) : 1200);
+        const mine = (sr(p_seats[team]) + sr(p_seats[team + 2])) / 2, theirs = (sr(p_seats[1 - team]) + sr(p_seats[3 - team])) / 2;
+        const sc = p_winner === null || p_winner === undefined ? 0.5 : p_winner === team ? 1 : 0, e = 1 / (1 + Math.pow(10, (theirs - mine) / 400));
+        const d = Math.round((u.games < 20 ? 40 : 20) * (sc - e));
+        u.history.push({ before: u.rating, after: u.rating + d, at: new Date().toISOString() });
+        u.rating += d; u.peak = Math.max(u.peak, u.rating); u.games++; if (sc === 1) u.wins++; u.reports[p_game] = d;
+        return { status: 'rated', delta: d, rating: u.rating };
+      },
+      leaderboard({ p_scope }) { const u = me();
+        return Object.values(S.users).filter((p) => p.username && p.games > 0 && !blocked(u, p) && (p_scope !== 'friends' || p === u || (u.friends[p.id] && u.friends[p.id].status === 'accepted')))
+          .sort((a, b) => b.rating - a.rating || a.username.localeCompare(b.username)).slice(0, 100)
+          .map((p) => ({ username: p.username, avatar: p.avatar, rating: p.rating, games: p.games, wins: p.wins, me: p === u, rank: prof(p).rank })); },
+      rating_history() { return me().history.slice(-30); },
+      export_my_data() { const u = me(); return { exported_at: new Date().toISOString(), account: { email: u.email }, profile: prof(u), rating_history: u.history,
+        friends: Object.entries(u.friends).map(([id, l]) => ({ username: S.users[id].username, status: l.status })) }; },
+      delete_my_account() { const u = me(); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; session = null; return 'deleted'; },
+    };
+    return {
+      fake: true, S,
+      sendCode: async (email) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err('Unable to validate email address: invalid format', 'validation_failed'); return {}; },
+      verify: async (email, token) => {
+        if (String(token).trim() !== '123456') throw Object.assign(err('Token has expired or is invalid', 'otp_expired'), { status: 403 });
+        let id = S.byEmail[email]; if (!id) { id = 'u' + Math.random().toString(16).slice(2, 10); S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
+        session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email } };
+      },
+      refresh: async (rt) => { const id = String(rt).slice(2); if (!S.users[id]) throw Object.assign(err('Invalid Refresh Token'), { status: 400 }); session = id; return { access_token: 'fake.' + id, refresh_token: rt, expires_in: 3600, user: { id, email: S.users[id].email } }; },
+      logout: async () => { session = null; },
+      rpc: async (fn, args, at) => {
+        if (at) session = String(at).slice(5);
+        if (!rpc[fn]) throw err('no such function', 'PGRST202');
+        await new Promise((r) => setTimeout(r, 60));
+        const out = rpc[fn](args || {});
+        return out === undefined ? null : JSON.parse(JSON.stringify(out));
+      },
+    };
+  }
+
+  // ------------------------------------------------------------------ the account
+  const CFG = root.LIMPA_CONFIG || {};
+  const demo = /[?&#]demo\b/.test((root.location && (root.location.search + root.location.hash)) || '');
+  let T = demo ? fakeServer() : (CFG.supabaseUrl && CFG.supabaseKey ? supabase(CFG.supabaseUrl, CFG.supabaseKey) : null);
+  const subs = new Set();
+  const A = {
+    TERMS_VERSION, RANKS, rankOf, PLACEMENT,
+    get configured() { return !!T; },
+    get demo() { return !!(T && T.fake); },
+    session: ls.get('session'),       // { at, rt, exp, uid, email }
+    profile: ls.get('profile'),       // last known profile, shown when offline
+    pendingEmail: ls.get('email'),
+    inbox: { friends: [], requests: [], sent: [], invites: [] },
+    status: 'online', room: null, lastResult: null,
+    get state() { return !this.session ? 'out' : this.profile ? 'in' : 'name'; },
+    on(fn) { subs.add(fn); return () => subs.delete(fn); },
+    useFake() { T = fakeServer(); A.session = null; A.profile = null; save(); return T; },
+  };
+  const emit = (what) => subs.forEach((f) => { try { f(what); } catch (e) {} });
+  function save() { ls.set('session', A.session); ls.set('profile', A.profile); }
+
+  // friendly words for what can go wrong
+  function say(e) {
+    const m = String((e && e.message) || e || '');
+    if (e && e.offline) return 'No internet connection. Try again when you are online.';
+    if (/name taken/.test(m)) return 'That name is taken. Try another.';
+    if (/name not allowed/.test(m)) return 'Names are 3 to 16 letters, numbers or _, starting with a letter.';
+    if (/18 or older/.test(m)) return 'Accounts are for people aged 18 or older.';
+    if (/expired|invalid/i.test(m) && /token|otp/i.test(m)) return 'That code did not work. Check it, or send a new one.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+    if (/email/i.test(m) && /invalid|validate/i.test(m)) return 'That email address does not look right.';
+    if (/not signed in|JWT|401/i.test(m)) return 'Please sign in again.';
+    return 'Something went wrong. Try again.';
+  }
+  A.say = say;
+
+  async function token() {
+    const s = A.session; if (!s) throw Object.assign(new Error('not signed in'), { code: '28000' });
+    if (s.exp && Date.now() > s.exp - 60000) {
+      try { const r = await T.refresh(s.rt); A.session = sess(r, s.email); save(); }
+      catch (e) { if (!e.offline) { A.session = null; A.profile = null; save(); emit('signedOut'); } throw e; }
+    }
+    return A.session.at;
+  }
+  const sess = (r, email) => ({ at: r.access_token, rt: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, uid: r.user && r.user.id, email: (r.user && r.user.email) || email });
+  async function call(fn, args) {
+    if (!T) throw new Error('accounts are off');
+    try { return await T.rpc(fn, args, await token()); }
+    catch (e) {
+      if (e.status === 401 && A.session) { A.session.exp = 0; return T.rpc(fn, args, await token()); }
+      if (e.code === 'P0002') { A.profile = null; save(); emit('profile'); }
+      throw e;
+    }
+  }
+  A.call = call;
+
+  // ------------------------------------------------------------------ sign in
+  A.sendCode = async (email) => { email = String(email || '').trim().toLowerCase(); await T.sendCode(email); A.pendingEmail = email; ls.set('email', email); };
+  A.verify = async (code) => {
+    const r = await T.verify(A.pendingEmail, String(code || '').replace(/\D/g, ''));
+    A.session = sess(r, A.pendingEmail); save();
+    await A.loadProfile(); A.startBeat(); emit('signedIn'); return A.state;
+  };
+  A.loadProfile = async () => { A.profile = await call('my_profile'); save(); emit('profile'); return A.profile; };
+  A.claim = async (username, avatar, ageOk) => {
+    A.profile = await call('claim_profile', { p_username: String(username || '').trim(), p_avatar: avatar, p_age_ok: !!ageOk, p_terms: TERMS_VERSION });
+    save(); A.startBeat(); A.beat(); emit('profile'); return A.profile;
+  };
+  A.signOut = async () => { const at = A.session && A.session.at; A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); if (T && at) T.logout(at); emit('signedOut'); };
+  A.deleteAccount = async () => { await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); emit('signedOut'); };
+  A.exportData = () => call('export_my_data');
+  A.update = async (fields) => { A.profile = await call('update_profile', { p_username: fields.username || null, p_avatar: fields.avatar || null, p_show_online: typeof fields.showOnline === 'boolean' ? fields.showOnline : null }); save(); emit('profile'); return A.profile; };
+  A.setAvatar = (a) => { if (A.state === 'in') A.update({ avatar: a }).catch(() => {}); };
+
+  // ------------------------------------------------------------------ friends and presence
+  let beatT = null, seenInvites = new Set(ls.get('seenInvites') || []);
+  A.beat = async () => {
+    if (A.state !== 'in' || (root.document && document.hidden)) return;
+    try {
+      const box = await call('heartbeat', { p_status: A.status, p_room: A.room });
+      const fresh = box.invites.filter((i) => !seenInvites.has(i.id));
+      A.inbox = box; emit('inbox');
+      fresh.forEach((i) => { seenInvites.add(i.id); emit({ invite: i }); });
+      if (fresh.length) ls.set('seenInvites', [...seenInvites].slice(-50));
+    } catch (e) { /* offline: try again next beat */ }
+  };
+  A.startBeat = () => { if (!beatT && A.state === 'in') { beatT = setInterval(A.beat, BEAT_MS); } };
+  A.stopBeat = () => { clearInterval(beatT); beatT = null; };
+  A.setPresence = (status, room) => { const changed = status !== A.status || (room || null) !== A.room; A.status = status; A.room = room || null; if (changed) A.beat(); };
+  if (root.document) document.addEventListener('visibilitychange', () => { if (!document.hidden) A.beat(); });
+  const after = (p) => p.then((r) => { A.beat(); return r; });
+  A.addFriend = (handle) => after(call('request_friend', { p_handle: String(handle || '').trim() }));
+  A.respond = (username, yes) => after(call('respond_friend', { p_username: username, p_accept: !!yes }));
+  A.removeFriend = (username) => after(call('remove_friend', { p_username: username }));
+  A.block = (username) => after(call('block_user', { p_username: username }));
+  A.report = (username, reason) => call('report_user', { p_username: username, p_reason: reason || 'name' });
+  A.invite = (username, room) => call('invite_friend', { p_username: username, p_room: room });
+  A.dismissInvite = (id) => after(call('dismiss_invite', { p_id: id }));
+  A.leaderboard = (scope) => call('leaderboard', { p_scope: scope === 'friends' ? 'friends' : 'all', p_limit: 100 });
+  A.history = () => call('rating_history', { p_limit: 30 });
+
+  // ------------------------------------------------------------------ rated games
+  // seats: [{ uid?, bot?, level? }] x4 in seat order; winner: team 0/1, or null for a draw. Kept and retried when offline.
+  A.reportGame = async (game) => {
+    if (A.state !== 'in' || !game || !game.id) return null;
+    const args = { p_game: String(game.id).slice(0, 64), p_kind: game.kind, p_seats: game.seats, p_winner: game.winner, p_turns: game.turns | 0, p_secs: game.secs | 0 };
+    try {
+      const r = await call('report_game', args);
+      A.lastResult = Object.assign({ game: game.id, before: A.profile ? A.profile.rating : null }, r);
+      if (r && r.rating !== undefined && A.profile) { A.profile.rating = r.rating; if (r.status === 'rated') { A.profile.games++; if (r.delta > 0 && game.winner !== null) A.profile.wins++; } save(); }
+      emit({ rated: A.lastResult }); A.loadProfile().catch(() => {}); return A.lastResult;
+    } catch (e) {
+      if (e.offline) { const q = ls.get('outbox') || []; q.push(game); ls.set('outbox', q.slice(-20)); }
+      return null;
+    }
+  };
+  A.flush = async () => { const q = ls.get('outbox') || []; if (!q.length || A.state !== 'in') return; ls.set('outbox', []); for (const g of q) await A.reportGame(g); };
+
+  // ------------------------------------------------------------------ start
+  A.init = () => {
+    if (!T) return;
+    if (A.state !== 'out') { A.startBeat(); A.beat(); A.loadProfile().then(A.flush).catch(() => {}); }
+  };
+  root.Account = A;
+})(typeof window !== 'undefined' ? window : globalThis);

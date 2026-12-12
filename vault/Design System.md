@@ -24,6 +24,9 @@ Raghav, 5 Nov 2026: "redesign the UI, more modern, less casino; only one theme; 
   - `.game{isolation:isolate}`: the 3D table and hand stay under sheets; flying cards sit below sheets too (`.fly` z-index 40).
   - 320 px wide: tighter scoreboard so "Kachori" fits. Short screens (<= 620 px tall): player pills a little higher and the top mat lower, so its label clears them.
   - Online room: an empty seat reads "Open seat".
+- **Extra deck** (Raghav, 7 Dec 2026: "move the extra pile out of the team's play area"): a tab on the mat's top edge, right side (`.xdeck`: a tiny tilted card back plus "Extra deck"), opposite the team label; the mat holds only melds. On screens up to 360 px wide the label moves to the left edge so the two never meet. It keeps the `dstack` class, so claimed cards still fly from it.
+- **Button icons** (Raghav: "play icons are bad"): new filled icons, "Play on this phone" = two fanned cards with a heart cut out (`#i-cards`), "Play online with friends" = two friends (`#i-friends`), a softer play triangle (`#i-play`); on big buttons each sits in a round chip (white 22% on the gradient, the accent colour on a light button).
+- **Player pictures** (Raghav, 7 Dec 2026: "profile icons are not fun"): drawn breakfast characters with faces (`js/avatars.js`): pancake stack, fried egg, chai kulhad, croissant, waffle, donut, samosa, cookie, teapot, honey pot; an empty seat is a plate. Each sits on its own soft gradient circle; faces vary (smile, grin, wink, calm) with blush cheeks. Still stored and sent as the emoji (`AVATARS` in app.js), so profiles, rooms and records keep working; `avaArt()` draws them, and any other emoji falls back to text. Small chips zoom in (scale 1.28).
 - **App icon** (`tools/make-icon.js` renders icons/icon-512, 192, 180 from HTML): the sunrise sky, a glowing sun on the horizon, the raspberry sun-ray card back behind a white ace of spades; theme colour #FFE3C4; the loading screen matches (sky, sun, raspberry card back).
 - Mock-ups of other directions (Masala Chai, Sunny Diner, Midnight Paratha) were shown first; Sunrise is the warm one with the gradients turned up.
 
@@ -81,3 +84,11 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
   - On a view switch, a mat that stays on screen slides to its new place and its cards glide inside it (the mat's move is subtracted from each card's), all started after every landing spot is measured; a mat's edge stops clipping while its cards glide (`.zone.settling`, until the last glide finishes).
   - Before -> after: teleporting cards 44 -> 0, freezes over 100 ms 28 -> 15, long-task time 5.5 s -> 3.2 s per 30 s, restarted pulses/messages on every move -> none.
 - **Icons:** one hand-drawn stroke set in `index.html` (`#i-…` symbols), used through `<svg class="ic"><use href="#i-…"/></svg>`.
+
+## Added for the launch (12 Dec 2026)
+- Fonts are bundled in `fonts/` (Figtree variable 300-900, Fraunces 600 and 600 italic, Latin only) and declared at the top of `css/style.css`. No Google Fonts request: works offline in the store apps and sends no player's address to Google.
+- New icons in `index.html`: cpu, gear, trophy, bell, mail, shield, plus, check, x, out, trash, down, doc, heart, lock, restore.
+- Rank chip colours `.rank.r0` (Toast) to `.r7` (Grand Thali), warm to deep.
+- Online dot `.odot.on` (green), `.odot.busy` (in a game, amber).
+- Looks: card backs Berry (default), Espresso, Indigo, Leaf, Saffron; tables Peach (default), Mint, Sky, Rose. Each is a pair of CSS variables (`--back/--back-2`, `--table/--table-2`).
+- Privacy pages (`css/legal.css`) follow the same paper, ink and Fraunces headings, with a dark version.
