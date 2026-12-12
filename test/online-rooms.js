@@ -31,8 +31,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(300); await host.screenshot({ path: out + 'room_host1.png' }); await guest.screenshot({ path: out + 'room_guest1.png' });
   ok((await guest.textContent('.screen')).includes('Waiting for the host'), 'guest: sees the waiting screen');
   // ---- start
+  // Ranked or Practice: the host picks, the guest sees it, and the game carries it
+  ok(await until(guest, () => window.__limpa.UI.lobby.ranked === true) && (await guest.textContent('.screen')).includes('Ranked'), 'guest: sees that the room is ranked');
+  await host.click('[data-act=ranked][data-v=off]');
+  ok(await until(guest, () => window.__limpa.UI.lobby.ranked === false && /Practice/.test(document.querySelector('.matchline').textContent)), 'guest: sees the host switch to Practice');
+  await host.click('[data-act=ranked][data-v=on]');
   await host.click('[data-act=startRoom]');
   ok(await until(guest, () => window.__limpa.UI.screen === 'game' && window.__limpa.UI.G), 'guest: game starts on the guest phone');
+  ok(await guest.evaluate(() => window.__limpa.UI.G.ranked === true && !document.querySelector('[data-act="help"]')), 'guest: the game arrives ranked, with no Help button');
   const priv = await guest.evaluate(() => { const U = window.__limpa.UI; const o = U.G.seats.map((s, i) => ({ i, real: s.hand.filter((c) => c.s !== '?').length, n: s.hand.length })); return { o, stackReal: U.G.stack.filter((c) => c.s !== '?').length, deckReal: U.G.teams.reduce((a, t) => a + t.deck.filter((c) => c.s !== '?').length, 0) }; });
   console.log('  guest view:', JSON.stringify(priv));
   ok(priv.o[2].real === 13 && priv.o[0].real === 0 && priv.o[1].real === 0 && priv.o[3].real === 0 && priv.stackReal === 0 && priv.deckReal === 0, "privacy: guest holds only their own 13 cards (others' hands, the stack and the extra decks are blank)");

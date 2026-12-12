@@ -46,7 +46,7 @@
 
   // A pretend server that follows the same rules as supabase/migrations, kept in memory (tests, previews).
   function fakeServer() {
-    const S = { users: {}, byEmail: {}, now: () => Date.now() };
+    const S = { users: {}, byEmail: {}, duos: {}, now: () => Date.now() };
     const mk = (id, email, username, avatar, rating, games, wins, online, status, room) => {
       S.users[id] = { id, email, username, avatar, rating, peak: rating, games, wins, code: ('LB' + id.slice(-4)).toUpperCase().slice(0, 6), showOnline: true,
         seen: online ? Infinity : 0, status: status || 'online', room: room || null, friends: {}, blocks: new Set(), history: [], reports: {}, invites: [], made: S.now() };
@@ -57,6 +57,9 @@
      ['p1', 'ChaiQueen', '🫖', 1712, 96, 63], ['p2', 'DosaDon', '🧇', 1655, 80, 50], ['p3', 'Mithu', '🍩', 1530, 44, 27], ['p4', 'Rahul_07', '🥟', 1466, 52, 29],
      ['p5', 'Neha', '🍪', 1401, 19, 11], ['p6', 'Golu', '🍯', 1250, 9, 4], ['p7', 'Pinky', '🥞', 1102, 14, 5]]
       .forEach(([id, n, a, r, g, w, on, st, room]) => mk(id, null, n, a, r, g, w, on, st, room));
+    // sample duos for the preview (pairs of the players above)
+    [['f1', 'p3', 1418, 22, 15], ['p1', 'p2', 1586, 40, 27], ['f2', 'p5', 1260, 8, 5], ['p4', 'p6', 1175, 11, 4]]
+      .forEach(([a, b, r, g, w]) => { S.duos[[a, b].sort().join('|')] = { a, b, rating: r, peak: r, games: g, wins: w, played: {} }; });
     const link = (a, b, status, by) => { S.users[a].friends[b] = { status, by }; S.users[b].friends[a] = { status, by }; };
     let session = null;
     const me = () => { if (!session) throw Object.assign(new Error('not signed in'), { code: '28000' }); const u = S.users[session]; if (!u || !u.username) throw Object.assign(new Error('no profile yet'), { code: 'P0002' }); return u; };
@@ -78,6 +81,7 @@
         Object.assign(u, { username: p_username, avatar: p_avatar || '🥞' });
         // the preview starts you with two friends and a request, so the friends page has something to show
         link(u.id, 'f1', 'accepted', 'f1'); link(u.id, 'f2', 'accepted', u.id); link(u.id, 'f3', 'pending', 'f3');
+        S.duos[[u.id, 'f1'].sort().join('|')] = { a: [u.id, 'f1'].sort()[0], b: [u.id, 'f1'].sort()[1], rating: 1236, peak: 1236, games: 3, wins: 2, played: {} };   // and a duo with Asha
         u.invites.push({ id: 1, from: 'f1', room: '482913', at: S.now() });
         return prof(u);
       },
@@ -123,16 +127,36 @@
         const d = Math.round((u.games < 20 ? 40 : 20) * (sc - e));
         u.history.push({ before: u.rating, after: u.rating + d, at: new Date().toISOString() });
         u.rating += d; u.peak = Math.max(u.peak, u.rating); u.games++; if (sc === 1) u.wins++; u.reports[p_game] = d;
-        return { status: 'rated', delta: d, rating: u.rating };
+        const out = { status: 'rated', delta: d, rating: u.rating }, mate = p_seats[(mi + 2) % 4] && p_seats[(mi + 2) % 4].uid;
+        if (p_kind === 'online' && mate && S.users[mate] && mate !== u.id) {          // both teammates have accounts: the pair has a duo rating
+          const key = [u.id, mate].sort().join('|'), D = S.duos[key] || (S.duos[key] = { a: key.split('|')[0], b: key.split('|')[1], rating: 1200, peak: 1200, games: 0, wins: 0, played: {} });
+          if (!D.played[p_game]) {
+            const o = [p_seats[1 - team], p_seats[3 - team]], ok = o.every((s) => s.uid && S.users[s.uid]), od = ok && S.duos[o.map((s) => s.uid).sort().join('|')];
+            const th = od ? od.rating : (sr(o[0]) + sr(o[1])) / 2, dd = Math.round((D.games < 20 ? 40 : 20) * (sc - 1 / (1 + Math.pow(10, (th - D.rating) / 400))));
+            D.played[p_game] = { before: D.rating, after: D.rating + dd }; D.rating += dd; D.peak = Math.max(D.peak, D.rating); D.games++; if (sc === 1) D.wins++;
+          }
+          out.duo = { partner: S.users[mate].username, delta: D.played[p_game].after - D.played[p_game].before, rating: D.played[p_game].after };
+        }
+        return out;
       },
+      duo_leaderboard({ p_scope }) { const u = me(), fr = (x) => x === u.id || (u.friends[x] && u.friends[x].status === 'accepted');
+        const list = Object.values(S.duos).filter((d) => d.games > 0 && S.users[d.a] && S.users[d.b] && !blocked(u, S.users[d.a]) && !blocked(u, S.users[d.b]));
+        return list.filter((d) => p_scope !== 'friends' || fr(d.a) || fr(d.b)).sort((x, y) => y.rating - x.rating).slice(0, 100).map((d) => {
+          const pa = S.users[d.a], pb = S.users[d.b];
+          return { names: pa.username + ' & ' + pb.username, a: { username: pa.username, avatar: pa.avatar }, b: { username: pb.username, avatar: pb.avatar }, rating: d.rating, games: d.games, wins: d.wins,
+            me: d.a === u.id || d.b === u.id, rank: 1 + list.filter((q) => q.rating > d.rating).length };
+        }); },
+      my_duos() { const u = me(), all = Object.values(S.duos).filter((d) => d.games > 0);
+        return all.filter((d) => (d.a === u.id || d.b === u.id) && S.users[d.a] && S.users[d.b]).sort((x, y) => y.rating - x.rating).map((d) => { const p = S.users[d.a === u.id ? d.b : d.a];
+          return { partner: p.username, avatar: p.avatar, rating: d.rating, peak: d.peak, games: d.games, wins: d.wins, rank: 1 + all.filter((q) => q.rating > d.rating).length }; }); },
       leaderboard({ p_scope }) { const u = me();
         return Object.values(S.users).filter((p) => p.username && p.games > 0 && !blocked(u, p) && (p_scope !== 'friends' || p === u || (u.friends[p.id] && u.friends[p.id].status === 'accepted')))
           .sort((a, b) => b.rating - a.rating || a.username.localeCompare(b.username)).slice(0, 100)
           .map((p) => ({ username: p.username, avatar: p.avatar, rating: p.rating, games: p.games, wins: p.wins, me: p === u, rank: prof(p).rank })); },
       rating_history() { return me().history.slice(-30); },
       export_my_data() { const u = me(); return { exported_at: new Date().toISOString(), account: { email: u.email }, profile: prof(u), rating_history: u.history,
-        friends: Object.entries(u.friends).map(([id, l]) => ({ username: S.users[id].username, status: l.status })) }; },
-      delete_my_account() { const u = me(); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; session = null; return 'deleted'; },
+        friends: Object.entries(u.friends).map(([id, l]) => ({ username: S.users[id].username, status: l.status })), duos: rpc.my_duos() }; },
+      delete_my_account() { const u = me(); Object.keys(S.duos).forEach((k) => { if (k.split('|').includes(u.id)) delete S.duos[k]; }); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; session = null; return 'deleted'; },
     };
     return {
       fake: true, S,
@@ -254,6 +278,10 @@
   A.dismissInvite = (id) => after(call('dismiss_invite', { p_id: id }));
   A.leaderboard = (scope) => call('leaderboard', { p_scope: scope === 'friends' ? 'friends' : 'all', p_limit: 100 });
   A.history = () => call('rating_history', { p_limit: 30 });
+  // duo ratings (supabase/migrations/20261213000000_ranked_duos.sql): an empty list until that migration has run
+  const none = (e) => { if (e && e.code === 'PGRST202') return []; throw e; };
+  A.duoBoard = (scope) => call('duo_leaderboard', { p_scope: scope === 'friends' ? 'friends' : 'all', p_limit: 100 }).catch(none);
+  A.duos = () => call('my_duos').catch(none);
 
   // ------------------------------------------------------------------ rated games
   // seats: [{ uid?, bot?, level? }] x4 in seat order; winner: team 0/1, or null for a draw. Kept and retried when offline.

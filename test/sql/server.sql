@@ -137,11 +137,44 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
 select pg_temp.ok(not exists (select 1 from jsonb_array_elements(leaderboard('all')) x where x->>'username' = 'Chintu'), 'blocked players are hidden from each other');
 select pg_temp.ok(jsonb_array_length(leaderboard('friends')) = 0, 'Dev has no friends on the board');
 
+-- ---------------------------------------------------------------- duos (20261213000000_ranked_duos.sql)
+-- room1: Asha + Bholi were teammates with accounts, so the pair got a duo rating when Chintu confirmed.
+-- Duo 1200 vs Chintu (1200) + Smart (1200) = 1200: 40 * (1 - 0.5) = +20
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.ok(jsonb_array_length(my_duos()) = 1 and my_duos()->0->>'partner' = 'Bholi', 'Asha has one duo, with Bholi');
+select pg_temp.ok((my_duos()->0->>'rating')::int = 1220 and (my_duos()->0->>'games')::int = 1, 'the duo won its first game: 1220');
+select pg_temp.ok(jsonb_array_length(duo_leaderboard('all')) = 1 and duo_leaderboard('all')->0->>'names' = 'Asha & Bholi', 'duo leaderboard lists Asha & Bholi');
+select pg_temp.ok((duo_leaderboard('all')->0->>'me')::boolean, 'Asha sees the duo as hers');
+-- Bholi reports the same game later: her own rating moves, the duo is not rated twice
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.ok((select r->>'status' = 'rated' and r->'duo'->>'partner' = 'Asha' and (r->'duo'->>'rating')::int = 1220
+                     from (select report_game('room1', 'online', '[{"uid":"00000000-0000-0000-0000-00000000000a"},{"uid":"00000000-0000-0000-0000-00000000000c"},{"uid":"00000000-0000-0000-0000-00000000000b"},{"bot":true,"level":"smart"}]', 0, 30, 900) as r) t), 'Bholi''s report is rated and names the duo');
+select pg_temp.ok((my_duos()->0->>'games')::int = 1, 'a duo is rated once per game');
+select pg_temp.ok(jsonb_array_length(duo_leaderboard('friends')) = 1, 'Bholi sees her duo on the friends board');
+-- Chintu played with a computer: no duo for him, and duo boards are readable
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.ok(jsonb_array_length(my_duos()) = 0, 'a computer partner makes no duo');
+select pg_temp.ok(jsonb_array_length(duo_leaderboard('friends')) = 1, 'Chintu sees his friend Asha''s duo on the friends board');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select pg_temp.ok(jsonb_array_length(duo_leaderboard('friends')) = 0, 'Dev has no duos among friends');
+do $$ begin perform _apply_duo(null::game_reports); raise exception 'FAIL: duo helper callable';
+exception when insufficient_privilege then raise notice 'PASS duo helpers are not callable'; end $$;
+do $$ begin perform 1 from duos; raise exception 'FAIL: read duos directly';
+exception when insufficient_privilege then raise notice 'PASS the duos table is closed to phones'; end $$;
+
+-- games nobody on the other team can confirm: 40 a day, online ones against computers included
+do $$ declare i int; begin
+  for i in 1..40 loop perform report_game('dev' || i, 'computer', '[{"uid":"00000000-0000-0000-0000-00000000000d"},{"bot":true},{"bot":true},{"bot":true}]', 0, 20, 400); end loop;
+end $$;
+select pg_temp.ok(report_game('devroom', 'online', '[{"uid":"00000000-0000-0000-0000-00000000000d"},{"bot":true},{"bot":true},{"bot":true}]', 0, 20, 400)->>'status' = 'daily_limit',
+                  'the 41st unconfirmed game in a day is not rated, online or not');
+
 -- ---------------------------------------------------------------- your data
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok(export_my_data()->'account'->>'email' = 'asha@example.com', 'export includes the email');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'friends') = 2, 'export lists friends');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'rating_history') = 3, 'export lists rating history');
+select pg_temp.ok(jsonb_array_length(export_my_data()->'duos') = 1 and jsonb_array_length(export_my_data()->'duos'->0->'history') = 1, 'export lists duos and their games');
 select pg_temp.ok(delete_my_account() = 'deleted', 'Asha deletes her account');
 select pg_temp.ok(my_profile() is null, 'her profile is gone');
 reset role;
@@ -149,4 +182,6 @@ select pg_temp.ok(not exists (select 1 from auth.users where id = '00000000-0000
 select pg_temp.ok(not exists (select 1 from friend_links where a = '00000000-0000-0000-0000-00000000000a' or b = '00000000-0000-0000-0000-00000000000a'), 'friend links gone');
 select pg_temp.ok(not exists (select 1 from game_reports where seats::text like '%00000000-0000-0000-0000-00000000000a%'), 'her id is gone from other players'' games');
 select pg_temp.ok(not exists (select 1 from rating_history where user_id = '00000000-0000-0000-0000-00000000000a'), 'rating history gone');
+select pg_temp.ok(not exists (select 1 from duos where a = '00000000-0000-0000-0000-00000000000a' or b = '00000000-0000-0000-0000-00000000000a')
+                  and not exists (select 1 from duo_games where a = '00000000-0000-0000-0000-00000000000a' or b = '00000000-0000-0000-0000-00000000000a'), 'her duos are gone');
 \echo ALL SERVER CHECKS PASSED

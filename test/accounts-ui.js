@@ -107,6 +107,69 @@ const NATIVE = () => {
     ok(pg.errs.length === 0, 'no page errors in the demo flow ' + JSON.stringify(pg.errs));
   }
 
+  // ---- ranked and practice games, duo ratings
+  {
+    const pg = await page('index.html?demo');
+    const st = (f) => pg.evaluate(f);
+    await pg.tap('[data-act="new"]');
+    ok(await pg.has('.skill.match [data-act="goAcct"][data-from="ranked"]') && await pg.has('.skill.match .seg.on[data-v="off"]'), 'signed out: Practice is picked and Ranked asks you to sign in');
+    await pg.tap('.skill.match [data-act="goAcct"]');
+    await pg.fill('#acEmail', 'ranked@example.com'); await pg.tap('[data-act="acctSend"]'); await pg.waitForTimeout(250);
+    await pg.fill('#acCode', '123456'); await pg.tap('[data-act="acctVerify"]'); await pg.waitForTimeout(400);
+    await pg.fill('#acName', 'Ranker'); await pg.check('#acAge'); await pg.check('#acAgree'); await pg.tap('[data-act="acctClaim"]'); await pg.waitForTimeout(600);
+    ok(await st(() => window.__limpa.UI.screen === 'lobby' && window.__limpa.UI.lobby.ranked === true), 'after signing in from Ranked you are back on New game with Ranked picked');
+    ok(await st(() => window.__limpa.UI.lobby.seats.some((x) => !x.bot && x.name === 'Ranker')), 'your seat takes your account name');
+    await pg.tap('[data-act="botToggle"][data-seat="2"]');
+    ok(await st(() => { const b = document.querySelector('.skill.match [data-v="on"]'); return !!b && b.disabled; }) && /computer/.test(await pg.text('.skill.match .sknote')), 'two people on one phone cannot play ranked');
+    await pg.tap('[data-act="botToggle"][data-seat="2"]');
+    await pg.tap('[data-act="play"]'); await pg.waitForTimeout(400);
+    ok(await st(() => window.__limpa.UI.G.ranked === true) && await pg.has('.scorebar .vs.rk'), 'a ranked game starts ranked, with a trophy between the scores');
+    // move help: off in ranked even with the setting on, back in practice
+    await st(() => { const L = window.__limpa; L.store.set('hints', 'on'); });
+    for (let i = 0; i < 40 && !(await st(() => { const U = window.__limpa.UI; return U.G.turn === U.viewer && U.G.phase === 'draw' && !U.spinning; })); i++) await pg.waitForTimeout(500);
+    await st(() => window.__limpa.render());
+    ok(!(await pg.has('[data-act="help"]')), 'no Help button in a ranked game');
+    await st(() => { const L = window.__limpa; L.UI.G.ranked = false; L.render(); });
+    ok(await pg.has('[data-act="help"]'), 'Help is there in a practice game');
+    await st(() => { const L = window.__limpa; L.UI.G.ranked = true; L.store.set('hints', 'off'); L.render(); });
+    // handing your seat to the computer makes it practice
+    await st(() => { const L = window.__limpa; L.UI.modal = { type: 'menu' }; L.render(); });
+    ok(/counts as a loss/.test(await pg.text('.modal .note')), 'the menu says leaving a ranked game counts as a loss');
+    await pg.tap('[data-act="seatBot"][data-seat="0"]'); await pg.waitForTimeout(100);
+    ok(await st(() => window.__limpa.UI.G.ranked === false), 'switching a seat turns a ranked game into practice');
+    // a practice game is never reported
+    const before = await st(() => window.Account.profile.games);
+    await st(() => { const L = window.__limpa, U = L.UI, G = U.G; U.modal = null; G.seats[0].bot = false; U.lobby.seats[0].bot = false; U.viewer = 0;
+      clearTimeout(U.botTimer); U.botTimer = null; G.turn = U.viewer; G.phase = 'play'; G.mustUse = null; G.finalTurn = true; G.turnNo = 30; G.startedAt = Date.now() - 600000;
+      const r = window.LimpaEngine.apply(G, U.viewer, { type: 'endGame' }); if (!r.ok) throw new Error(r.error || 'endGame refused'); U.modal = { type: 'results' }; L.render(); });
+    await pg.waitForTimeout(500);
+    ok(/Practice game/.test(await pg.text('.rated')) && await st(() => window.Account.profile.games) === before, 'a finished practice game shows "not rated" and sends nothing');
+    // quitting a ranked game part way counts as a loss
+    await st(() => { const L = window.__limpa; L.UI.modal = null; L.UI.screen = 'menu'; L.render(); document.querySelector('[data-act="new"]').click(); document.querySelector('[data-act="play"]').click(); });
+    await pg.waitForTimeout(300);
+    const r0 = await st(() => window.Account.profile.rating);
+    await st(() => { const L = window.__limpa, G = L.UI.G; G.turnNo = 12; G.startedAt = Date.now() - 300000; L.UI.modal = { type: 'menu' }; L.render(); });
+    ok(await st(() => window.__limpa.UI.G.ranked === true), 'New game remembers Ranked');
+    await pg.tap('[data-act="quit"]'); await pg.waitForTimeout(500);
+    ok(await st(() => window.Account.profile.rating) < r0 && await st(() => window.__limpa.UI.screen === 'menu'), 'leaving a ranked game part way counts as a loss');
+    // duos: an online game with an account as your partner rates the pair once
+    const duo = await st(async () => { const A = window.Account, me = A.session.uid;
+      const seats = [{ uid: me }, { bot: true, level: 'smart' }, { uid: 'f2' }, { bot: true, level: 'smart' }];
+      const r = await A.reportGame({ id: 'duo1', kind: 'online', seats, winner: 0, turns: 30, secs: 900 }); return r && r.duo; });
+    ok(duo && duo.partner === 'Bholi' && duo.rating > 1200, 'an online win with Bholi as partner gives the pair a duo rating');
+    await st(() => { const L = window.__limpa; L.UI.screen = 'menu'; L.UI.modal = null; L.render(); });
+    await pg.tap('[data-act="goBoard"]'); await pg.waitForTimeout(400);
+    await pg.tap('[data-act="boardTab"][data-tab="duos"]'); await pg.waitForTimeout(500);
+    ok(await st(() => [...document.querySelectorAll('.lrow .ln b')].some((b) => /Ranker/.test(b.textContent) && /Bholi|Asha/.test(b.textContent))), 'the Duos board lists your pair');
+    ok(await pg.has('.lrow .ava2'), 'duo rows show both pictures');
+    await st(() => { const L = window.__limpa; L.UI.screen = 'menu'; L.render(); });
+    await pg.tap('[data-act="goMe"]'); await pg.waitForTimeout(500);
+    ok(/You & Bholi/.test(await st(() => document.body.textContent)), 'your profile lists your duos');
+    const exp = await st(() => window.Account.exportData());
+    ok(Array.isArray(exp.duos) && exp.duos.length >= 1, 'your data export includes your duos');
+    ok(pg.errs.length === 0, 'no page errors in ranked, practice and duos ' + JSON.stringify(pg.errs));
+  }
+
   // ---- the web build: nothing for sale
   {
     const pg = await page('index.html');

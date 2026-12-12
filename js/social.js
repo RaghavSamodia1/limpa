@@ -5,13 +5,14 @@
   'use strict';
   const H = () => root.__limpa;                          // app helpers (esc, ic, avaArt, render, toast, ...), set by app.js
   const A = () => root.Account;
-  const S = { tab: 'all', board: {}, hist: null, busy: false, friend: null, cool: 0 };
+  const S = { tab: 'all', board: {}, hist: null, duos: null, busy: false, friend: null, cool: 0 };
 
   const esc = (s) => H().esc(s), ic = (n, c) => H().ic(n, c), ava = (a) => H().avaArt(a);
   const render = () => H().render();
   const go = (screen) => { const UI = H().UI; if (UI.screen !== screen) UI.prevScreen = UI.screen; UI.screen = screen; UI.modal = null; render(); };
   const top = (title, back) => `<header class="topbar"><button class="iconbtn" data-act="${back || 'socBack'}" aria-label="Back">${ic('back')}</button><h1>${title}</h1><span class="tb-sp"></span></header>`;
   const screen = (cls, inner) => `<div class="screen soc ${cls}"><div class="room"></div>${inner}</div>`;
+  const pair = (x, y) => `<span class="ava2" aria-hidden="true"><span class="ava">${ava(x)}</span><span class="ava">${ava(y)}</span></span>`;
   const rankChip = (r, games) => { const k = A().rankOf(r); return `<span class="rank r${k.tier}">${esc(k.title)}${games !== undefined && games < A().PLACEMENT ? ' <i>new</i>' : ''}</span>`; };
   const n = (x) => (x === null || x === undefined ? '–' : String(x));
 
@@ -81,6 +82,8 @@
     const a = A(), p = a.profile;
     if (!p) return acct();
     if (S.hist === null) { S.hist = []; a.history().then((h) => { S.hist = h; render(); }).catch(() => {}); }
+    if (S.duos === null) { S.duos = []; a.duos().then((d) => { S.duos = d || []; render(); }).catch(() => {}); }
+    const duos = S.duos.slice(0, 5).map((d) => `<div class="lrow">${pair(p.avatar, d.avatar)}<span class="ln"><b>You &amp; ${esc(d.partner)}</b><small>${rankChip(d.rating, d.games)} · ${d.games} games · #${n(d.rank)}</small></span><span class="lrt">${d.rating}</span></div>`).join('');
     const k = a.rankOf(p.rating), pct = k.next ? Math.round((p.rating - k.floor) / (k.next - k.floor) * 100) : 100;
     const wr = p.games ? Math.round(p.wins / p.games * 100) + '%' : '–';
     return screen('me', `${top('Your profile')}
@@ -93,31 +96,36 @@
           : k.next ? `<div class="rbar" role="img" aria-label="${pct}% of the way to ${esc(k.nextTitle)}"><i style="width:${pct}%"></i></div><p class="lede">${k.next - p.rating} to ${esc(k.nextTitle)}</p>` : '<p class="lede">The top rank. Hold it.</p>'}
         ${spark(S.hist)}
       </div>
-      <div class="stats4"><div><b>${p.games}</b><small>Games</small></div><div><b>${wr}</b><small>Won</small></div><div><b>${n(p.peak)}</b><small>Best</small></div><div><b>#${n(p.rank)}</b><small>Rank</small></div></div>
+      <div class="stats4"><div><b>${p.games}</b><small>Games</small></div><div><b>${wr}</b><small>Won</small></div><div><b>${n(p.peak)}</b><small>Best</small></div><div><b>${p.games ? '#' + n(p.rank) : '–'}</b><small>Rank</small></div></div>
+      <h3 class="sh">Your duos</h3>
+      ${duos ? `<div class="lboard">${duos}</div>` : '<p class="empty sm">Play ranked online with a friend as your partner, both signed in, and the two of you get a duo rating.</p>'}
       <div class="codecard"><span><small>Your friend code</small><b>${esc(p.friend_code)}</b></span><button class="btn sm ghost" data-act="shareCode">${ic('share')}Share</button></div>
       <div class="rows navrows">
         <button class="row" data-act="goBoard">${ic('trophy')}<span class="rl">Leaderboard</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="goFriends">${ic('users')}<span class="rl">Friends</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="goSettings">${ic('gear')}<span class="rl">Settings</span>${ic('chev', 'go')}</button>
       </div>
-      <p class="fine">Rated: your games against the computer on this phone (one person playing), and online games. Computers count as Easy 900, Smart 1200, Expert 1500.</p>`);
+      <p class="fine">Rated: ranked games against the computer on this phone (one person playing) and ranked online games. Practice games never count. Computers count as Easy 900, Smart 1200, Expert 1500.</p>`);
   }
 
   // ------------------------------------------------------------------ leaderboard
   function board() {
-    const a = A(), list = S.board[S.tab];
-    if (list === undefined) { S.board[S.tab] = null; a.leaderboard(S.tab).then((l) => { S.board[S.tab] = l; render(); }).catch((e) => { S.board[S.tab] = { error: a.say(e) }; render(); }); }
+    const a = A(), list = S.board[S.tab], duo = S.tab === 'duos';
+    if (list === undefined) { S.board[S.tab] = null; (duo ? a.duoBoard('all') : a.leaderboard(S.tab)).then((l) => { S.board[S.tab] = l; render(); }).catch((e) => { S.board[S.tab] = { error: a.say(e) }; render(); }); }
     const p = a.profile;
     const rows = !list ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
       : list.error ? `<p class="formmsg">${esc(list.error)}</p>`
-      : !list.length ? `<p class="empty">${S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`
+      : !list.length ? `<p class="empty">${duo ? 'No rated duos yet. Play online with a friend as your partner, both signed in.' : S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`
+      : duo ? list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span>${pair(r.a.avatar, r.b.avatar)}
+          <span class="ln"><b>${esc(r.a.username)} &amp; ${esc(r.b.username)}</b><small>${rankChip(r.rating, r.games)} · ${r.games} games</small></span><span class="lrt">${r.rating}</span></div>`).join('')
       : list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span><span class="ava">${ava(r.avatar)}</span>
           <span class="ln"><b>${esc(r.username)}</b><small>${rankChip(r.rating, r.games)} · ${r.games} games</small></span><span class="lrt">${r.rating}</span></div>`).join('');
-    const mine = p && list && list.length && !list.some((r) => r.me) ? `<div class="lrow mine pinned"><span class="lr">${n(p.rank)}</span><span class="ava">${ava(p.avatar)}</span><span class="ln"><b>${esc(p.username)}</b><small>${rankChip(p.rating, p.games)}</small></span><span class="lrt">${p.rating}</span></div>` : '';
+    const mine = !duo && p && list && list.length && !list.some((r) => r.me) ? `<div class="lrow mine pinned"><span class="lr">${p.games ? n(p.rank) : '–'}</span><span class="ava">${ava(p.avatar)}</span><span class="ln"><b>${esc(p.username)}</b><small>${rankChip(p.rating, p.games)}</small></span><span class="lrt">${p.rating}</span></div>` : '';
     return screen('board', `${top('Leaderboard')}
-      <div class="segs two" role="tablist">${[['all', 'Everyone'], ['friends', 'Friends']].map(([k, t]) => `<button class="seg ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="boardTab" data-tab="${k}">${t}</button>`).join('')}</div>
+      <div class="segs" role="tablist">${[['all', 'Everyone'], ['friends', 'Friends'], ['duos', 'Duos']].map(([k, t]) => `<button class="seg ${S.tab === k ? 'on' : ''}" role="tab" aria-selected="${S.tab === k}" data-act="boardTab" data-tab="${k}">${t}</button>`).join('')}</div>
       <div class="lboard">${rows}</div>${mine}
-      <p class="fine">Ratings work like chess: everyone starts at 1200, a win over a stronger team gains more.</p>`);
+      <p class="fine">${duo ? 'A duo is two friends on the same team in ranked online games, both signed in. The pair gets its own rating, apart from each player\'s.'
+        : 'Ratings work like chess: everyone starts at 1200, a win over a stronger team gains more.'}</p>`);
   }
 
   // ------------------------------------------------------------------ friends
@@ -229,9 +237,13 @@
   function resultLine() {
     const a = A(), G = H().UI.G; if (!a || !a.configured || !G) return '';
     const r = a.lastResult && a.lastResult.game === gameKey(G) ? a.lastResult : null;
-    if (a.state !== 'in') return G.phase === 'over' && rateable(G) ? `<button class="rated out" data-act="goAcct">${ic('trophy')}Sign in to get a rating for games like this</button>` : '';
+    if (a.state !== 'in') return G.phase !== 'over' ? '' : rateable(G) ? `<button class="rated out" data-act="goAcct">${ic('trophy')}Sign in to get a rating for games like this</button>`
+      : soloVsComputer(G) ? `<button class="rated out" data-act="goAcct">${ic('trophy')}Sign in to play ranked and get a rating</button>` : '';
+    if (!G.ranked) return G.phase === 'over' ? `<div class="rated wait">Practice game · not rated</div>` : '';
     if (!r) return rateable(G) ? `<div class="rated wait">${ic('trophy')}Rating…</div>` : '';
-    if (r.status === 'rated') { const k = a.rankOf(r.rating); return `<div class="rated ${r.delta >= 0 ? 'up' : 'down'}">${ic('trophy')}<b>${r.delta >= 0 ? '+' : ''}${r.delta}</b> rating · now ${r.rating} <span class="rank r${k.tier}">${esc(k.title)}</span></div>`; }
+    const duo = r.duo ? `<div class="rated duo ${r.duo.delta >= 0 ? 'up' : 'down'}">${ic('users')}You &amp; ${esc(r.duo.partner)} <b>${r.duo.delta >= 0 ? '+' : ''}${r.duo.delta}</b> · duo ${r.duo.rating}</div>` : '';
+    if (r.status === 'rated') { const k = a.rankOf(r.rating); return `<div class="rated ${r.delta >= 0 ? 'up' : 'down'}">${ic('trophy')}<b>${r.delta >= 0 ? '+' : ''}${r.delta}</b> rating · now ${r.rating} <span class="rank r${k.tier}">${esc(k.title)}</span></div>${duo}`; }
+    if (r.status === 'daily_limit') return `<div class="rated wait">${ic('trophy')}Not rated: today's 40 games against computer players are used up</div>`;
     if (r.status === 'waiting') return `<div class="rated wait">${ic('trophy')}Rated once the other team's phone confirms the result</div>`;
     if (r.status === 'too_short') return `<div class="rated wait">${ic('trophy')}Too short to be rated</div>`;
     return '';
@@ -247,13 +259,30 @@
       const uid = L && L.seats[i] && L.seats[i].uid; return uid ? { uid } : {};
     });
   }
-  function rateable(G) {
-    const UI = H().UI;
-    if (!G.startedAt) return false;
-    if (UI.net) return true;
-    return G.seats.filter((s) => !s.bot).length === 1 && !G.seats[UI.viewer].bot;   // one person against the computer
+  const soloVsComputer = (G) => !H().UI.net && G.seats.filter((s) => !s.bot).length === 1 && !G.seats[H().UI.viewer].bot;
+  function rateable(G) {                     // practice games are never sent; ranked ones are online or one person against the computer
+    if (!G.startedAt || !G.ranked) return false;
+    return !!H().UI.net || soloVsComputer(G);
   }
   const reported = new Set();
+  // Leaving a ranked game against the computer before the end counts as a loss (the server still needs 8 turns and 2 minutes).
+  function forfeit(G) {
+    const UI = H().UI, a = A();
+    if (!G || !a || a.state !== 'in' || UI.net || G.phase === 'over' || !rateable(G)) return;
+    const key = gameKey(G); if (reported.has(key)) return; reported.add(key);
+    const seats = seatsOf(G); if (!seats.some((s) => s.uid === a.session.uid)) return;
+    a.reportGame({ id: key, kind: 'computer', seats, winner: 1 - G.seats[UI.viewer].team, turns: G.turnNo || 0, secs: Math.round((Date.now() - G.startedAt) / 1000) })
+      .then((r) => { if (r && r.status === 'rated') H().toast('Left a ranked game: ' + r.delta + ' rating'); });
+  }
+  // After signing in from the Ranked button on New game, go back there with Ranked picked
+  function landing(UI) {
+    const back = S.ret; S.ret = null; S.hist = null; S.duos = null;
+    if (back !== 'lobby' || !UI.lobby) return 'me';
+    const a = A(), solo = UI.lobby.seats.filter((x) => !x.bot);
+    if (solo.length === 1 && a.profile) { solo[0].name = a.profile.username.slice(0, 14); if (a.profile.avatar) solo[0].avatar = a.profile.avatar; }
+    UI.lobby.ranked = true; H().store.set('ranked', 'on');
+    return 'lobby';
+  }
   function afterRender() {
     const UI = H().UI, a = A(), G = UI.G;
     if (a && a.configured && a.state === 'in') {
@@ -282,12 +311,12 @@
   function act(name, el) {
     const a = A(), L = H(), UI = L.UI;
     switch (name) {
-      case 'goAcct': UI.acct = null; go(a.state === 'in' ? 'me' : 'acct'); return true;
-      case 'goMe': S.hist = null; go(a.state === 'in' ? 'me' : 'acct'); return true;
+      case 'goAcct': UI.acct = null; S.ret = UI.screen === 'lobby' && el && el.dataset.from === 'ranked' ? 'lobby' : null; go(a.state === 'in' ? 'me' : 'acct'); return true;
+      case 'goMe': S.hist = null; S.duos = null; go(a.state === 'in' ? 'me' : 'acct'); return true;
       case 'goBoard': if (a.state !== 'in') { go('acct'); return true; } S.board = {}; go('board'); return true;
       case 'goFriends': if (a.state !== 'in') { go('acct'); return true; } a.beat().then(render); go('friends'); return true;
       case 'goSettings': go('settings'); return true;
-      case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
+      case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
       case 'legalBack': UI.screen = UI.legalFrom || 'settings'; render(); return true;
       case 'acctSend': case 'acctResend': {
@@ -299,7 +328,7 @@
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
         if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the code from the email (6 digits).'; render(); return true; }   // Supabase can send 6 to 10 digits
-        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); S.hist = null; UI.screen = 'me'; } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctEmail': UI.acct.step = 'email'; UI.acct.msg = ''; render(); return true;
@@ -309,7 +338,7 @@
         if (!st.age) { st.msg = 'Accounts are for people aged 18 or older. You can still play on this phone without one.'; render(); return true; }
         if (!st.agree) { st.msg = 'Please agree to the Terms and Privacy policy.'; render(); return true; }
         if (!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name)) { st.msg = 'Names are 3 to 16 letters, numbers or _, starting with a letter.'; render(); return true; }
-        busy(async () => { try { await a.claim(name, st.ava || L.profile().avatar, true); L.store.set('name', name.slice(0, 14)); if (st.ava) L.store.set('avatar', st.ava); st.msg = ''; S.hist = null; UI.screen = 'me'; L.toast('Account created', 'good'); } catch (e) { st.msg = a.say(e); } });
+        busy(async () => { try { await a.claim(name, st.ava || L.profile().avatar, true); L.store.set('name', name.slice(0, 14)); if (st.ava) L.store.set('avatar', st.ava); st.msg = ''; UI.screen = landing(UI); L.toast('Account created', 'good'); } catch (e) { st.msg = a.say(e); } });
         return true;
       }
       case 'signOut': a.signOut(); UI.acct = null; UI.screen = 'menu'; L.toast('Signed out'); render(); return true;
@@ -350,6 +379,11 @@
       const UI = H().UI;
       if (what && what.invite) { UI.inviteNow = what.invite; clearTimeout(S.invT); S.invT = setTimeout(() => { if (UI.inviteNow === what.invite) { UI.inviteNow = null; if (UI.screen !== 'game') render(); } }, 45000); try { H().Sound.play('turn', true); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {} }
       if (what === 'signedOut' && ['me', 'board', 'friends'].includes(UI.screen)) UI.screen = 'menu';
+      // signed in: rooms and the New game table use the account's name and picture, so friends see the same player everywhere
+      if ((what === 'profile' || what === 'signedIn') && a.state === 'in' && a.profile) {
+        const L = H(); if (L.store.get('name') !== a.profile.username) L.store.set('name', a.profile.username);
+        if (a.profile.avatar && L.store.get('avatar') !== a.profile.avatar) L.store.set('avatar', a.profile.avatar);
+      }
       // signed in from the link in the email: pick a name, or welcome back
       if (what && what.linkIn) { if (what.linkIn === 'name') { UI.acct = { step: 'name', msg: '' }; go('acct'); } else { H().toast('Welcome back, ' + a.profile.username, 'good'); go('me'); } return; }
       if (what && what.linkError) { H().toast(what.linkError, 'err'); return; }
@@ -360,5 +394,5 @@
     a.init();
   }
 
-  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, act, init, _S: S };
+  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, _S: S };
 })(window);
