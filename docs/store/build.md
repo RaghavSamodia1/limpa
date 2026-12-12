@@ -11,7 +11,10 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
 4. Authentication > Emails > Templates > **Magic Link** and **Confirm signup**: the body must show the code, for example
    `<h2>Your Limpa's Breakfast code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p><p>It works for 10 minutes. If you did not ask for it, ignore this email.</p>`
    (The app signs in with the code; it never uses the link.)
-5. Authentication > Emails > **SMTP settings: custom SMTP**. Supabase's own sender only mails the project's team, so real players get nothing without this.
+4b. Authentication > URL Configuration: **Site URL** `https://raghavsamodia1.github.io/limpa/`, and add the Redirect URL `https://raghavsamodia1.github.io/limpa/**`.
+   Until custom SMTP is on, Supabase sends its default email, which has a sign-in **link** instead of a code. The game accepts that link (it comes back to the page it was asked from, signed in), but only on the web and only if these URLs are set.
+5. Authentication > Emails > **SMTP settings: custom SMTP** (templates can only be edited once this is on).
+   **Fastest, no domain:** make a Gmail for the game (it can also be the support email), turn on 2-Step Verification, then Google Account > Security > App passwords > create one. In Supabase: host `smtp.gmail.com`, port `465`, username = that Gmail, password = the 16-letter app password, sender = that Gmail, sender name `Limpa's Breakfast`. Gmail allows about 500 emails a day; fine for launch. Supabase's own sender only mails the project's team, so real players get nothing without this.
    Cheapest reliable route: a domain (about $10 a year, also gives the support address) and Resend's free plan (3,000 emails a month, 100 a day).
    Verify the domain in Resend, then enter its SMTP host, port 465, user `resend`, the API key as password, sender `codes@<domain>`.
    Then Authentication > Rate limits: emails per hour, raise to about 100.

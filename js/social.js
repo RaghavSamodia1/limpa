@@ -46,7 +46,7 @@
     else if (st.step === 'code') body = `
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Check your email</h2>
-      <p class="lede">Enter the 6-digit code we sent to <b>${esc(a.pendingEmail)}</b>.</p>
+      <p class="lede">We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.</p>
       <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
       <div class="links"><button class="link" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
@@ -350,6 +350,9 @@
       const UI = H().UI;
       if (what && what.invite) { UI.inviteNow = what.invite; clearTimeout(S.invT); S.invT = setTimeout(() => { if (UI.inviteNow === what.invite) { UI.inviteNow = null; if (UI.screen !== 'game') render(); } }, 45000); try { H().Sound.play('turn', true); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {} }
       if (what === 'signedOut' && ['me', 'board', 'friends'].includes(UI.screen)) UI.screen = 'menu';
+      // signed in from the link in the email: pick a name, or welcome back
+      if (what && what.linkIn) { if (what.linkIn === 'name') { UI.acct = { step: 'name', msg: '' }; go('acct'); } else { H().toast('Welcome back, ' + a.profile.username, 'good'); go('me'); } return; }
+      if (what && what.linkError) { H().toast(what.linkError, 'err'); return; }
       const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);   // never redraw under someone's typing
       if (typing) return;
       if ((what && what.rated) || (what && what.invite) || ['menu', 'friends', 'me', 'settings', 'acct'].includes(UI.screen)) render();

@@ -35,7 +35,8 @@
       return data;
     }
     return {
-      sendCode: (email) => call('/auth/v1/otp', { email, create_user: true }),
+      // redirect_to: until the email shows a code (custom SMTP), Supabase's default email has a link; it comes back here
+      sendCode: (email) => call('/auth/v1/otp' + (root.location && /^https?:$/.test(root.location.protocol) ? '?redirect_to=' + encodeURIComponent(root.location.origin + root.location.pathname) : ''), { email, create_user: true }),
       verify: (email, token) => call('/auth/v1/verify', { type: 'email', email, token }),
       refresh: (rt) => call('/auth/v1/token?grant_type=refresh_token', { refresh_token: rt }),
       logout: (at) => call('/auth/v1/logout', {}, at).catch(() => null),
@@ -272,8 +273,24 @@
   A.flush = async () => { const q = ls.get('outbox') || []; if (!q.length || A.state !== 'in') return; ls.set('outbox', []); for (const g of q) await A.reportGame(g); };
 
   // ------------------------------------------------------------------ start
+  // The sign-in link in the email (Supabase's default template) lands back on the game with the session in the address:
+  // #access_token=...&refresh_token=...&expires_in=...&type=magiclink, or #error=...&error_description=...
+  A.fromLink = () => {
+    const h = root.location && root.location.hash || '';
+    if (!/[#&](access_token|error_description)=/.test(h)) return null;
+    const q = new URLSearchParams(h.slice(1));
+    try { root.history.replaceState(null, '', root.location.href.split('#')[0]); } catch (e) {}
+    if (q.get('error_description') || !q.get('refresh_token')) return { error: (q.get('error_code') === 'otp_expired' ? 'That sign-in link has expired or was used already. Ask for a new one.' : (q.get('error_description') || 'That sign-in link did not work.').replace(/\+/g, ' ')) };
+    let claims = {};
+    try { claims = JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) {}
+    A.session = sess({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600, user: { id: claims.sub, email: claims.email } }, ls.get('email'));
+    save(); return { ok: true };
+  };
   A.init = () => {
     if (!T) return;
+    const link = A.fromLink();
+    if (link && link.error) setTimeout(() => emit({ linkError: link.error }), 800);   // after the loading screen
+    if (link && link.ok) { A.loadProfile().then(() => { A.startBeat(); A.beat(); emit({ linkIn: A.state }); }).catch((e) => emit({ linkError: A.say(e) })); return; }
     if (A.state !== 'out') { A.startBeat(); A.beat(); A.loadProfile().then(A.flush).catch(() => {}); }
   };
   root.Account = A;

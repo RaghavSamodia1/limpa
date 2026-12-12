@@ -142,6 +142,31 @@ const NATIVE = () => {
     ok(pg.errs.length === 0, 'no page errors in the store app ' + JSON.stringify(pg.errs));
   }
 
+  // ---- the sign-in link in Supabase's default email: the game opens with the session in the address
+  {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const jwt = ['x', b64({ sub: '11111111-2222-4333-8444-555555555555', email: 'link@example.com', exp: 4e9 }), 'sig'].join('.');
+    const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    pg.has = (sel) => pg.evaluate((q) => !!document.querySelector(q), sel); pg.text = (sel) => pg.evaluate((q) => (document.querySelector(q) || {}).textContent || '', sel);
+    const seen = [];
+    await pg.route('**/*.supabase.co/**', (r) => { const u = r.request().url(); seen.push(u.replace(/^.*supabase\.co/, '') + ' ' + (r.request().headers().authorization || '').slice(0, 9));
+      r.fulfill({ status: 200, contentType: 'application/json', body: /my_profile/.test(u) ? 'null' : /heartbeat/.test(u) ? '{"friends":[],"requests":[],"sent":[],"invites":[]}' : '{}' }); });
+    await pg.goto(base + 'index.html#access_token=' + jwt + '&expires_in=3600&refresh_token=rt1&token_type=bearer&type=magiclink'); await pg.waitForTimeout(1800);
+    ok(await pg.evaluate(() => window.Account.session && window.Account.session.uid === '11111111-2222-4333-8444-555555555555' && window.Account.session.email === 'link@example.com'), 'the email link signs you in');
+    ok(await pg.evaluate(() => !/access_token/.test(location.href)), 'the tokens are removed from the address bar');
+    ok(seen.some((x) => /rpc\/my_profile Bearer x/.test(x)), 'the profile is asked for with the new session');
+    ok(await pg.has('#acName'), 'a new account goes straight to picking a name');
+    await pg.goto('about:blank'); await pg.goto(base + 'index.html#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired'); await pg.waitForTimeout(1400);
+    ok(/expired/.test(await pg.text('#toast')) && !(await pg.evaluate(() => /error/.test(location.href))), 'an expired link says so and is cleared');
+    await pg.goto(base + 'index.html'); await pg.evaluate(() => { localStorage.clear(); });
+    await pg.goto(base + 'index.html'); await pg.waitForTimeout(900); seen.length = 0;
+    await pg.evaluate(() => window.Account.sendCode('a@b.co'));
+    ok(seen.some((x) => x.startsWith('/auth/v1/otp?redirect_to=' + encodeURIComponent(base + 'index.html'))), 'asking for a code tells Supabase where the link should come back to');
+    ok(errs.length === 0, 'no page errors with the email link ' + JSON.stringify(errs));
+    await ctx.close();
+  }
+
   // ---- the web pages
   {
     const pg = await page('privacy.html');
