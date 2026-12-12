@@ -262,6 +262,7 @@
     const args = { p_game: String(game.id).slice(0, 64), p_kind: game.kind, p_seats: game.seats, p_winner: game.winner, p_turns: game.turns | 0, p_secs: game.secs | 0 };
     try {
       const r = await call('report_game', args);
+      if (r && r.status === 'duplicate' && A.lastResult && A.lastResult.game === game.id) return A.lastResult;   // sent twice (retry): keep the first answer
       A.lastResult = Object.assign({ game: game.id, before: A.profile ? A.profile.rating : null }, r);
       if (r && r.rating !== undefined && A.profile) { A.profile.rating = r.rating; if (r.status === 'rated') { A.profile.games++; if (r.delta > 0 && game.winner !== null) A.profile.wins++; } save(); }
       emit({ rated: A.lastResult }); A.loadProfile().catch(() => {}); return A.lastResult;
