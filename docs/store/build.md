@@ -15,8 +15,8 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
    Cheapest reliable route: a domain (about $10 a year, also gives the support address) and Resend's free plan (3,000 emails a month, 100 a day).
    Verify the domain in Resend, then enter its SMTP host, port 465, user `resend`, the API key as password, sender `codes@<domain>`.
    Then Authentication > Rate limits: emails per hour, raise to about 100.
-6. Project Settings > API: copy the **Project URL** and the **anon public key** into `js/config.js`, with the support email.
-   The anon key is safe in the app: the database rules decide what it can do.
+6. Project Settings > API Keys: copy the **Project URL** and the **publishable key** (`sb_publishable_...`) into `js/config.js`, with the support email.
+   The publishable key is safe in the app: the database rules decide what it can do. Never put the secret key in the app.
 
 ## 1. Once: the tools
 - Node 22 or newer, then `npm install` in the repo.

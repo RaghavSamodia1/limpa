@@ -51,4 +51,5 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 9. Capacitor config, build script, store icon and splash, Android back button, listing text, build guide. Done; the native projects are made on Raghav's machines (`docs/store/build.md`).
 10. Supporter pack and tips (`js/shop.js`). Done.
 11. Tests (`test/accounts-ui.js`), vault notes, PR. Done.
-12. Waiting on Raghav: Supabase project and keys, SMTP and domain, support email, Apple and Google accounts and agreements, then the uploads.
+12. Supabase project made (12 Dec): `fwwbrbnlgivhpcsminkk`, URL and publishable key in `js/config.js`. Email sign in is on. **Not yet run: the migration** (checked: `leaderboard` not found) and the code email template.
+13. Waiting on Raghav: run the migration, the email templates and OTP length, SMTP and domain, support email, Apple and Google accounts and agreements, then the uploads.

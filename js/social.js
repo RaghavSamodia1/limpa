@@ -47,7 +47,7 @@
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Check your email</h2>
       <p class="lede">Enter the 6-digit code we sent to <b>${esc(a.pendingEmail)}</b>.</p>
-      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="123456" aria-label="6-digit code" />
+      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
       <div class="links"><button class="link" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
     else {
@@ -298,7 +298,7 @@
       }
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
-        if (code.length !== 6) { UI.acct.msg = 'The code has 6 digits.'; render(); return true; }
+        if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the code from the email (6 digits).'; render(); return true; }   // Supabase can send 6 to 10 digits
         busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); S.hist = null; UI.screen = 'me'; } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
