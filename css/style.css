@@ -112,7 +112,6 @@ a.btn{text-decoration:none}
 @keyframes deal{from{translate:0 -50vh;rotate:12deg;scale:.6;opacity:0}to{opacity:1}}
 @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
-@keyframes dots{0%{content:"."}33%{content:".."}66%{content:"..."}}
 
 /* ---------- screens: menu, lobby, join, room ---------- */
 .room{position:absolute;inset:0;background:var(--sky)}
@@ -471,7 +470,6 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 /* whose turn it is, in the dock: their avatar and a gently pulsing dot trail */
 .ctl .status{display:flex;align-items:center;justify-content:center;gap:10px}
 .ctl .status .sava{width:30px;height:30px;font-size:17px;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6)}
-.ctl .status .dots::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(1) infinite}
 /* ---------- suits as the game's own icons ----------
    Each team has a suit emblem (Bhujia ♦, Kachori ♣): score chips, mat labels, team cards, results. The menu screens carry
    a faint scatter of suits, sheet headings a suit bullet, and the computer "thinks" by cycling through the four suits. */

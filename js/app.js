@@ -772,6 +772,8 @@ function snapshot() {
     const z = zoneOf(el); if (z === 'other') return;
     cards[el.dataset.cid] = Object.assign(geom(el, z === 'hand'), { zone: z, html: z === 'top' || z === 'hist' ? el.outerHTML : null });
   });
+  // A card just dropped from a drag starts its flight under the finger, not back in the hand where it was picked up
+  if (UI.dragFrom) UI.dragFrom.ids.forEach((id) => { if (cards[id]) Object.assign(cards[id], UI.dragFrom.g); });
   const stack = app.querySelector('.stackcard'), deck = app.querySelector('.zonewrap.own .dstack');
   const shown = ['.zonewrap.own', '.zonewrap.opp', '.mid'].filter((q) => { const e = app.querySelector(q); return e && e.offsetParent; });
   const matAt = {}; shown.forEach((q) => { const r = app.querySelector(q).getBoundingClientRect(); matAt[q] = { x: r.left, y: r.top }; });
@@ -1779,6 +1781,12 @@ window.addEventListener('pointermove', (e) => {
     g.appendChild(c);
     if (drag.ids.length > 1) { const n = document.createElement('span'); n.className = 'n'; n.textContent = drag.ids.length; g.appendChild(n); }
     document.body.appendChild(g); drag.ghost = g;
+    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+    // Lift: the card rises from its place in the hand to above the finger (140 ms) instead of jumping there
+    if (!REDUCED && g.animate) {
+      const a = drag.el.getBoundingClientRect(), z = c.getBoundingClientRect();
+      g.animate([{ translate: `${(a.left + a.width / 2 - z.left - z.width / 2).toFixed(1)}px ${(a.top + a.height / 2 - z.top - z.height / 2).toFixed(1)}px` }, { translate: '0 0' }], { duration: 140, easing: 'cubic-bezier(.23,1,.32,1)' });
+    }
     drag.el.style.opacity = '.35';
   }
   e.preventDefault();
@@ -1820,10 +1828,16 @@ window.addEventListener('pointerup', (e) => {
   const d = drag; drag = null;
   if (!d.active) return;
   suppressClick = Date.now() + 350;
-  d.ghost.remove(); d.el.style.opacity = '';
   document.querySelectorAll('.insbar').forEach((n)=>n.remove());
   document.querySelectorAll('.hover').forEach((n)=>n.classList.remove('hover'));
-  const tgt = dropTarget(e.clientX, e.clientY);
+  // The ghost stays up while the move is made: a move that redraws the table flies the card on from under the finger
+  // (snapshot reads UI.dragFrom); one that changes nothing (no target, refused) glides the card back to its place.
+  const gc = d.ghost.querySelector('.card'), gr = gc.getBoundingClientRect();
+  UI.dragFrom = { ids: d.ids, g: { cx: gr.left + gr.width / 2, cy: gr.top + gr.height / 2, pw: gc.offsetWidth, rot: -4, tilt: 0 } };
+  try { dropOn(dropTarget(e.clientX, e.clientY), d, e); } finally { UI.dragFrom = null; }
+  if (d.el.isConnected) dragHome(d); else d.ghost.remove();
+});
+function dropOn(tgt, d, e) {
   if (!tgt) return;
   const [kind, val] = tgt.dataset.drop.split(':');
   if (kind === 'meld') {
@@ -1837,7 +1851,16 @@ window.addEventListener('pointerup', (e) => {
     let idx = ord.indexOf(val); if (e.clientX > rect.left + rect.width * 0.3) idx++;
     ord.splice(idx, 0, ...d.ids); UI.order[UI.viewer] = ord; render();
   }
-});
+}
+// Nothing happened: the lifted card glides back into its gap in the hand (200 ms, ease-out) instead of blinking there
+function dragHome(d) {
+  const done = () => { d.ghost.remove(); d.el.style.opacity = ''; };
+  if (REDUCED || !d.ghost.animate) return done();
+  const a = d.ghost.querySelector('.card').getBoundingClientRect(), b = d.el.getBoundingClientRect();
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const an = d.ghost.animate([{ translate: '0 0' }, { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' });
+  an.onfinish = an.oncancel = done;
+}
 window.addEventListener('pointercancel', () => { if (drag && drag.ghost) { drag.ghost.remove(); drag.el.style.opacity=''; } drag = null; });
 function dropTarget(x, y) {
   const els = document.elementsFromPoint(x, y);
@@ -1857,7 +1880,7 @@ window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, schedu
     const tap = (sel) => { const el = app && app.querySelector(sel); if (el) { el.click(); return true; } return false; };
     if (UI.modal) { tap('.ov [data-act="close"]'); return; }
     if (UI.screen === 'game') { UI.modal = { type: 'menu' }; render(); return; }
-    if (tap('.topbar .iconbtn[data-act]')) return;
+    if (tap('.topbar .iconbtn[data-act]') || tap('.roomback') || tap('.screen.join [data-act="home"]')) return;   // a screen's own back button
     if (UI.screen === 'menu') CapApp.exitApp();
   });
 }
