@@ -171,12 +171,17 @@ a.btn{text-decoration:none}
 .card.red{color:#C8243C}
 .card .cr{position:absolute;top:.14em;left:0;width:var(--sw);text-align:center;letter-spacing:-.03em;white-space:nowrap;font-weight:800}
 .card.ten .cr{letter-spacing:-.1em;margin-left:-.04em}
-.card .cs{position:absolute;top:1.12em;left:0;width:var(--sw);text-align:center;font-size:.9em}
+.card .cs{position:absolute;top:1.12em;left:0;width:var(--sw);font-size:.9em}
+/* drawn suits: same size for all four on every phone, capped to the space they sit in */
+.sg{display:inline-block;width:.8em;height:.8em;vertical-align:-.06em;fill:currentColor}
+.card .sg{display:block;width:min(.8em,92%);height:auto;aspect-ratio:1;flex:none;fill:currentColor}
+.card .cs .sg{margin:.08em auto 0}
 .card .cc{position:absolute;left:var(--sw);right:.06em;top:.42em;bottom:.12em;display:flex;align-items:center;justify-content:center;font-size:2.15em;line-height:1;isolation:isolate}
 .card .cc::before{content:"";position:absolute;width:min(1.25em,86%);aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.07;z-index:-1}
 .card .ace{position:absolute;left:var(--sw);right:0;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:2.7em;isolation:isolate}
 .card .ace::before{content:"";position:absolute;width:min(1.05em,84%);aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:.035em solid currentColor;opacity:.2;z-index:-1}
 .card .ace::after{content:"";position:absolute;width:min(.9em,72%);aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.06;z-index:-1}
+.card .ace .sg{width:min(.66em,72%)}
 .card.has-ace .cc,.card.court .cc{display:none}
 .card .face{position:absolute;left:calc(var(--sw) + .04em);right:.18em;top:.2em;bottom:.2em;border-radius:.2em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;
   background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-rgb),.04));border:0}
@@ -273,8 +278,9 @@ a.btn{text-decoration:none}
   background:radial-gradient(circle,rgba(255,236,190,.95) 0,rgba(255,196,140,.55) 38%,rgba(255,170,140,0) 70%)}
 .mid.hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.10)}
 .dir{position:absolute;left:50%;top:-12px;width:calc(var(--mw)*1.7);height:auto;margin-left:calc(var(--mw)*-.85);color:rgba(194,33,79,.30);pointer-events:none}
-.stackwrap,.topwrap{position:relative;flex:none;width:calc(var(--mw)*1.2);height:calc(var(--mh)*1.2)}
-.stackcard,.topdis{position:absolute;left:0;top:0;width:100%;height:100%;font-size:calc(var(--mw)*.44);--sw:calc(var(--mw)*.5)}
+/* --pw is the pile card's width; its type and index strip scale with it, so the big Pile view is the same card, only larger */
+.stackwrap,.topwrap{--pw:calc(var(--mw)*1.2);position:relative;flex:none;width:var(--pw);height:calc(var(--mh)*1.2)}
+.stackcard,.topdis{position:absolute;left:0;top:0;width:100%;height:100%;font-size:calc(var(--pw)*.367);--sw:calc(var(--pw)*.417)}
 .stackcard{box-shadow:var(--th),0 8px 14px rgba(33,26,21,.18)}
 .topdis{transform:rotate(-3deg);box-shadow:0 1px 0 var(--line-2),0 2px 0 #fff,0 3px 0 var(--line-2),0 4px 0 #fff,0 5px 0 var(--line-2),0 10px 16px rgba(33,26,21,.16)}
 .topdis .cc{font-size:1.75em}
@@ -290,8 +296,7 @@ a.btn{text-decoration:none}
 .game:not(.piles-big) .history{display:none}
 .game.piles-small .mid{padding-bottom:6px}
 .game.piles-big .mid{flex-wrap:wrap;gap:calc(var(--mw)*.9);width:calc(var(--appw)*1.1)}
-.game.piles-big .stackwrap,.game.piles-big .topwrap{width:calc(var(--mw)*2.5);height:calc(var(--mh)*2.5)}
-.game.piles-big .stackcard,.game.piles-big .topdis{font-size:calc(var(--mw)*1)}
+.game.piles-big .stackwrap,.game.piles-big .topwrap{--pw:calc(var(--mw)*2.5);height:calc(var(--mh)*2.5)}
 .game.piles-big .history{flex:0 0 100%;max-width:100%;justify-content:center;padding:14px 4px 4px}
 .game.piles-big .history .tc{--mw:calc(var(--appw)*.12);--strip:calc(var(--appw)*.055);width:var(--mw);height:calc(var(--mw)*1.4);font-size:calc(var(--mw)*.36);margin-right:calc(var(--strip) - var(--mw))}
 .game.piles-big .dir{display:none}
@@ -484,7 +489,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .modal h3:nth-of-type(4n+2)::before{content:"♥";color:#C8243C}
 .modal h3:nth-of-type(4n+3)::before{content:"♣";color:var(--ink)}
 .modal h3:nth-of-type(4n)::before{content:"♦";color:#C8243C}
-.ctl .status .dots::after{content:"♠";width:1em;margin-left:6px;text-align:center;font-size:1.1em;animation:suits 1.6s steps(1) infinite}
+.ctl .status .dots::after{content:"♠";width:1em;margin-left:6px;text-align:center;font-size:1.1em;animation:suits 1.6s steps(1) infinite;animation-delay:var(--sync16,0s)}
 @keyframes suits{0%{content:"♠";color:var(--ink)}25%{content:"♥";color:#C8243C}50%{content:"♣";color:var(--ink)}75%{content:"♦";color:#C8243C}}
 .empty::before{content:"♣  ";color:rgb(var(--tcrgb));font-size:1.1em}
 .codebox b{background:var(--grad-go);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -805,11 +810,10 @@ button.rated{border:0;cursor:pointer;color:var(--accent)}
 
 /* A solid strip behind the status bar. iOS 26 blurs the top of a home-screen web app (it blurred the menu's name chip
    and the New game title in Raghav's screenshots, 13 Dec); a pinned bar along the top edge is what iOS looks for to
-   draw a clean edge there instead. Same colours as the page under it, so it cannot be seen. Not in a game, whose
-   table has its own colours. */
+   draw a clean edge there instead. Same colours as the page under it, so it cannot be seen. In a game it is the table's plain sky. */
 #sbar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:8;pointer-events:none;   /* over screens, under sheets (50) and the offline bar (80) */
   background-color:#FFE9CF;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg font-family='Arial' font-size='22' fill='%23C2214F' fill-opacity='.06'%3E%3Ctext x='8' y='30'%3E%E2%99%A0%3C/text%3E%3Ctext x='68' y='34' transform='rotate(14 78 26)'%3E%E2%99%A5%3C/text%3E%3Ctext x='34' y='88' transform='rotate(-12 44 80)'%3E%E2%99%A3%3C/text%3E%3Ctext x='92' y='100'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E"),var(--sky);background-size:120px 120px,100% 100vh;background-size:120px 120px,100% 100dvh}   /* #app's own background, so the strip cannot be seen */
-body:has(#app.ingame) #sbar{display:none}
+body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100dvh}   /* in a game: the table's plain sky, no suits (Raghav's 13 Dec screenshot: team names washed out up there) */
 /* Main menu on short phones (iPhone SE, 640 pt Androids): smaller cards and title so it never scrolls */
 @media (max-height:700px){
   .screen.menu{gap:14px}
@@ -838,8 +842,9 @@ body:has(#app.ingame) #sbar{display:none}
 .ht-t{margin:16px 2px 8px;font-family:var(--font-display);font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.01em;color:var(--ink)}
 .ht-l{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
 .ht-l li{position:relative;padding-left:20px;font-size:16px;line-height:1.42;color:var(--ink-2);margin:0}
-.ht-l li::before{content:"♦";position:absolute;left:2px;top:.05em;font-size:12px;color:var(--accent)}
-.ht-l li:nth-child(2)::before{content:"♣";color:var(--ink)} .ht-l li:nth-child(3)::before{content:"♥";color:#C8243C} .ht-l li:nth-child(4)::before{content:"♠";color:var(--ink)}
+/* suit bullets, drawn (the typed suits come from each phone's font, where the heart is oversized) */
+.ht-l li::before{content:"";position:absolute;left:2px;top:.42em;width:10px;height:10px;background:var(--accent);-webkit-mask:var(--sm) center/contain no-repeat;mask:var(--sm) center/contain no-repeat;--sm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 3c12 18 24 33 38 47-14 14-26 29-38 47-12-18-24-33-38-47C26 36 38 21 50 3z'/%3E%3C/svg%3E")}
+.ht-l li:nth-child(2)::before{background:var(--ink);--sm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='28' r='20'/%3E%3Ccircle cx='27' cy='58' r='20'/%3E%3Ccircle cx='73' cy='58' r='20'/%3E%3Ccircle cx='50' cy='52' r='12'/%3E%3Cpath d='M45 56c0 18-4 31-13 40h36c-9-9-13-22-13-40z'/%3E%3C/svg%3E")} .ht-l li:nth-child(3)::before{background:#C8243C;--sm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 92C22 70 5 53 5 33 5 18 16 8 29 8c10 0 17 5 21 14 4-9 11-14 21-14 13 0 24 10 24 25 0 20-17 37-45 59z'/%3E%3C/svg%3E")} .ht-l li:nth-child(4)::before{background:var(--ink);--sm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4C38 22 6 38 6 60c0 13 10 23 23 23 8 0 14-4 18-10-1 9-5 17-13 23h32c-8-6-12-14-13-23 4 6 10 10 18 10 13 0 23-10 23-23C94 38 62 22 50 4z'/%3E%3C/svg%3E")}
 .ht-l b{color:var(--ink)}
 .ht-page .r{color:#C8243C}
 .ht-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px 14px;border-top:1px solid rgba(var(--ink-rgb),.06)}
@@ -917,3 +922,5 @@ body:has(#app.ingame) #sbar{display:none}
 .quitask .lede{margin-top:4px}
 .qa-rank{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--bad-soft);color:var(--bad);font-size:15px;font-weight:700;line-height:1.35;text-align:left}
 .qa-rank .ic{width:20px;height:20px;flex:none}
+/* the copy of the old table that fades a leaving mat out (see fadeLeavingMats): never taps, never over the dock */
+.game.ghost{pointer-events:none;z-index:1;clip-path:inset(0 0 var(--dock-h) 0)}

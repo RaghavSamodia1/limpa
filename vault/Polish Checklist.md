@@ -1,0 +1,33 @@
+# Polish checklist (motion, layout, accessibility)
+Distilled on 13 Dec 2026 from open agent skills Raghav asked us to find ("skills that teach you how to do audit and checks"), all MIT licensed. Only the rules that fit this app are here; the sources have more.
+- Motion: Emil Kowalski's [skills](https://github.com/emilkowalski/skills) (review-animations, improve-animations audit, choreograph)
+- Interface rules: Vercel's [web-interface-guidelines](https://github.com/vercel-labs/web-interface-guidelines) and its [web-design-guidelines skill](https://github.com/vercel-labs/agent-skills)
+- Web quality: Addy Osmani's [web-quality-skills](https://github.com/addyosmani/web-quality-skills) (accessibility, performance)
+- Also seen: [ibelick/ui-skills](https://github.com/ibelick/ui-skills) (fixing-motion-performance, baseline-ui)
+
+Run it before a PR that touches the table, cards or any screen. Tools: `tools/measure-smoothness.js`, `tools/check-screens.js`, a Playwright video (`recordVideo`) cut into frames with ffmpeg (look at 24 fps around one move).
+
+## Motion
+- **One lead at a time.** When a move sends a card somewhere and also changes the view, the card lands first, then the table changes (the view hold in `renderGame`). Two leads at once read as "everything moving".
+- **Nothing pops.** Things that stay glide (FLIP); things that leave fade out where they were (`fadeLeavingMats`); things that arrive fade in a beat after the glide starts (no double exposure).
+- **Easing.** Enter or exit: strong ease-out `cubic-bezier(.23,1,.32,1)`. Moving on screen: the flight curve `cubic-bezier(.3,.2,.2,1)`. Never `ease-in` on UI. Never `transition: all`.
+- **Durations.** Presses 100–160 ms; UI 150–300 ms; card flights 400 ms; sheets up to 500 ms. Scale 0.94–0.97 on `:active`, never from `scale(0)`.
+- **Only `transform`/`translate`/`scale`/`opacity` move.** Never width, height, top, left.
+- **Loops on one clock.** A redraw must not restart a pulse: use the `--sync12/14/16` negative delays.
+- **Computers wait for the table to settle** before they move (`UI.viewSettle`), so a redraw doesn't cut a glide.
+- **Reduced motion:** no flights, no holds, no glides; opacity changes may stay.
+- Measure: `node tools/measure-smoothness.js . 40 4` should show no `TELEPORT` and few cuts (13 Dec: 30 cuts in 40 s at 4x slow CPU, all mid-glide hand-offs, no teleports).
+
+## Cards and glyphs
+- **Never type suits in cards.** The app font has no suit characters, so each phone draws them from its own font, and the heart is much wider than the spade (iPhone A♥ spilled off the pile card). Cards, the menu row and the guide bullets use the drawn suits in the `index.html` sprite (`#s-S/H/D/C`, `suitSvg()`, CSS masks). Typed suits in running text are fine.
+- A bigger copy of a card scales everything from one width (`--pw` for the piles), never just its font.
+
+## Layout and input
+- No screen scrolls on 320×568 to 430×932 (`tools/check-screens.js`, the scroll checks in tests).
+- Tap targets at least 44 px; inputs at least 16 px (or iOS zooms); `touch-action: manipulation`.
+- Respect safe areas; `#sbar` paints the status-bar band on every screen.
+
+## Accessibility
+- Every button has a name; icon-only buttons have `aria-label`. Cards without one get `role="img"` and the card's name.
+- Focus rings visible (`:focus-visible`); status cues never colour only.
+- Copy uses the `…` character.

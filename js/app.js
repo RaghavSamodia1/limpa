@@ -87,12 +87,15 @@ function cardHTML(c, cls, extra, inner) {
   const small = /\btc\b/.test(cls);
   const attrs = (extra || '') + ' data-cid="' + c.id + '"';
   if (c.s === 'J') {
-    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
+    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
   }
-  const sym = E.SUIT_SYM[c.s], kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
+  const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
+  const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${E.cardName(c)}"`;
   const body = small ? '' : c.r === 1 ? `<span class="ace">${sym}</span>` : c.r >= 11 ? `<span class="face"><b>${E.rankTxt(c.r)}</b><i>${sym}</i></span>` : '';
-  return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
+  return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}${label}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
 }
+// Suits are drawn (sprite in index.html), not typed: the suit characters come from each phone's own font, where the heart is far wider than the spade
+const suitSvg = (s) => `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 
 // Each team has a suit as its emblem: Bhujia the diamond (sharp, spicy), Kachori the club (round, puffed)
 const TEAM_SUIT = ['♦', '♣'];
@@ -114,7 +117,7 @@ function drawToasts() {
   [...el.children].forEach((d) => {
     if (want.has(d.dataset.id) || d.dataset.out) return;
     d.dataset.out = '1';
-    const a = d.animate ? d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }) : null;
+    const a = d.animate ? d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 160, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }) : null;
     if (a) a.finished.then(() => d.remove(), () => d.remove()); else d.remove();
   });
   UI.toasts.forEach((t) => {
@@ -264,7 +267,9 @@ function scheduleBot() {
     if (!r.ok) { a = { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[seat].hand[0] && G.seats[seat].hand[0].id }; r = E.apply(G, seat, a); }
     after(r, seat, turnNo, a && a.type);
   };
-  UI.botTimer = setTimeout(() => { UI.botTimer = null; job.waited = true; go(); }, UI.botDelay !== undefined ? UI.botDelay : setting.slow() ? 1400 : 560);
+  // a computer waits for your card to land and the table to settle before it moves (it used to draw mid-switch)
+  const wait = () => { const left = (UI.viewSettle || 0) - performance.now(); if (left > 0 && UI.botDelay === undefined) { UI.botTimer = setTimeout(wait, left); return; } UI.botTimer = null; job.waited = true; go(); };
+  UI.botTimer = setTimeout(wait, UI.botDelay !== undefined ? UI.botDelay : setting.slow() ? 1400 : 560);
   Brain.think(G, seat, (res) => { job.result = res || { action: null }; go(); });
 }
 
@@ -850,7 +855,7 @@ function playFlights(before) {
     else if (prev && prev.pw && glides < (sameView ? 48 : 90) && (prev.zone === z || (pile(prev.zone) && pile(z))) && (z === 'meld' || z === 'hist' || z === 'top')) {   // (a thrown card pushes the old top card down into the pile row: it slides there)   // cards already on the table slide (and resize) to their new place, also when the view switches
       const r = el.getBoundingClientRect(); if (!r.width || !el.offsetWidth) return;
       const kx = r.width / el.offsetWidth, ky = r.height / el.offsetHeight;                 // screen pixels per layout pixel here (the table is tilted)
-      const mat = matShift.size ? matShift.get(el.closest('.zonewrap')) : null;    // the part of the move its mat already makes
+      const mat = matShift.size ? matShift.get(el.closest('.zonewrap') || el.closest('.mid')) : null;    // the part of the move its mat (or the piles) already makes
       const dx = (prev.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (prev.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = prev.pw / r.width;
       if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(sc - 1) < .02) return;
       glides++;
@@ -863,9 +868,16 @@ function playFlights(before) {
       }
     }
   });
+  const stk = !sameView && before.stack && !REDUCED && app.querySelector('.stackcard');   // the face-down pile grows or shrinks with the view instead of popping
+  if (stk && stk.offsetParent) {
+    const r = stk.getBoundingClientRect(), kx = r.width / stk.offsetWidth, ky = r.height / stk.offsetHeight, mat = matShift.get(stk.closest('.mid'));
+    const dx = (before.stack.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (before.stack.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = before.stack.pw / r.width;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5 || Math.abs(sc - 1) > .02) stk.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: MAT_MS, easing: MAT_EASE });
+  }
   matShift.forEach((m, e) => e.animate([{ translate: (m.dx / m.k) + 'px ' + (m.dy / m.k) + 'px' }, { translate: '0px 0px' }], { duration: MAT_MS, easing: MAT_EASE }));
   if (!sameView && before.shown && !REDUCED) ['.zonewrap.own', '.zonewrap.opp', '.mid'].forEach((q) => {   // a mat that just came into view fades in (the others glide)
-    const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    // a beat after the glide starts, so the piles have mostly moved out from under it (both at once read as a double exposure)
+    const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 110, easing: 'ease-out', fill: 'backwards' });
   });
   if (before.scores && UI.G) UI.G.teams.forEach((t, i) => {            // a score that just changed gives a small bounce
     if (before.scores[i] === null || E.teamScore(t) === before.scores[i]) return;
@@ -887,6 +899,22 @@ function playFlights(before) {
       launch(node, p, Object.assign({}, src, { nw: p.nw, nh: p.nh }), i++ * 30, true);
     });
   }
+}
+// A mat that leaves the view fades out where it was instead of vanishing in one frame. Its old drawing is kept in a
+// copy of the old table, laid over the new one (a sibling of the new game, so none of its rules reach it) and cut off
+// above the dock; the copy holds no ids, card ids or taps, so nothing else ever finds it.
+function fadeLeavingMats(stage, cls, shownBefore) {
+  const game = app.querySelector('.game'); if (!game || !shownBefore) return;
+  const gone = ['.zonewrap.own', '.zonewrap.opp'].filter((q) => shownBefore.includes(q) && !(game.querySelector(q) || {}).offsetParent);
+  if (!gone.length) return;
+  stage.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  stage.querySelectorAll('[data-cid]').forEach((e) => e.removeAttribute('data-cid'));
+  stage.querySelectorAll('.tablefill,.fan,.mid,.zonewrap').forEach((e) => { if (!gone.some((q) => e.matches(q))) e.style.visibility = 'hidden'; });
+  const g = document.createElement('div');
+  g.className = cls + ' ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.appendChild(stage); game.after(g);
+  const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+  const end = () => g.remove(); a.finished.then(end, end);
 }
 const hideFlying = () => FLY.forEach((_, cid) => app.querySelectorAll(`[data-cid="${cid}"]`).forEach((e) => { e.style.visibility = 'hidden'; }));
 
@@ -943,6 +971,7 @@ function render(carry) {
   if (UI.net && UI.net.status === 'lost' && UI.screen === 'game') html += '<div class="netbar">Connection lost. Reconnecting…</div>';
   app.classList.toggle('ingame', UI.screen === 'game');
   const toastEl = document.getElementById('toast');
+  const oldGame = carry ? carry.oldGame : before ? app.querySelector('.game') : null, oldStage = oldGame && oldGame.querySelector('.stage');
   app.innerHTML = html;
   if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
   drawToasts();
@@ -954,6 +983,7 @@ function render(carry) {
   const now = performance.now();
   document.documentElement.style.setProperty('--sync12', -(now % 1200).toFixed(0) + 'ms');
   document.documentElement.style.setProperty('--sync14', -(now % 1400).toFixed(0) + 'ms');
+  document.documentElement.style.setProperty('--sync16', -(now % 1600).toFixed(0) + 'ms');
   Object.keys(keep).forEach((id)=>{ const el=document.getElementById(id); if (el) { el.scrollLeft=keep[id][0]; el.scrollTop=keep[id][1]; } });
   if (UI.modal && UI.modal.type === 'rules' && UI.modal.page) howPage(UI.modal.page, false);
   if (UI.shake) { const el = document.querySelector(UI.shake); if (el) el.classList.add('shake'); UI.shake = null; }
@@ -966,8 +996,8 @@ function render(carry) {
     });
   }
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
-  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before }); return; }
-  if (before) playFlights(before);
+  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame }); return; }
+  if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
   UI.drawnViewer = UI.viewer;
   hideFlying();
   if (window.Social) Social.afterRender();
@@ -985,7 +1015,7 @@ function renderMenu() {
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
-      <div class="suitrow" aria-hidden="true"><span>♠</span><span class="r">♥</span><span>♣</span><span class="r">♦</span></div>
+      <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
       <p class="sub">A team card game for four. Play on this phone, against the computer, or online with friends.</p>
     </header>
     <div class="menu-col">
@@ -1192,7 +1222,15 @@ function renderGame() {
   else if (G.mustUse && stage === 'play') g1 = 'Use the glowing card, or Return.';
   else if (G.finalTurn && stage === 'draw') g1 = 'Last turn: take the pile or end.';
   const deckNote = stage === 'play' && G.teams[myTeam].deckStatus === 'claimed' && !G.teams[myTeam].deckUsed;
-  const viewNow = UI.peek || (stage === 'draw' ? 'piles' : stage === 'play' ? 'mine' : 'all');   // big and simple by default; All is one tap away
+  const stageView = stage === 'draw' ? 'piles' : stage === 'play' ? 'mine' : 'all';   // big and simple by default; All is one tap away
+  // A move that sends a card somewhere and also changes the view (draw, take the pile, throw) plays in two beats: the
+  // card lands first, then the table changes. Both at once read as everything moving (Raghav, 13 Dec 2026).
+  if (!UI.peek && !REDUCED && UI.actor && /^(draw|pickup|discard|timeout)$/.test(UI.actor.type) && UI.lastView && stageView !== UI.lastView && !UI.viewHold) {
+    const hold = UI.viewHold = { v: UI.lastView };
+    UI.viewSettle = performance.now() + FLY_MS + 90 + 330;          // the card has landed and the table has finished changing
+    setTimeout(() => { if (UI.viewHold !== hold) return; UI.viewHold = null; UI.viewSettle = performance.now() + 420; if (UI.screen === 'game') render(); }, FLY_MS + 90);
+  }
+  const viewNow = UI.peek || (UI.viewHold ? UI.viewHold.v : stageView);
   const entering = UI.lastStage !== stage || UI.lastView !== viewNow;
   UI.lastStage = stage; UI.lastView = viewNow;
   const showOwn = viewNow === 'all' || viewNow === 'mine';          // by default the whole table is shown
