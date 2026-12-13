@@ -1469,7 +1469,7 @@ function renderModal() {
     else if (own) note = 'To add a wildcard, drag it from your hand to the exact spot on this meld. A wildcard only moves when a natural card takes its spot. Adding a wildcard to a completed pure meld makes it impure (200 → 100).';
     else note = 'Opponent meld (view only).';
     return `<div class="ov"><div class="modal">
-      <h2>${m.type==='seq'?E.SUIT_SYM[m.suit]+' sequence':'Set of '+E.rankTxt(m.rank)+'s'} · ${cards.length} cards</h2>
+      <h2>${m.type==='seq'?`<span class="msuit ${'HD'.includes(m.suit) ? 'r' : ''}" aria-label="${{ S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }[m.suit]}">${suitSvg(m.suit)}</span> sequence`:'Set of '+E.rankTxt(m.rank)+'s'} · ${cards.length} cards</h2>
       <div class="muted" style="font-size:15px">${esc(meldSummary(m))}</div>
       <div class="bigmeld">${items}</div>
       <p class="muted">${note}</p>
@@ -1487,7 +1487,7 @@ function renderModal() {
     const play = !M.seen && !REDUCED;
     const bits = mood === 'win' && play ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${(i % 9) * 0.09}s;--r:${(i * 73) % 360}deg;--c:var(${['--accent', '--t1', '--wild', '--good', '--t0'][i % 5]});--w:${6 + (i % 3) * 3}px;--t:${1.9 + (i % 5) * 0.22}s"></i>`).join('')}</div>` : '';
     const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A${suitSvg('S')}</div><div class="fc fc2">L</div><div class="fc fc3">K${suitSvg('H')}</div></div>`;
-    const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts} <span class="muted" style="font-size:10px">(${esc(p.reason)})</span>`).join('<br>') : '0';
+    const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts}<small class="penwhy">${esc(p.reason)}</small>`).join('<br>') : '0';
     return `<div class="ov">${bits}<div class="modal results ${play ? 'play' : ''}">
       ${scene}
       <div class="winner">${win}</div>

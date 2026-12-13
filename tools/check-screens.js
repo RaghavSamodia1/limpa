@@ -69,6 +69,10 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         // 9 screens that must fit without scrolling (Raghav, 13 Dec: "make sure there is no scroll on this screen")
         const sc = document.querySelector('#app > .screen');
         if (/^(menu|lobby)$/.test(st) && sc && sc.scrollHeight > sc.clientHeight + 1) out.push('scrolls (must fit): ' + st + ' by ' + (sc.scrollHeight - sc.clientHeight) + 'px');
+        // 10 text too small to read on a phone (under 11 px)
+        const tw2 = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+        while (tw2.nextNode()) { const el = tw2.currentNode.parentElement; if (!tw2.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back')) continue;
+          const px = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1); if (px < 11) out.push('tiny text: ' + label(el) + ' ' + px.toFixed(1) + 'px'); }
         // 6 the page scrolls sideways
         if (document.documentElement.scrollWidth > vw + 1) out.push('page wider than the screen');
         return [...new Set(out)];

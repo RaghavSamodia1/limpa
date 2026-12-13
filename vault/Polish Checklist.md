@@ -27,7 +27,9 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Screen class names must not reuse game class names: the profile screen was `.me`, the in-game seat style made it `position:relative`, and the page grew past the phone without scrolling. `check-screens` now catches a screen that can't scroll to its end.
 - Sheets: the main action is visible without scrolling on 375 x 667 and 360 x 640 (pin it at the bottom of the sheet if the content can't shrink enough).
 - Check 320 x 568 too (container queries for the New game seats go down to a 260 px table).
-- No screen scrolls on 320×568 to 430×932 (`tools/check-screens.js`, the scroll checks in tests).
+- The menu and New game never scroll, 320×568 to 430×932 (`tools/check-screens.js` fails if they do). Longer screens and sheets may scroll, but must scroll to their end and keep their main action pinned in view (room Start, results Play again).
+- Plates, chips and labels that sit over a line or another element are solid: a see-through plate shows the line under the text.
+- Text 11 px or more (12 px for notes); `check-screens` flags anything smaller.
 - Tap targets at least 44 px; inputs at least 16 px (or iOS zooms); `touch-action: manipulation`.
 - Respect safe areas; `#sbar` paints the status-bar band on every screen.
 
