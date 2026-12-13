@@ -176,13 +176,12 @@
           ${L.swRow('showOnline', '', a.profile.show_online !== false, 'users', 'Show friends when I am online', 'Off: you always look offline')}
           <button class="row" data-act="exportData">${ic('down')}<span class="rl">Download my data</span></button>
           <button class="row" data-act="signOut">${ic('out')}<span class="rl">Sign out</span></button>
-          <button class="row danger" data-act="deleteAsk">${ic('trash')}<span class="rl">Delete my account<small>Removes your account, rating and friends for good</small></span></button></div>`
+          <button class="row danger" data-act="deleteAsk">${ic('trash')}<span class="rl">Delete my account<small>Your rating and friends go too</small></span></button></div>`
       : `<div class="rows"><button class="row" data-act="goAcct">${ic('user')}<span class="rl">Sign in<small>For your rating, the leaderboard and friends</small></span>${ic('chev', 'go')}</button></div>`;
     const shop = root.Shop && root.Shop.settingsHTML ? root.Shop.settingsHTML() : '';
     return screen('settings', `${top('Settings')}
       <h3 class="sh">Account</h3>${acctRows}
       <h3 class="sh">Game</h3>${L.settingsRows()}
-      ${L.recordsRow()}
       ${shop}
       <h3 class="sh">About</h3><div class="rows">
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>

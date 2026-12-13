@@ -1,5 +1,7 @@
 # Game records (learning from how people play)
 
+> **Retired 13 Dec 2026** (Raghav: "record games and share is no longer needed"). The app no longer records games: `js/gamelog.js`, the Settings switch, Send games and `test/records.js` are gone, the privacy policy row is removed, and older versions' records are cleared from phones on the next launch (`limpa.games`, `limpa.recording`, `limpa.gamesToSend`, `limpa.records`, `limpa.device`). The games already in `records/` and `tools/analyze-games.js` (with `E.dealOf` / `E.fromDeal`) stay for study. What follows describes the recorder as it was.
+
 Raghav, 4 Nov 2026: "keep a log of all games played on the website, to learn how humans play, how they deviate from how you would have played, and learn what to do."
 
 ## What is recorded (`js/gamelog.js`)

@@ -95,9 +95,12 @@
       const art = which === 'back'
         ? `<span class="lk-back" style="--b1:${x.c[0]};--b2:${x.c[1]}"></span>`
         : `<span class="lk-table" style="--t1:${x.c[0]};--t2:${x.c[1]}"></span>`;
-      return `<button class="lk${on ? ' on' : ''}${locked ? ' locked' : ''}" role="radio" aria-checked="${on}" data-act="shopLook" data-kind="${which}" data-id="${x.id}" aria-label="${x.name}${locked ? ', Supporter pack' : ''}">${art}${locked ? `<i class="lk-lock">${H().ic('lock')}</i>` : ''}<small>${x.name}</small></button>`;
+      return `<button class="lk${on ? ' on' : ''}${locked ? ' locked' : ''}" role="radio" aria-checked="${on}" data-act="shopLook" data-kind="${which}" data-id="${x.id}" aria-label="${x.name}${locked ? ', Supporter pack' : ''}"><span class="lk-art">${art}${locked ? `<i class="lk-lock">${H().ic('lock')}</i>` : ''}</span><small>${x.name}</small></button>`;
     }).join('')}</div>`;
   }
+  // the chosen card back on the chosen table, so the two can be judged together
+  const preview = (cur) => `<div class="lk-prev" aria-hidden="true" style="--t1:${cur.table.c[0]};--t2:${cur.table.c[1]};--b1:${cur.back.c[0]};--b2:${cur.back.c[1]}">${
+    [0, 1, 2, 3].map((i) => `<span class="lk-back" style="--i:${i}"></span>`).join('')}</div>`;
   function settingsHTML() {
     const cur = current(), L = H(), has = supporter();
     let sell;
@@ -107,9 +110,11 @@
         <button class="btn sm" data-act="shopBuy" data-id="${PACK}" ${S.busy || !S.ready ? 'disabled' : ''}>${price(PACK) ? 'Get it · ' + L.esc(price(PACK)) : 'Get it'}</button></div>`;
     else sell = `<p class="fine">The Supporter pack, which opens every card back and table colour, is in the App Store and Google Play apps.</p>`;
     const tips = S.store ? `<div class="tips">${TIPS.map((id) => `<button class="btn ghost sm" data-act="shopBuy" data-id="${id}" ${S.busy || !S.ready ? 'disabled' : ''}>${L.esc(TIP_NAME[id])}${price(id) ? ' · ' + L.esc(price(id)) : ''}</button>`).join('')}</div>
-        <div class="rows"><button class="row" data-act="shopRestore" ${S.busy ? 'disabled' : ''}>${L.ic('restore')}<span class="rl">Restore purchases<small>Bought the pack before? Get it back on this phone</small></span></button></div>` : '';
+        <div class="rows"><button class="row" data-act="shopRestore" ${S.busy ? 'disabled' : ''}>${L.ic('restore')}<span class="rl">Restore purchases<small>Bought the pack before? Get it back</small></span></button></div>` : '';
     return `<h3 class="sh">Looks</h3>
-      <div class="lookbox"><p class="lk-h">Card back</p>${swatches(BACKS, 'back', cur.back.id)}<p class="lk-h">Table</p>${swatches(TABLES, 'table', cur.table.id)}</div>
+      <div class="lookbox">${preview(cur)}
+        <div><p class="lk-h">Card back<b>${cur.back.name}</b></p>${swatches(BACKS, 'back', cur.back.id)}</div>
+        <div><p class="lk-h">Table<b>${cur.table.name}</b></p>${swatches(TABLES, 'table', cur.table.id)}</div></div>
       <h3 class="sh">Support the game</h3>${sell}${tips}`;
   }
 

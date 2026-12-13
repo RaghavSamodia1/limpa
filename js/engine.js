@@ -299,7 +299,7 @@
   }
 
   /* A game's starting position as card ids (every card's id is fixed: 'c0'..'c107' in a set order), small enough to keep.
-     With the list of moves it replays the game exactly (js/gamelog.js records games, tools/analyze-games.js replays them). */
+     With the list of moves it replays the game exactly (tools/analyze-games.js replays the games in records/). */
   function dealOf(state) {
     const ids = (a) => a.map((c) => c.id);
     return { hands: state.seats.map((p) => ids(p.hand)), decks: state.teams.map((t) => ids(t.deck)), stack: ids(state.stack), discard: ids(state.discard), turn: state.turn };

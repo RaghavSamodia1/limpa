@@ -104,6 +104,20 @@ const NATIVE = () => {
     ok(await pg.evaluate(() => { const s = getComputedStyle(document.documentElement); return s.getPropertyValue('--back').trim() === '#28286E' && s.getPropertyValue('--table').trim() === '#E3F5E6'; }), 'after the pack, the chosen card back and table colour apply');
     await pg.reload(); await pg.waitForTimeout(800);
     ok(await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--back').trim() === '#28286E'), 'looks stay after a restart');
+    ok(await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'settings'; L.render(); return !document.querySelector('[data-act="records"],[data-act="sendRecords"]') && localStorage.getItem('limpa.games') === null; }), 'Settings has no game records, and none are kept on the phone');
+    // How to play: picture pages that swipe; a redraw keeps your page; Done closes it
+    await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'menu'; L.render(); }); await pg.tap('.links [data-act="rules"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => document.querySelectorAll('#howPager .ht-page').length === 7 && document.querySelectorAll('#howPager .ht-art .card').length >= 15), 'How to play has 7 pages, drawn with the game\'s own cards');
+    await pg.tap('[data-act="howNext"]'); await pg.tap('[data-act="howNext"]'); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => window.__limpa.UI.modal.page === 2 && document.querySelectorAll('.ht-dots .on').length === 1 && document.querySelectorAll('.ht-dots button')[2].classList.contains('on')), 'Next moves a page at a time and the dots follow');
+    await pg.evaluate(() => { const p = document.getElementById('howPager'); p.scrollTo({ left: 4 * p.clientWidth }); }); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.__limpa.UI.modal.page === 4), 'a swipe moves the page too');
+    await pg.evaluate(() => window.__limpa.render()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => { const p = document.getElementById('howPager'); return Math.round(p.scrollLeft / p.clientWidth) === 4; }), 'a redraw keeps your page');
+    await pg.tap('[data-act="howGo"][data-i="6"]'); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => document.querySelector('.ht-next').textContent === 'Done'), 'the last page (every rule) says Done');
+    await pg.tap('[data-act="howNext"]');
+    ok(await pg.evaluate(() => window.__limpa.UI.modal === null), 'Done closes How to play');
     ok(pg.errs.length === 0, 'no page errors in the demo flow ' + JSON.stringify(pg.errs));
   }
 

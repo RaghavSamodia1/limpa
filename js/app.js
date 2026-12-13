@@ -54,7 +54,6 @@ const Sound = (() => {
     toggle() { on = !on; store.set('sound', on ? 'on' : 'off'); if (on) this.play('turn'); },
   };
 })();
-// Game records (js/gamelog.js): a switch, the records on this phone to send, and what is recorded
 // Settings as list rows with a real switch (label left, switch right)
 const swRow = (act, key, on, icon, label, note) => `<button class="row" data-act="${act}"${key ? ` data-key="${key}"` : ''} aria-pressed="${on ? 'true' : 'false'}">${ic(icon)}<span class="rl">${label}${note ? `<small>${note}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button>`;
 const settingsRows = () => `<div class="rows">
@@ -62,23 +61,6 @@ const settingsRows = () => `<div class="rows">
     ${UI.net ? '' : swRow('setting', 'timer', store.get('timer') !== 'off', 'timer', 'Draw timer', '60 seconds to draw a card')}
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
-// Game records (js/gamelog.js): a switch, the records on this phone to send, and what is recorded
-const recordsRow = () => `<h3>Game records</h3><div class="rows">
-    ${swRow('records', '', !!(window.LimpaLog && LimpaLog.enabled()), 'record', 'Record games', 'Moves and scores only, no names. It helps us teach the computer how people play.')}
-    ${window.LimpaLog && LimpaLog.count ? `<button class="row" data-act="sendRecords">${ic('send')}<span class="rl">Send ${LimpaLog.count} recorded game${LimpaLog.count === 1 ? '' : 's'}</span>${ic('chev', 'go')}</button>` : ''}</div>`;
-async function shareRecords() {
-  const f = window.LimpaLog ? LimpaLog.file() : { count: 0, text: '' };
-  if (!f.count) { toast('No games recorded yet.'); return; }
-  const name = 'limpa-games-' + new Date().toISOString().slice(0, 10) + '.txt';
-  try {
-    const file = new File([f.text], name, { type: 'text/plain' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Limpa's Breakfast games" }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(new Blob([f.text], { type: 'text/plain' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast('Saved ' + f.count + ' games to your downloads.', 'good');
-}
 
 /* Comfort settings (saved on this phone) */
 const setting = {
@@ -164,7 +146,6 @@ function startGame() {
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
-  Rec.start(UI.G, { mode: hs.length > 1 ? 'hotseat' : 'local' });
   UI.dealing = true; UI.spinning = true;
   render();
   setTimeout(() => { UI.dealing = false; }, 1600);
@@ -262,7 +243,8 @@ const Brain = (() => {
     },
   };
 })();
-const Rec = window.LimpaLog || { start() {}, move() {}, close() {}, file: () => ({ count: 0, text: '' }), enabled: () => false, setEnabled() {}, count: 0, collecting: false };
+// Game records were retired on 13 Dec 2026: older versions kept them on the phone, so clear them out
+['games', 'recording', 'gamesToSend', 'records', 'device'].forEach((k) => { try { localStorage.removeItem('limpa.' + k); } catch (e) {} });
 function stopBot() { clearTimeout(UI.botTimer); UI.botTimer = null; UI.botJob = null; }   // cancels a pending computer move, thinking or not
 function scheduleBot() {
   const G = UI.G;
@@ -280,7 +262,6 @@ function scheduleBot() {
     if (!a) { try { a = E.botNextAction(G, seat); } catch (e) { a = null; } }      // the background thread failed: think here
     let r = a ? E.apply(G, seat, a) : { ok: false };
     if (!r.ok) { a = { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[seat].hand[0] && G.seats[seat].hand[0].id }; r = E.apply(G, seat, a); }
-    Rec.move(G, seat, a, r, { human: false });
     after(r, seat, turnNo, a && a.type);
   };
   UI.botTimer = setTimeout(() => { UI.botTimer = null; job.waited = true; go(); }, UI.botDelay !== undefined ? UI.botDelay : setting.slow() ? 1400 : 560);
@@ -292,7 +273,6 @@ function act(action, quiet) {
   const G = UI.G; const seat = UI.net ? UI.viewer : G.turn;
   const prevTurn = G.turnNo;
   const r = E.apply(G, seat, action);
-  Rec.move(G, seat, action, r, { human: true, hint: !!UI.viaHint });
   if (!r.ok) { Sound.play('error'); if (!quiet) toast(r.error, 'err'); return r; }
   if (action.type === 'draw' || action.type === 'pickup') { UI.deadline = null; UI.step = 'meld'; }
   if (action.type === 'pickup') UI.sel = new Set([G.mustUse]);
@@ -353,7 +333,6 @@ setInterval(() => {
     toast("Time's up: auto draw & discard.", 'err');
     if (isGuest()) { guestSend({ t:'act', action:{ type:'timeout' } }); return; }
     const seat = G.turn; const r = E.apply(G, seat, { type:'timeout' });
-    Rec.move(G, seat, { type: 'timeout' }, r, { human: true });
     after(r, seat, -1, 'timeout');
   }
 }, 250);
@@ -413,7 +392,6 @@ function createRoom(resume) {
   const N = UI.net = { role: 'host', code: L.gameId, status: 'connecting', error: '', peers: {}, last: {}, seq: 0, tokens: resume ? resume.tokens : [null, null, null, null] };
   if (resume && resume.G) {                       // picking a game back up after the page was closed or reloaded
     UI.G = resume.G; UI.viewer = 0; resetDeckSeen(); UI.screen = 'game'; UI.tilt = TILT0; UI.order = {}; UI.sel.clear(); UI.modal = null;
-    Rec.start(UI.G, { mode: 'online' });
     UI.G.seats.forEach((st, i) => { if (i > 0 && !st.bot) st.away = Date.now(); });
     UI.deadline = null; UI.deadlineKey = null; UI.dealing = false; UI.spinning = false;
     onTurnChange();
@@ -449,7 +427,6 @@ function hostMessage(key, msg) {
   if (msg.t === 'act') {
     const G = UI.G; if (!G || G.phase === 'over' || !msg.action || typeof msg.action.type !== 'string') { N.tr.send(key, { t: 'reject', error: 'The game is not running.' }); return; }
     const prev = G.turnNo, r = E.apply(G, seat, msg.action);
-    Rec.move(G, seat, msg.action, r, { human: true });
     if (!r.ok) { N.tr.send(key, { t: 'reject', error: r.error, code: r.code }); return; }
     after(r, seat, prev, msg.action.type);
   }
@@ -533,7 +510,6 @@ function startOnlineGame() {
   stopBot();
   UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
   UI.G.startedAt = Date.now(); UI.G.ranked = isRanked(L, true);    // guests get this flag with the game state
-  Rec.start(UI.G, { mode: 'online' });
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
   UI.viewer = 0; UI.spinning = false; UI.dealing = true; setTimeout(() => { UI.dealing = false; }, 1600); resetDeckSeen();
   onTurnChange(); toast(UI.G.seats[UI.G.turn].name + ' starts', 'good');
@@ -647,7 +623,6 @@ function leaveRoom(msg, silent) {
     clearInterval(N.timer); clearInterval(N.beat); clearTimeout(N.retry);
     const tr = N.tr; setTimeout(() => { try { tr && tr.close(); } catch (e) {} }, 400);
   }
-  Rec.close('left');
   UI.net = null; UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; UI.lobby = null;
   stopBot();
   render(); if (msg) toast(msg, silent ? 'err' : 'good');
@@ -711,8 +686,7 @@ function useHint(h) {
   if (!h) return;
   const a = h.action;
   UI.hintKey = ''; UI.helpShown = false;
-  UI.viaHint = true;                                     // recorded as a move made with the help button
-  try { if (a.type === 'addToMeld') addToMeld(a.meldId, a.cardIds, undefined, a.confirmImpure); else act(a); } finally { UI.viaHint = false; }
+  if (a.type === 'addToMeld') addToMeld(a.meldId, a.cardIds, undefined, a.confirmImpure); else act(a);
 }
 
 /* ---------------- hand order & layout ---------------- */
@@ -981,6 +955,7 @@ function render(carry) {
   document.documentElement.style.setProperty('--sync12', -(now % 1200).toFixed(0) + 'ms');
   document.documentElement.style.setProperty('--sync14', -(now % 1400).toFixed(0) + 'ms');
   Object.keys(keep).forEach((id)=>{ const el=document.getElementById(id); if (el) { el.scrollLeft=keep[id][0]; el.scrollTop=keep[id][1]; } });
+  if (UI.modal && UI.modal.type === 'rules' && UI.modal.page) howPage(UI.modal.page, false);
   if (UI.shake) { const el = document.querySelector(UI.shake); if (el) el.classList.add('shake'); UI.shake = null; }
   if (UI.modal && UI.modal.type === 'results' && !UI.modal.seen) {          // the ending plays once, not on every redraw
     UI.modal.seen = true;
@@ -1378,7 +1353,7 @@ function renderModal() {
       <div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
   }
   if (M.type === 'avaPick') return renderAvaPick(M);
-  if (M.type === 'rules') return `<div class="ov"><div class="modal">${rulesHTML()}<div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
+  if (M.type === 'rules') return howtoHTML(M.page);
   if (M.type === 'confirmImpure') {
     return `<div class="ov"><div class="modal" style="text-align:center">
       <h2>Make this meld impure?</h2>
@@ -1392,7 +1367,6 @@ function renderModal() {
       <p class="muted" style="margin:0 0 12px">${isHost() ? 'You are the host. Friends play on their own phones and the game runs on yours, so keep this page open.' : 'You are playing on your own phone. The host runs the game.'}</p>
       ${isHost() ? `<div class="sharerow" style="justify-content:flex-start"><button class="btn sm" data-act="share">${ic('share')}Share invite</button><button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>` : ''}
       <h3>Settings</h3>${settingsRows()}
-      ${isHost() ? recordsRow() : ''}
       <div class="bigrow">
         <button class="btn" data-act="close" style="flex-basis:100%">Resume</button>
         <button class="btn ghost" data-act="rules">How to play</button>
@@ -1408,7 +1382,6 @@ function renderModal() {
         <button class="toggle ${s.bot ? 'on' : ''}" data-act="seatBot" data-seat="${i}" aria-pressed="${s.bot}">${s.bot ? 'Computer' : 'Person'}</button></div>`).join('')}</div>
       <p class="note">${G.ranked && G.phase !== 'over' ? `${ic('trophy')}Ranked game. Leaving or a new deal counts as a loss; switching a seat makes it practice.` : 'Switch any seat between a person and the computer, even mid-game.'}</p>
       <h3>Settings</h3>${settingsRows()}
-      ${recordsRow()}
       <div class="bigrow">
         <button class="btn" data-act="close" style="flex-basis:100%">Resume</button>
         <button class="btn ghost" data-act="rules">How to play</button>
@@ -1480,25 +1453,84 @@ function renderModal() {
   return '';
 }
 
-function rulesHTML() {
-  return `<h2>How to play · Limpa's Breakfast (2v2)</h2>
-  <h3>Setup</h3><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face-up to start the discard pile, 33 in the centre.</li>
-  <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
-  <h3>Your turn</h3><ul><li><b>Draw</b> (60s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead.</li>
-  <li><b>Meld</b>: select 3+ cards, and <b>New</b> turns into <b>Place ✓</b> when valid. Drag cards onto a team meld to add them (invalid moves shake).</li>
-  <li><b>Throw</b> one card (or drag it onto the discard pile) to end your turn.</li></ul>
-  <h3>Melds</h3><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
-  <li>Tip: sets of A, K, Q, J, 3 or 4 are safest. Middle cards (5 to 10) are usually needed to finish sequences.</li>
-  <li>Wildcards: Jokers and 2s. <b>Only one wildcard per meld.</b> A 2 in its own place in its own suit (e.g. 3♥ 2♥ A♥) is a natural card.</li>
-  <li>Drag a wildcard to the exact spot on a meld (a yellow bar shows where it lands). When a natural card takes a wildcard's spot, the wildcard shifts to the low end, or the high end if needed; if neither works, the move is blocked. Wildcards can't otherwise be moved, swapped back, or moved between melds.</li>
-  <li>7+ cards = complete, scored at end of turn: pure 200, impure 100 (an impure meld stays impure).</li>
-  <li><b>Adding a wildcard to a completed pure meld</b> makes it impure. You'll be asked to confirm; it drops to 100 at the end of the turn and no longer counts as your pure meld.</li>
-  <li><b>Timpa</b>: all 13 cards of one suit with no wildcard = 500. A Timpa is locked. A 13-card sequence with a wildcard is impure (100) and closed.</li></ul>
-  <h3>Extra deck &amp; going out</h3><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
-  <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure.</li>
-  <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
-  <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul>`;
+/* ---------------- How to play: six picture pages that swipe sideways, then every rule in detail ----------------
+   The pictures use the game's own cards (cardHTML), so the guide looks like the table. */
+const HOW_PAGES = 7;
+const gc = (s, r, cls, inner) => cardHTML({ id: '', s, r }, 'tc ' + (cls || ''), '', inner).replace(/ data-cid="[^"]*"/, '');
+const gcards = (list, cls) => `<div class="ht-cards ${cls || ''}">${list.map((x) => gc(x[0], x[1], x[2], x[3])).join('')}</div>`;
+const gback = (cls) => `<span class="back ht-back ${cls || ''}"></span>`;
+function howtoHTML(page) {
+  const seat = (pos, who, t) => `<div class="ht-seat ${pos} t${t}"><span>${TEAM_SUIT[t]}</span><b>${who}</b></div>`;
+  const pts = (n, label, note, cls) => `<div class="ht-pt ${cls || ''}"><b>${n}</b><span>${label}<small>${note}</small></span></div>`;
+  const tick = (t) => `<li>${ic('check')}<span>${t}</span></li>`;
+  const pages = [
+    { t: 'Two teams of two', art: `<div class="ht-felt">${seat('top', 'Partner', 0)}${seat('left', 'Opponent', 1)}${seat('right', 'Opponent', 1)}${seat('bottom', 'You', 0)}
+        <div class="ht-vs"><b class="t0">Bhujia</b><i>vs</i><b class="t1">Kachori</b></div></div>`,
+      l: ['Partners sit across from each other and share their melds.', 'Lay down melds of 7 cards or more to score. The team with more points wins.', '108 cards: two decks and 4 Jokers. 13 each to start.'] },
+    { t: 'Your turn: draw, meld, throw', art: `<div class="ht-steps">
+        <div class="ht-step"><div class="ht-pic">${gback('a')}${gc('C', 7, 'ht-top')}</div><b><i>1</i>Draw</b></div>${ic('chev', 'ht-arr')}
+        <div class="ht-step"><div class="ht-pic">${gcards([['D', 6], ['D', 5], ['D', 4]])}</div><b><i>2</i>Meld</b></div>${ic('chev', 'ht-arr')}
+        <div class="ht-step"><div class="ht-pic">${gc('S', 9, 'ht-throw')}</div><b><i>3</i>Throw</b></div></div>`,
+      l: ['<b>Draw</b> one card from the centre, or tap the discard pile to take all of it. You have 60 seconds.', 'Took the pile? Your first move must use its top card. If you can\'t, tap <b>Return pile</b> and draw instead.', '<b>Meld</b> as much as you like, then <b>throw</b> one card to end your turn.'] },
+    { t: 'Melds', art: `<div class="ht-melds"><div>${gcards([['H', 9], ['H', 8], ['H', 7], ['H', 6], ['H', 5]])}<small>Sequence</small></div>
+        <div>${gcards([['S', 13], ['H', 13], ['D', 13], ['C', 13]])}<small>Set</small></div></div>`,
+      l: ['<b>Sequence</b>: 3 or more cards of one suit in a row. Ace is high or low, never both: K A 2 is not a run.', '<b>Set</b>: 3 or more of the same rank. At most 3 sets per team.', 'Drag cards onto your team\'s melds to add to them. At 7 cards a meld is complete.', 'Tip: sets of A, K, Q, J, 3 or 4 are safest; 5 to 10 are needed for sequences.'] },
+    { t: 'Wildcards', art: `<div class="ht-wild"><div class="ht-pair">${gcards([['J', 0]], 'big')}${gcards([['S', 2]], 'big')}<small>Jokers and 2s</small></div>${ic('chev', 'ht-arr')}
+        <div class="ht-pair">${gcards([['H', 8], ['H', 7], ['J', 0, 'wild', '<span class="rep">=6</span>'], ['H', 5]])}<small>One per meld</small></div></div>`,
+      l: ['A Joker or any 2 can stand in for a missing card. <b>Only one wildcard per meld.</b>', 'A 2 in its own place in its own suit (3<span class="r">♥</span> 2<span class="r">♥</span> A<span class="r">♥</span>) is a normal card.', 'Drag a wildcard to the exact spot: a yellow bar shows where it lands. It moves only when the real card arrives, and never goes back to your hand.'] },
+    { t: 'Points', art: `<div class="ht-pts">${pts('200', 'Pure', '7+ cards, no wildcard')}${pts('100', 'Impure', '7+ cards, one wildcard')}
+        ${pts('500', 'Timpa', 'all 13 of one suit', 'gold')}${pts('+100', 'Going out', 'ends the game')}${pts('−100', 'Extra deck', 'never claimed or used', 'neg')}</div>`,
+      l: ['A meld scores at the end of the turn it reaches 7 cards. Cards left in your hand count 0.', 'Adding a wildcard to a complete pure meld makes it impure (the game asks first): it drops to 100.', 'A Timpa is locked: nothing more can be added.'] },
+    { t: 'Extra deck and going out', art: `<div class="ht-out"><div class="ht-deck">${gback('a')}${gback('b')}${gback('c')}<i>11</i><small>Your team's extra deck</small></div>
+        <ul class="ht-check">${tick('Extra deck claimed')}${tick('One of its cards melded')}${tick('2 complete melds')}${tick('1 of them pure')}</ul></div>`,
+      l: ['Empty your hand by melding: you take your team\'s extra deck and keep playing. Empty it with your throw: you get it next turn.', 'With all four ticks, meld every card (or all but one and throw it) to <b>go out</b>: +100 and the game ends.', 'If the centre runs out while a team\'s deck is unclaimed, it is shuffled in: that team gets −100 and can\'t go out.'] },
+  ];
+  const pg = pages.map((x, i) => `<section class="ht-page" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
+      <h4 class="ht-t">${x.t}</h4><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
+  const all = `<section class="ht-page ht-all" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h4 class="ht-t">Every rule</h4>
+    <h5>Setup</h5><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
+    <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
+    <h5>Your turn</h5><ul><li><b>Draw</b> (60 s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead. Run out of time and the game draws and throws for you.</li>
+    <li><b>Meld</b>: select 3+ cards, and <b>New</b> turns into <b>Place ✓</b> when valid. Drag cards onto a team meld to add them (invalid moves shake).</li>
+    <li><b>Throw</b> one card (or drag it onto the discard pile) to end your turn.</li></ul>
+    <h5>Melds</h5><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
+    <li>Wildcards: Jokers and 2s. <b>Only one wildcard per meld.</b> A 2 in its own place in its own suit (e.g. 3<span class="r">♥</span> 2<span class="r">♥</span> A<span class="r">♥</span>) is a natural card.</li>
+    <li>Drag a wildcard to the exact spot on a meld (a yellow bar shows where it lands). When a natural card takes a wildcard's spot, the wildcard shifts to the low end, or the high end if needed; if neither works, the move is blocked. Wildcards can't otherwise be moved, swapped back, or moved between melds.</li>
+    <li>7+ cards = complete, scored at end of turn: pure 200, impure 100 (an impure meld stays impure).</li>
+    <li><b>Adding a wildcard to a completed pure meld</b> makes it impure. You'll be asked to confirm; it drops to 100 at the end of the turn and no longer counts as your pure meld.</li>
+    <li><b>Timpa</b>: all 13 cards of one suit with no wildcard = 500. A Timpa is locked. A 13-card sequence with a wildcard is impure (100) and closed.</li></ul>
+    <h5>Extra deck and going out</h5><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
+    <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure. Until then the game won't let you meld your hand down to 0 or 1 cards.</li>
+    <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
+    <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul></section>`;
+  const p = Math.max(0, Math.min(HOW_PAGES - 1, page | 0));
+  return `<div class="ov"><div class="modal howto" role="dialog" aria-label="How to play">
+    <div class="ht-head"><h2>How to play</h2><button class="iconbtn ht-x" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <div class="ht-pager" id="howPager">${pg}${all}</div>
+    <div class="ht-foot"><button class="btn ghost sm ht-prev" data-act="howPrev" ${p ? '' : 'style="visibility:hidden"'}>Back</button>
+      <div class="ht-dots">${Array.from({ length: HOW_PAGES }, (_, i) => `<button class="${i === p ? 'on' : ''}" data-act="howGo" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join('')}</div>
+      <button class="btn sm ht-next" data-act="howNext">${p === HOW_PAGES - 1 ? 'Done' : 'Next'}</button></div>
+  </div></div>`;
 }
+// the pager's page lives in UI.modal.page, so a redraw (the computer moving under the sheet) keeps your place
+function howPage(i, smooth) {
+  const el = document.getElementById('howPager'); if (!el || !UI.modal) return;
+  UI.modal.page = Math.max(0, Math.min(HOW_PAGES - 1, i));
+  el.scrollTo({ left: UI.modal.page * el.clientWidth, behavior: smooth && !REDUCED ? 'smooth' : 'auto' });
+  howFoot();
+}
+function howFoot() {
+  const p = UI.modal ? UI.modal.page | 0 : 0;
+  app.querySelectorAll('.ht-dots button').forEach((b, i) => b.classList.toggle('on', i === p));
+  const prev = app.querySelector('.ht-prev'), next = app.querySelector('.ht-next');
+  if (prev) prev.style.visibility = p ? '' : 'hidden';
+  if (next) next.textContent = p === HOW_PAGES - 1 ? 'Done' : 'Next';
+}
+document.addEventListener('scroll', (e) => {          // a swipe: follow it with the dots and buttons
+  const el = e.target; if (!el || el.id !== 'howPager' || !UI.modal || UI.modal.type !== 'rules') return;
+  const p = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+  if (p !== (UI.modal.page | 0)) { UI.modal.page = p; howFoot(); }
+}, true);
 
 /* ---------------- events ---------------- */
 let suppressClick = 0;
@@ -1526,6 +1558,9 @@ app.addEventListener('click', (e) => {
     }
     case 'rules': UI.modal = { type:'rules', prev:UI.modal }; render(); break;
     case 'close': UI.modal = (UI.modal && UI.modal.prev) || null; render(); break;
+    case 'howNext': if ((UI.modal.page | 0) >= HOW_PAGES - 1) { UI.modal = UI.modal.prev || null; render(); } else howPage((UI.modal.page | 0) + 1, true); break;
+    case 'howPrev': howPage((UI.modal.page | 0) - 1, true); break;
+    case 'howGo': howPage(+el.dataset.i, true); break;
     case 'confirmImpure': {
       const action = Object.assign({}, UI.modal.action, { confirmImpure:true });
       UI.modal = null;
@@ -1568,8 +1603,6 @@ app.addEventListener('click', (e) => {
       broadcastLobby(); render(); break;
     }
     case 'menu': UI.modal = { type:'menu' }; render(); break;
-    case 'records': if (window.LimpaLog) { LimpaLog.setEnabled(!LimpaLog.enabled()); if (LimpaLog.enabled() && UI.G && !UI.net && UI.G.phase !== 'over') LimpaLog.start(UI.G, { mode: humans().length > 1 ? 'hotseat' : 'local' }); } render(); break;
-    case 'sendRecords': shareRecords(); break;
     case 'seatBot': {
       const i = +el.dataset.seat; G.seats[i].bot = !G.seats[i].bot; UI.lobby.seats[i].bot = G.seats[i].bot;
       if (G.ranked) { G.ranked = false; toast('Players changed, so this is now a practice game'); }   // else the computer could play your seat for you
@@ -1579,7 +1612,7 @@ app.addEventListener('click', (e) => {
       render(); onTurnChange(); render(); break;
     }
     case 'redeal': case 'again': UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); break;
-    case 'quit': if (UI.net) { leaveRoom(); break; } if (window.Social) Social.forfeit(G); stopBot(); Rec.close('left'); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
+    case 'quit': if (UI.net) { leaveRoom(); break; } if (window.Social) Social.forfeit(G); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
     case 'reveal': UI.viewer = UI.cover; UI.cover = null; armTimer(); render(); break;
     case 'sel': {
       if (G && G.turn !== UI.viewer) toast("It isn't your turn yet.");
@@ -1647,6 +1680,7 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'gidIn') app.querySelector('[data-act="doJoin"]').click(); });
+document.addEventListener('keydown', (e) => { if (UI.modal && UI.modal.type === 'rules' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) howPage((UI.modal.page | 0) + (e.key === 'ArrowRight' ? 1 : -1), true); });
 
 /* ---------------- drag & drop ---------------- */
 let drag = null;
@@ -1736,7 +1770,7 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, settingsRows, recordsRow, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
+  esc, ic, avaArt, toast, store, profile, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;

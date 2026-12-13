@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Studies recorded games (see js/gamelog.js and vault/Game Records.md).
+/* Studies recorded games (the games in records/, made by the recorder the app had until 13 Dec 2026; see vault/Game Records.md).
    Every record is replayed exactly. At each move a person made, the Expert works out what it would have done in the same
    spot, from that person's point of view (their hand and their own memory of the table, never the hidden cards). Where
    the two differ, both choices are played out on the same imagined deals to see which does better for that player's team.
@@ -61,7 +61,7 @@ function decode(x) {
     default: return { type: '?' };
   }
 }
-function encode(a) {                            // the same short form js/gamelog.js writes
+function encode(a) {                            // the short form the recorder wrote
   switch (a.type) {
     case 'draw': return ['d']; case 'pickup': return ['p']; case 'returnPile': return ['r']; case 'endGame': return ['e']; case 'timeout': return ['t'];
     case 'newMeld': return a.choice !== undefined ? ['n', a.cardIds, a.choice] : ['n', a.cardIds];

@@ -5,7 +5,7 @@ Matches `privacy.html` version 1. If the app starts collecting anything new, cha
 Privacy policy URL (both stores): `https://raghavsamodia1.github.io/limpa/privacy.html`
 Account deletion URL (Google Play): `https://raghavsamodia1.github.io/limpa/privacy.html#delete`
 
-"Collected" means it leaves the phone. Game records stay on the phone unless the player shares them, so they are **not collected**.
+"Collected" means it leaves the phone. The app no longer records games (it kept them on the phone until 13 Dec 2026 and clears any old ones).
 Purchases are handled by Apple and Google; the app stores the "Supporter" flag on the phone only, so purchase history is **not collected** by us.
 
 ## App Store Connect: App Privacy
