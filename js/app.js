@@ -1101,7 +1101,8 @@ const acctIn = () => !!(window.Account && Account.configured && Account.state ==
 function matchState(L, online) {
   if (!window.Account || !Account.configured) return { show: false };
   if (online) return { show: true, can: true };
-  if (L.seats.filter((s) => !s.bot).length !== 1) return { show: true, can: false, why: 'Ranked is one person against the computer. For ranked team games, play online.' };
+  const people = L.seats.filter((s) => !s.bot).length;
+  if (people !== 1) return { show: true, can: false, why: people ? people + ' people sharing this phone: practice only.' : 'Four computers, nobody to rate: practice only.' };
   if (!acctIn()) return { show: true, can: false, signIn: true, why: 'Sign in to play ranked and get a rating.' };
   return { show: true, can: true };
 }
@@ -1134,7 +1135,7 @@ function renderLobby() {
     ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`)}
     ${matchPicker(L, false, true)}
     ${levelPicker(L, bots)}
-    <div class="lobby-foot">${people > 1 ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
+    <div class="lobby-foot">${people > 1 && !matchState(L, false).show ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
       <button class="btn big" data-act="play" ${ready ? '' : 'disabled'}>${ic('play', 'fill')}Play</button></div>
   </div>`;
 }

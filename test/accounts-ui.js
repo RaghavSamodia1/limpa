@@ -120,7 +120,10 @@ const NATIVE = () => {
     ok(await st(() => window.__limpa.UI.screen === 'lobby' && window.__limpa.UI.lobby.ranked === true), 'after signing in from Ranked you are back on New game with Ranked picked');
     ok(await st(() => window.__limpa.UI.lobby.seats.some((x) => !x.bot && x.name === 'Ranker')), 'your seat takes your account name');
     await pg.tap('[data-act="botToggle"][data-seat="2"]');
-    ok(await st(() => { const b = document.querySelector('.skill.match [data-v="on"]'); return !!b && b.disabled; }) && /computer/.test(await pg.text('.skill.match .sknote')), 'two people on one phone cannot play ranked');
+    ok(await st(() => { const b = document.querySelector('.skill.match [data-v="on"]'); return !!b && b.disabled; }) && /sharing this phone: practice only/.test(await pg.text('.skill.match .sknote')), 'two people on one phone cannot play ranked');
+    for (const s of ['1', '3']) await pg.tap(`[data-act="botToggle"][data-seat="${s}"]`);
+    ok(await st(() => { const s = document.querySelector('.screen'); return s.scrollHeight - s.clientHeight <= 1; }), 'New game fits the phone without scrolling, even with four people (Raghav, 13 Dec)');
+    for (const s of ['1', '3']) await pg.tap(`[data-act="botToggle"][data-seat="${s}"]`);
     await pg.tap('[data-act="botToggle"][data-seat="2"]');
     await pg.tap('[data-act="play"]'); await pg.waitForTimeout(400);
     ok(await st(() => window.__limpa.UI.G.ranked === true) && await pg.has('.scorebar .vs.rk'), 'a ranked game starts ranked, with a trophy between the scores');
