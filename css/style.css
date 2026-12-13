@@ -10,7 +10,7 @@
 :root{
   /* colour */
   --paper:#FFF4E8; --paper-2:#FFE6D0; --table:#FFE7C4; --table-2:#FFC9A0; --surface:#FFFFFF;
-  --ink:#2A160C; --ink-2:#6A4632; --ink-3:#9A735C; --ink-rgb:42,22,12;
+  --ink:#2A160C; --ink-2:#6A4632; --ink-3:#805C47; --ink-rgb:42,22,12;
   --line:#F3D9C2; --line-2:#E8C3A4;
   --accent:#E2531F; --accent-rgb:226,83,31; --accent-soft:#FFE1D3;
   /* gradients: the sky behind everything, the table, the main buttons, the card backs */
@@ -549,6 +549,7 @@ table.res th{white-space:nowrap}
   .ntable .tcentre{padding:5px 6px 6px;border-radius:16px}
   .ntable .tname .team-name,.ntable .tname b{font-size:17px;padding:1px 0}
 }
+@media (max-height:600px){ .ntable{min-height:232px} }   /* 4-inch phones (320 x 568): the level note sat under Play */
 @media (max-height:700px){            /* short phones (iPhone SE): tighter pickers so the table keeps its room */
   .lobby{gap:8px}
   .lobby .segs .seg{min-height:38px}
@@ -559,6 +560,15 @@ table.res th{white-space:nowrap}
   .ntable .ava.big{width:42px;height:42px}
   .ntable .sname{font-size:14px;padding:2px 6px}
   .ntable .tname .team-name,.ntable .tname b{font-size:16px}
+}
+@container (max-height:260px){          /* 4-inch phones: the top seat's switch used to sit on the team plate */
+  .ntable .ava.big{width:36px;height:36px}
+  .ntable .ava.big::after{width:15px;height:15px;background-size:9px}
+  .ntable .nseat{gap:2px}
+  .ntable .sname{font-size:13px;padding:1px 6px}
+  .ntable .mode{min-height:23px;font-size:11px;padding:0 7px 0 5px}
+  .ntable .tcentre{padding:3px 6px 4px;gap:0}
+  .ntable .tname .team-name,.ntable .tname b{font-size:14px}
 }
 .ntable .felt{position:absolute;inset:13% 9% 13%;border-radius:38%/30%;
   background:radial-gradient(ellipse 60% 45% at 50% 40%,rgba(255,255,255,.55),rgba(255,255,255,0) 70%),linear-gradient(160deg,var(--table),var(--table-2));
@@ -713,7 +723,7 @@ table.res th{white-space:nowrap}
 .frsheet h2{margin:4px 0 0;font-family:var(--font-display);font-weight:600}
 .frsheet .rows{width:100%;text-align:left}
 /* invite banner, on any screen but the table */
-.invbar{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:22px;
+.invbar{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:440px;margin:0 auto;z-index:45;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 10px;border-radius:22px;
   background:linear-gradient(135deg,#FFFFFF,#F1FFF6);box-shadow:var(--e3),0 0 0 2px rgba(46,139,87,.35);animation:sheet .35s var(--ease-out)}
 .invbar .ava{width:40px;height:40px;flex:none}
 /* settings */
@@ -924,3 +934,20 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
 .qa-rank .ic{width:20px;height:20px;flex:none}
 /* the copy of the old table that fades a leaving mat out (see fadeLeavingMats): never taps, never over the dock */
 .game.ghost{pointer-events:none;z-index:1;clip-path:inset(0 0 var(--dock-h) 0)}
+/* Results buttons: Play again across the top, Main menu and View table side by side under it */
+.modal.results .bigrow{display:grid;grid-template-columns:1fr 1fr}
+.modal.results .bigrow>:first-child{grid-column:1/-1}
+.modal.results .bigrow .btn{min-width:0;padding-left:10px;padding-right:10px}
+/* Results on shorter phones (iPhone SE, 360 x 640 Androids): a tighter score table, and Play again stays in view at the
+   bottom of the sheet while the table scrolls under it (it sat 30 to 130 pt below the fold) */
+@media (max-height:760px){
+  .modal.results .fin{height:76px;margin-bottom:8px}
+  .modal.results .winner{font-size:25px}
+  .modal.results .finline{font-size:15px;margin-bottom:4px}
+  table.res{font-size:14px;margin-top:6px}
+  table.res th,table.res td{padding:5px 6px}
+  table.res tr.tot td{font-size:17px;padding-top:8px}
+  .modal.results .bigrow{position:sticky;bottom:-20px;z-index:3;margin:8px -20px -20px;padding:14px 20px 16px;gap:8px;
+    background:linear-gradient(rgba(255,247,239,0),#FFF7EF 14px)}
+  .modal.results .bigrow .btn{min-height:46px}
+}

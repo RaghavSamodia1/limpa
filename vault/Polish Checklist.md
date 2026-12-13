@@ -23,11 +23,14 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - A bigger copy of a card scales everything from one width (`--pw` for the piles), never just its font.
 
 ## Layout and input
+- Sheets: the main action is visible without scrolling on 375 x 667 and 360 x 640 (pin it at the bottom of the sheet if the content can't shrink enough).
+- Check 320 x 568 too (container queries for the New game seats go down to a 260 px table).
 - No screen scrolls on 320×568 to 430×932 (`tools/check-screens.js`, the scroll checks in tests).
 - Tap targets at least 44 px; inputs at least 16 px (or iOS zooms); `touch-action: manipulation`.
 - Respect safe areas; `#sbar` paints the status-bar band on every screen.
 
 ## Accessibility
+- Contrast: run the text-contrast walk (every visible text against its nearest solid ground; 4.5:1, 3:1 for large text and icons). 13 Dec: only decorative suit chips are under 4.5, and they pass 3:1 as icons.
 - Every button has a name; icon-only buttons have `aria-label`. Cards without one get `role="img"` and the card's name.
 - Focus rings visible (`:focus-visible`); status cues never colour only.
 - Copy uses the `…` character.

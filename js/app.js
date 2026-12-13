@@ -900,6 +900,18 @@ function playFlights(before) {
     });
   }
 }
+// A sheet that closes fades and drops a little instead of vanishing in one frame (exits are quick: 160 ms). The old
+// sheet is laid back over the new page with no ids, card ids or taps, and is gone before anyone could use it.
+function fadeOutSheet(ov) {
+  ov.inert = true; ov.style.pointerEvents = 'none'; ov.style.animation = 'none';
+  ov.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  ov.querySelectorAll('[data-cid]').forEach((e) => e.removeAttribute('data-cid'));
+  app.appendChild(ov);
+  (ov.__scroll || []).forEach(([e, x, y]) => e.scrollTo({ left: x, top: y, behavior: 'instant' }));   // a page that was swiped or scrolled stays put while it fades
+  const ease = 'cubic-bezier(.23,1,.32,1)', a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: ease, fill: 'forwards' });
+  const m = ov.querySelector('.modal'); if (m && !REDUCED) { m.style.animation = 'none'; m.animate([{ transform: 'none' }, { transform: 'translateY(16px)' }], { duration: 160, easing: ease, fill: 'forwards' }); }
+  const end = () => ov.remove(); a.finished.then(end, end);
+}
 // A mat that leaves the view fades out where it was instead of vanishing in one frame. Its old drawing is kept in a
 // copy of the old table, laid over the new one (a sibling of the new game, so none of its rules reach it) and cut off
 // above the dock; the copy holds no ids, card ids or taps, so nothing else ever finds it.
@@ -972,8 +984,11 @@ function render(carry) {
   app.classList.toggle('ingame', UI.screen === 'game');
   const toastEl = document.getElementById('toast');
   const oldGame = carry ? carry.oldGame : before ? app.querySelector('.game') : null, oldStage = oldGame && oldGame.querySelector('.stage');
+  const closing = carry ? carry.closing : UI.lastModalKey && !UI.modal ? app.querySelector(':scope > .ov') : null;
+  if (closing && !carry) closing.__scroll = [...closing.querySelectorAll('*')].filter((e) => e.scrollLeft || e.scrollTop).map((e) => [e, e.scrollLeft, e.scrollTop]);
   app.innerHTML = html;
   if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
+  if (closing) { if (carry) app.appendChild(closing); else fadeOutSheet(closing); }   // (a second layout pass keeps the fading sheet)
   drawToasts();
   // a sheet or menu pops in when it opens, not again on every redraw while it stays open
   const mkey = UI.modal ? UI.modal.type + (UI.modal.seat === undefined ? '' : '') : '';
@@ -996,7 +1011,7 @@ function render(carry) {
     });
   }
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
-  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame }); return; }
+  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing }); return; }
   if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
   UI.drawnViewer = UI.viewer;
   hideFlying();
@@ -1468,7 +1483,7 @@ function renderModal() {
     const line = mood === 'draw' ? 'Dead level. One more?' : both ? 'Well played, everyone.' : mood === 'win' ? (gap >= 400 ? 'A proper feast. Well played!' : 'Well played!') : (gap <= 100 ? 'So close. Next one is yours.' : 'Good game. Next one is yours.');
     const play = !M.seen && !REDUCED;
     const bits = mood === 'win' && play ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${(i % 9) * 0.09}s;--r:${(i * 73) % 360}deg;--c:var(${['--accent', '--t1', '--wild', '--good', '--t0'][i % 5]});--w:${6 + (i % 3) * 3}px;--t:${1.9 + (i % 5) * 0.22}s"></i>`).join('')}</div>` : '';
-    const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A♠</div><div class="fc fc2">L</div><div class="fc fc3">K♥</div></div>`;
+    const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A${suitSvg('S')}</div><div class="fc fc2">L</div><div class="fc fc3">K${suitSvg('H')}</div></div>`;
     const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts} <span class="muted" style="font-size:10px">(${esc(p.reason)})</span>`).join('<br>') : '0';
     return `<div class="ov">${bits}<div class="modal results ${play ? 'play' : ''}">
       ${scene}

@@ -111,3 +111,5 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - Suits: drawn, in the `index.html` sprite (`#s-S`, `#s-H`, `#s-D`, `#s-C`, 100×100 boxes), used by `suitSvg()` in cards and the menu row, and as CSS masks for the How to play bullets. Size with `font-size`; `.sg` is 0.8em, the ace 0.66em within 72% of its space.
 - Pile cards: `--pw` (pile card width) sets their text (0.367) and index strip (0.417); the big Pile view only changes `--pw`.
 - Motion rules and checks: [[Polish Checklist]].
+- `--ink-3` (fine print, captions) is #805C47: at least 4.8:1 on every light ground (it was #9A735C, 3.5:1 on the peach).
+- Layers: screens < invite banner (45) < sheets (50) < toasts (60) < offline bar (80).
