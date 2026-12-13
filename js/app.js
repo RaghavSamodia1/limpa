@@ -98,8 +98,7 @@ function cardHTML(c, cls, extra, inner) {
 const suitSvg = (s) => `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 
 // Each team has a suit as its emblem: Bhujia the diamond (sharp, spicy), Kachori the club (round, puffed)
-const TEAM_SUIT = ['♦', '♣'];
-const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${TEAM_SUIT[t]}</span>`;
+const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${suitSvg('DC'[t])}</span>`;
 function genId() { let s=''; for (let i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s; }
 function humans() { return UI.G ? UI.G.seats.map((s,i)=>s.bot?null:i).filter((i)=>i!==null) : []; }
 function toast(text, kind) {
@@ -1052,7 +1051,7 @@ function resumeButtons() {
 function renderJoin() {
   const pf = profile();
   return `<div class="screen join"><div class="room"></div>
-    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">♣</span> Join a game</h1>
+    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">${suitSvg('C')}</span> Join a game</h1>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
       <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
@@ -1083,18 +1082,20 @@ function renderRoom() {
   };
   const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
+  // One row on every phone: Copy is an icon button so Invite and WhatsApp keep their words at 320 px
   const share = `<div class="sharerow">
-      <button class="btn sm" data-act="share">${ic('share')}Share invite</button>
+      <button class="btn sm" data-act="share">${ic('share')}Invite</button>
       <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(N.code))}">WhatsApp</a>
-      <button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>`;
+      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>`;
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
       ${matchPicker(L, true, true)}
-      <div class="level" role="group" aria-label="Computer skill"><span>Computer players</span>${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}">${LEVEL_NAME[v]}</button>`).join('')}</div>
-      <button class="btn big" data-act="startRoom" style="width:min(340px,100%)" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button>
-      <button class="btn ghost sm" data-act="leaveRoom">Close room</button>`;
-  else foot = `${matchPicker(L, true, false)}<div class="muted" style="font-size:16px;font-weight:700;text-align:center">Waiting for the host to start…</div><button class="btn ghost sm" data-act="leaveRoom">Leave room</button>`;
-  return `<div class="screen room-screen"><div class="room"></div>${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
+      ${levelPicker(L, L.seats.some((s) => s.bot))}
+      <div class="lobby-foot room-foot"><button class="btn big" data-act="startRoom" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button></div>`;
+  else foot = `${matchPicker(L, true, false)}<div class="lobby-foot room-foot"><p class="waitnote">Waiting for the host to start…</p></div>`;
+  // Back sits top left as on New game, so Start gets the whole bottom bar; closing asks first once someone has joined
+  const back = `<button class="iconbtn roomback" data-act="roomBack" aria-label="${host ? 'Close room' : 'Leave room'}">${ic('back')}</button>`;
+  return `<div class="screen room-screen"><div class="room"></div>${back}${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
 }
 
 // The four seats drawn around a small table: you at the bottom, your partner opposite, the other team left and right.
@@ -1212,7 +1213,7 @@ function renderGame() {
       ? T.melds.map((m) => meldHTML(m, own && playPhase, own && hintOn && H.meldId === m.id)).join('')
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel">${TEAM_SUIT[t]} ${esc(T.name)}</span>${deckHTML(t)}
+      <span class="zlabel">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
       <div class="zone" id="${own ? 'ownArea' : 'oppArea'}"><div class="melds">${melds}</div></div></div>`;
   };
 
@@ -1514,7 +1515,7 @@ const gc = (s, r, cls, inner) => cardHTML({ id: '', s, r }, 'tc ' + (cls || ''),
 const gcards = (list, cls) => `<div class="ht-cards ${cls || ''}">${list.map((x) => gc(x[0], x[1], x[2], x[3])).join('')}</div>`;
 const gback = (cls) => `<span class="back ht-back ${cls || ''}"></span>`;
 function howtoHTML(page) {
-  const seat = (pos, who, t) => `<div class="ht-seat ${pos} t${t}"><span>${TEAM_SUIT[t]}</span><b>${who}</b></div>`;
+  const seat = (pos, who, t) => `<div class="ht-seat ${pos} t${t}"><span aria-hidden="true">${suitSvg('DC'[t])}</span><b>${who}</b></div>`;
   const pts = (n, label, note, cls) => `<div class="ht-pt ${cls || ''}"><b>${n}</b><span>${label}<small>${note}</small></span></div>`;
   const tick = (t) => `<li>${ic('check')}<span>${t}</span></li>`;
   const pages = [
@@ -1595,12 +1596,13 @@ function quitGame(G) {
 function quitAskHTML(M) {
   const G = UI.G, ranked = !!(G && G.ranked && !UI.net), host = isHost(), guest = isGuest();
   const t = M.what === 'redeal' ? ['Start a new deal?', 'This game ends and new cards are dealt.', 'New deal', 'restore']
+    : M.what === 'room' ? ['Close the room?', `Everyone in room ${esc(UI.net.code)} goes back to the menu.`, 'Close room', 'out']
     : host ? ['Close the room?', `The game ends for everyone in room ${esc(UI.net.code)}.`, 'Close room', 'out']
     : guest ? ['Leave the game?', 'The computer plays your seat for the rest of this game.', 'Leave', 'out']
     : ['Quit this game?', 'This game can\'t be picked up again.', 'Quit', 'out'];
   return `<div class="ov"><div class="modal sheet center quitask"><div class="hero-ic danger">${ic(t[3])}</div><h2>${t[0]}</h2>
     <p class="lede">${t[1]}</p>${ranked ? `<p class="qa-rank">${ic('trophy')}It's a ranked game, so it counts as a loss for your rating.</p>` : ''}
-    <div class="bigrow"><button class="btn" data-act="close">Keep playing</button><button class="btn ghost danger" data-act="quitYes">${t[2]}</button></div></div></div>`;
+    <div class="bigrow"><button class="btn" data-act="close">${M.what === 'room' ? 'Keep it open' : 'Keep playing'}</button><button class="btn ghost danger" data-act="quitYes">${t[2]}</button></div></div></div>`;
 }
 
 /* ---------------- events ---------------- */
@@ -1684,7 +1686,8 @@ app.addEventListener('click', (e) => {
     }
     // Quit, Leave room, Close room and New deal ask first while a game is still being played (Raghav, 13 Dec)
     case 'redeal': case 'quit': if (G && G.phase !== 'over') { UI.modal = { type: 'quitAsk', what: a }; render(); break; } (a === 'quit' ? quitGame : redeal)(G); break;
-    case 'quitYes': { const what = UI.modal && UI.modal.what; UI.modal = null; (what === 'redeal' ? redeal : quitGame)(G); break; }
+    case 'quitYes': { const what = UI.modal && UI.modal.what; UI.modal = null; if (what === 'room') { leaveRoom(); break; } (what === 'redeal' ? redeal : quitGame)(G); break; }
+    case 'roomBack': if (isHost() && UI.lobby && UI.lobby.seats.some((s, i) => i && s.joined)) { UI.modal = { type: 'quitAsk', what: 'room' }; render(); } else leaveRoom(); break;
     case 'again': redeal(G); break;
     case 'reveal': UI.viewer = UI.cover; UI.cover = null; armTimer(); render(); break;
     case 'sel': {

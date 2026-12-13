@@ -11,6 +11,7 @@
   const render = () => H().render();
   const go = (screen) => { const UI = H().UI; if (UI.screen !== screen) UI.prevScreen = UI.screen; UI.screen = screen; UI.modal = null; render(); };
   const top = (title, back) => `<header class="topbar"><button class="iconbtn" data-act="${back || 'socBack'}" aria-label="Back">${ic('back')}</button><h1>${title}</h1><span class="tb-sp"></span></header>`;
+  // Class names here must not reuse game ones: 'me' (your seat in a game) once made the profile a non-scrolling page
   const screen = (cls, inner) => `<div class="screen soc ${cls}"><div class="room"></div>${inner}</div>`;
   const pair = (x, y) => `<span class="ava2" aria-hidden="true"><span class="ava">${ava(x)}</span><span class="ava">${ava(y)}</span></span>`;
   const rankChip = (r, games) => { const k = A().rankOf(r); return `<span class="rank r${k.tier}">${esc(k.title)}${games !== undefined && games < A().PLACEMENT ? ' <i>new</i>' : ''}</span>`; };
@@ -86,7 +87,7 @@
     const duos = S.duos.slice(0, 5).map((d) => `<div class="lrow">${pair(p.avatar, d.avatar)}<span class="ln"><b>You &amp; ${esc(d.partner)}</b><small>${rankChip(d.rating, d.games)} · ${d.games} games · #${n(d.rank)}</small></span><span class="lrt">${d.rating}</span></div>`).join('');
     const k = a.rankOf(p.rating), pct = k.next ? Math.round((p.rating - k.floor) / (k.next - k.floor) * 100) : 100;
     const wr = p.games ? Math.round(p.wins / p.games * 100) + '%' : '–';
-    return screen('me', `${top('Your profile')}
+    return screen('profile', `${top('Your profile')}
       <div class="pcard">
         <button class="ava huge" data-act="avaPick" data-seat="me" aria-label="Change your picture">${ava(p.avatar)}</button>
         <div class="pname"><b>${esc(p.username)}</b><button class="iconbtn tiny" data-act="rename" aria-label="Change your name">${ic('doc')}</button></div>
@@ -148,7 +149,7 @@
     }).join('');
     const p = a.profile;
     return screen('friends', `${top('Friends')}
-      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or friend code" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
+      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
       ${inv ? `<h3 class="sh">Invites</h3><div class="flist">${inv}</div>` : ''}
       ${req ? `<h3 class="sh">Friend requests</h3><div class="flist">${req}</div>` : ''}
