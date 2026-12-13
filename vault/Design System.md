@@ -92,3 +92,11 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - Online dot `.odot.on` (green), `.odot.busy` (in a game, amber).
 - Looks: card backs Berry (default), Espresso, Indigo, Leaf, Saffron; tables Peach (default), Mint, Sky, Rose. Each is a pair of CSS variables (`--back/--back-2`, `--table/--table-2`).
 - Privacy pages (`css/legal.css`) follow the same paper, ink and Fraunces headings, with a dark version.
+
+## Added 13 Dec 2026 (Ranked / Practice, duos, glitch fixes)
+- **Trap:** `.screen>:where(:not(.room)){position:relative;z-index:2}` must stay inside `:where()`. Written as `.screen>*:not(.room)` it outweighed every one-class rule, so the menu's top bar (`position:absolute`) dropped into the flow and floated mid-screen on iPhones (Raghav's screenshot, 12 Dec). Any part that sets its own `position` now wins.
+- Ranked / Practice is a two-way `.segs.two` (trophy on Ranked) above the skill picker; guests in a room see a plain `.matchline`. In a ranked game a trophy replaces "vs" between the scores (`.scorebar .vs.rk`).
+- Duos draw two pictures overlapped (`.ava2`) where one would sit: Duos leaderboard tab, Your duos on the profile.
+- New game table height is `100svh` minus the bar, both pickers and Play (and the safe areas), between 352 and 500 px, so the pickers stay above the Play bar on an iPhone 15 and a 360 x 780 Android.
+- The pinned "you" row on the leaderboard is solid and sticks to the bottom of the list (72 px up when the invite banner shows); unranked shows "–", not a rank.
+- Menu bar fits 320 px phones: the chip shrinks with an ellipsis, buttons keep 42 px.

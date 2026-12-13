@@ -6,7 +6,7 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
 
 ## 0. Once: the server (accounts, ratings, friends)
 1. supabase.com > New project. Region **Mumbai (ap-south-1)**. Free plan is enough to start.
-2. SQL editor: paste and run `supabase/migrations/20261212000000_accounts_ratings_friends.sql`.
+2. SQL editor: paste and run each file in `supabase/migrations/`, oldest first: `20261212000000_accounts_ratings_friends.sql`, then `20261213000000_ranked_duos.sql` (duo ratings). Each is safe to run again.
 3. Authentication > Sign In / Providers > Email: on. "Confirm email": on. Email OTP length 6, expiry 600 s.
 4. Authentication > Emails > Templates > **Magic Link** and **Confirm signup**: the body must show the code, for example
    `<h2>Your Limpa's Breakfast code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p><p>It works for 10 minutes. If you did not ask for it, ignore this email.</p>`

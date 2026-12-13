@@ -14,6 +14,8 @@
 12. Store apps: set up (see [[Launch]] and `docs/store/build.md`). Raghav: Supabase project + keys, SMTP + domain, support email, Apple/Google accounts and agreements, then build and upload.
 13. Accounts for under-18s: needs a verifiable parental consent flow (DPDP). Until then accounts are 18+.
 14. The online room screen (`renderRoom`) still uses the old seat rows; could reuse the New game table (`seatTable`).
-15. Ratings are trusted per phone with a cross-check for online games only; a determined cheater can still farm computer games (capped at 40 a day). Revisit if the leaderboard gets gamed.
+15. Ratings are trusted per phone with a cross-check for online games only; a determined cheater can still farm unconfirmed games (computer games, or online games against computers and guests: 40 a day in all). Leaving a ranked computer game counts as a loss only when the app sends it: closing the app mid-game sends nothing. Revisit if the leaderboard gets gamed.
+18. **Run the duo migration** before this PR's build goes live: paste `supabase/migrations/20261213000000_ranked_duos.sql` into the Supabase SQL editor (safe to run twice). Until then the Duos tab is empty and online games rate players only.
+19. Duo ratings in online games where the host is signed out still work (each phone reports for itself), but the host's own phone cannot report. Consider nudging hosts to sign in when Ranked is on.
 16. Store screenshots: make them from the demo build once the look is final (`docs/store/listing.md` lists the shots and sizes).
 17. Push notifications for invites when the app is closed (not in 1.0; invites only show while the app is open).

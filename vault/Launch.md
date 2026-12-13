@@ -56,4 +56,5 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 13. Support email and the game Gmail: ferretchaapgames@gmail.com (in `js/config.js`; shown in the privacy page, terms and Settings). First SMTP test (12 Dec) failed: Supabase said "Error sending confirmation email" (Gmail refused the login, most likely).
     SMTP fixed with a Gmail app password; the code template is on (12 Dec, 18:42 UTC the email showed the code).
     **Live server test passed** (12 Dec): real code sign in, 18+ gate, name filter, profile, heartbeat, hide online, friend lookups, a rated win (+28 to 1228), duplicate and too-short games, leaderboard (all and friends), rating history, export, tables and helpers closed, refresh, delete account (session dead, profile gone). Rerun with `node test/live-server.js <email> <code>`.
-14. Waiting on Raghav: Site URL and Redirect URL, Apple and Google accounts and agreements, then the uploads.
+14. Ranked / Practice and duo ratings (13 Dec PR): needs the second migration `supabase/migrations/20261213000000_ranked_duos.sql` run in the SQL editor.
+15. Waiting on Raghav: Site URL and Redirect URL, Apple and Google accounts and agreements, then the uploads.

@@ -145,7 +145,7 @@ function drawToasts() {
 /* ---------------- lobby & game flow ---------------- */
 function newLobby() {
   return {
-    gameId: genId(), teamNames: ['Bhujia','Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'),
+    gameId: genId(), teamNames: ['Bhujia','Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
     seats: [
       { name:(store.get('name') || 'You').slice(0, 14), avatar:profile().avatar, bot:false },
       { name:BOT_NAMES[0], avatar:'🍳', bot:true },
@@ -160,6 +160,7 @@ function startGame() {
   stopBot();
   UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, seats:L.seats.map((s)=>({...s, level:L.level})) });
   UI.G.startedAt = Date.now();                 // with gameId: names this game for the rating server
+  UI.G.ranked = isRanked(L, false);            // ranked: rated, no move help. Practice: neither
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
@@ -167,17 +168,22 @@ function startGame() {
   UI.dealing = true; UI.spinning = true;
   render();
   setTimeout(() => { UI.dealing = false; }, 1600);
-  setTimeout(runSpinner, 900);
+  const G = UI.G; setTimeout(() => runSpinner(G), 900);
 }
 
-function runSpinner() {
-  const G = UI.G; let i = 0, ticks = 0;
+// Picks who starts. Stops if the game is left (Quit, New deal) while it runs: it used to carry on with no game and crash.
+function runSpinner(G) {
+  const gone = () => { if (UI.G === G) return false; if (!UI.G) UI.spinning = false; return true; };
+  if (!G || gone()) return;
+  let i = 0, ticks = 0;
   const total = 14 + G.turn;
   UI.modal = { type:'spin', seat:0 }; render();
   const iv = setInterval(() => {
+    if (gone()) { clearInterval(iv); return; }
+    if (!UI.modal || UI.modal.type !== 'spin') UI.modal = { type:'spin', seat:0 };
     ticks++; i = (i + 1) % 4; UI.modal.seat = i;
     if (ticks >= total) { clearInterval(iv); UI.modal.seat = G.turn; UI.modal.done = true; render();
-      setTimeout(() => { UI.modal = null; UI.spinning = false; onTurnChange(); render(); }, 1100);
+      setTimeout(() => { if (gone()) return; UI.modal = null; UI.spinning = false; onTurnChange(); render(); }, 1100);
       return; }
     render();
   }, 110);
@@ -311,7 +317,7 @@ function withMust(ids) {
   return [m].concat(ids);
 }
 // After a refused move while the top card is waiting, light up a move that does work (or Return).
-function mustTip() { const G = UI.G; if (G && G.mustUse && G.turn === UI.viewer) UI.helpShown = true; }
+function mustTip() { const G = UI.G; if (G && G.mustUse && G.turn === UI.viewer && !G.ranked) UI.helpShown = true; }
 
 function after(r, seat, prevTurnNo, actType) {
   afterLocal(r, seat, prevTurnNo, actType);
@@ -377,7 +383,7 @@ const UID_RE = /^[0-9a-f-]{36}$/;
 const myUid = () => (window.Account && Account.state === 'in' && Account.session && UID_RE.test(Account.session.uid || '') ? Account.session.uid : null);
 function publicLobby() {
   const L = UI.lobby;
-  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, started: !!UI.G, seats: L.seats.map((s, i) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined, uid: s.bot ? null : i === 0 ? myUid() : s.uid || null })) };
+  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, ranked: !!L.ranked, started: !!UI.G, seats: L.seats.map((s, i) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined, uid: s.bot ? null : i === 0 ? myUid() : s.uid || null })) };
 }
 function broadcastLobby() {
   const N = UI.net; if (!isHost()) return;
@@ -395,7 +401,7 @@ function createRoom(resume) {
   if (!window.LimpaNet || !LimpaNet.available()) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
   const pf = profile();
   const L = resume ? resume.lobby : {
-    gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'),
+    gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
     seats: [
       { name: pf.name, avatar: pf.avatar, bot: false, joined: true },
       { name: BOT_NAMES[0], avatar: '🍳', bot: true },
@@ -526,7 +532,7 @@ function startOnlineGame() {
   if (L.seats.some((s) => !s.bot && !s.joined)) { toast('Still waiting for everyone to join.', 'err'); return; }
   stopBot();
   UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
-  UI.G.startedAt = Date.now();
+  UI.G.startedAt = Date.now(); UI.G.ranked = isRanked(L, true);    // guests get this flag with the game state
   Rec.start(UI.G, { mode: 'online' });
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
   UI.viewer = 0; UI.spinning = false; UI.dealing = true; setTimeout(() => { UI.dealing = false; }, 1600); resetDeckSeen();
@@ -592,7 +598,7 @@ function guestMessage(m) {
   else if (m.t === 'full') leaveRoom(m.reason === 'started' ? 'That game has already started.' : 'That room is full.', true);
   else if (m.t === 'bye') leaveRoom('The host closed the room.', true);
 }
-const lobbyFrom = (pl) => ({ gameId: pl.code, teamNames: pl.teamNames, level: pl.level, seats: pl.seats });
+const lobbyFrom = (pl) => ({ gameId: pl.code, teamNames: pl.teamNames, level: pl.level, ranked: !!pl.ranked, seats: pl.seats });
 function inflate(red, seat) {
   const dummy = (tag, n) => Array.from({ length: n }, (_, k) => ({ id: tag + k, s: '?', r: 0 }));
   const G = red;
@@ -1063,10 +1069,11 @@ function renderRoom() {
       <button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>`;
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
+      ${matchPicker(L, true, true)}
       <div class="level" role="group" aria-label="Computer skill"><span>Computer players</span>${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}">${LEVEL_NAME[v]}</button>`).join('')}</div>
       <button class="btn big" data-act="startRoom" style="width:min(340px,100%)" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button>
       <button class="btn ghost sm" data-act="leaveRoom">Close room</button>`;
-  else foot = `<div class="muted" style="font-size:16px;font-weight:700;text-align:center">Waiting for the host to start…</div><button class="btn ghost sm" data-act="leaveRoom">Leave room</button>`;
+  else foot = `${matchPicker(L, true, false)}<div class="muted" style="font-size:16px;font-weight:700;text-align:center">Waiting for the host to start…</div><button class="btn ghost sm" data-act="leaveRoom">Leave room</button>`;
   return `<div class="screen room-screen"><div class="room"></div>${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
 }
 
@@ -1079,11 +1086,37 @@ function seatTable(seat, centre) {
     <div class="tcentre">${centre}</div>
     ${[0, 1, 2, 3].map((i) => `<div class="nseat pos-${SEAT_POS[i]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
 }
-const LEVEL_NOTE = { easy: 'Relaxed. Misses chances, good for learning.', smart: 'Solid. Builds melds and watches the pile.', expert: 'Plans whole turns ahead. Hard to beat.' };
+const LEVEL_NOTE = { easy: 'relaxed, misses chances. Good to learn on.', smart: 'solid, builds melds, watches the pile.', expert: 'plans turns ahead. Hard to beat.' };
+// No heading over the two pickers: with Ranked/Practice added they did not fit above the Play bar on an iPhone.
+// The note under each says what it is about instead.
 function levelPicker(L, on) {
-  return `<div class="skill" role="group" aria-label="Computer skill"><span class="skl">Computer skill</span>
+  return `<div class="skill" role="group" aria-label="Computer skill">
     <div class="segs">${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}" ${on ? '' : 'disabled'}>${LEVEL_NAME[v]}</button>`).join('')}</div>
-    <p class="sknote">${on ? LEVEL_NOTE[L.level] : 'No computer players in this game.'}</p></div>`;
+    <p class="sknote">${on ? `<b>Computer:</b> ${LEVEL_NOTE[L.level]}` : 'No computer players in this game.'}</p></div>`;
+}
+// Ranked or Practice (Raghav, 12 Dec 2026). Ranked counts for your rating and turns move help off; Practice is for fun.
+// Against the computer, ranked needs an account and exactly one person at the table; online, the server rates the
+// players who have accounts once both teams' phones report the same result.
+const acctIn = () => !!(window.Account && Account.configured && Account.state === 'in');
+function matchState(L, online) {
+  if (!window.Account || !Account.configured) return { show: false };
+  if (online) return { show: true, can: true };
+  if (L.seats.filter((s) => !s.bot).length !== 1) return { show: true, can: false, why: 'Ranked is one person against the computer. For ranked team games, play online.' };
+  if (!acctIn()) return { show: true, can: false, signIn: true, why: 'Sign in to play ranked and get a rating.' };
+  return { show: true, can: true };
+}
+const isRanked = (L, online) => !!(L && L.ranked && matchState(L, online).can);
+function matchPicker(L, online, edit) {
+  const m = matchState(L, online); if (!m.show) return '';
+  const on = !!(m.can && L.ranked);
+  if (!edit) return `<p class="matchline ${on ? 'rk' : ''}">${on ? ic('trophy') + '<b>Ranked</b> · counts for ratings, no move help' : '<b>Practice</b> · not rated'}</p>`;
+  const rank = m.signIn
+    ? `<button class="seg" data-act="goAcct" data-from="ranked">${ic('trophy')}Ranked</button>`
+    : `<button class="seg ${on ? 'on' : ''}" data-act="ranked" data-v="on" aria-pressed="${on}" ${m.can ? '' : 'disabled'}>${ic('trophy')}Ranked</button>`;
+  const note = !m.can ? m.why : !on ? 'Just for fun: not rated, move help allowed.' : online ? 'Rated for everyone signed in. No move help.' : 'Counts for your rating. No move help.';
+  return `<div class="skill match" role="group" aria-label="Ranked or practice">
+    <div class="segs two">${rank}<button class="seg ${on ? '' : 'on'}" data-act="ranked" data-v="off" aria-pressed="${!on}">Practice</button></div>
+    <p class="sknote">${esc(note)}</p></div>`;
 }
 const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
 function renderLobby() {
@@ -1099,6 +1132,7 @@ function renderLobby() {
   return `<div class="screen lobby"><div class="room"></div>
     <header class="topbar"><button class="iconbtn" data-act="home" aria-label="Back">${ic('back')}</button><h1>New game</h1><span class="tb-sp"></span></header>
     ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`)}
+    ${matchPicker(L, false, true)}
     ${levelPicker(L, bots)}
     <div class="lobby-foot">${people > 1 ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
       <button class="btn big" data-act="play" ${ready ? '' : 'disabled'}>${ic('play', 'fill')}Play</button></div>
@@ -1168,7 +1202,7 @@ function renderGame() {
 
   const stage = stageOf(G, myTurn);
   if (UI.peekStage !== stage) { UI.peek = null; UI.peekStage = stage; }
-  const H = stage !== 'watch' ? currentHint(stage) : null;           // the suggestion for this step
+  const H = stage !== 'watch' && !G.ranked ? currentHint(stage) : null;   // the suggestion for this step; none in a ranked game
   const hintOn = !!H && (setting.hints() || UI.helpShown);            // shown automatically (setting) or after tapping Help
   const hl = hintOn && H.cards ? new Set(H.cards) : new Set();
   const returnBtn = myTurn && G.mustUse, endBtn = myTurn && G.finalTurn && !G.mustUse;
@@ -1214,7 +1248,7 @@ function renderGame() {
   const thrower = selCards.length === 1 ? E.cardName(selCards[0]) : '';
   const helpBtn = `<button class="btn ghost help ${hintOn ? 'on' : ''}" data-act="help" ${H ? '' : 'disabled'} aria-label="${hintOn ? 'Do the suggested move for me' : 'Show me what to do'}">${hintOn ? 'Do it ✓' : '💡 Help'}</button>`;
   let ctl = '';
-  const helpSlot = setting.hints() ? helpBtn : '';
+  const helpSlot = setting.hints() && !G.ranked ? helpBtn : '';
   if (stage === 'draw') ctl = `<span class="ctl">${helpSlot}
       <button class="btn ghost" data-act="pickup" ${canPick ? '' : 'disabled'}>Take pile</button>
       ${G.finalTurn && !G.stack.length ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn" data-act="draw" ${canDraw ? '' : 'disabled'}>Draw card</button>`}</span>`;
@@ -1266,7 +1300,7 @@ function renderGame() {
     </div></div>
     <div class="hud">
       <button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
-      <div class="scorebar">${scoreChip(myTeam)}<span class="vs" aria-hidden="true">vs</span>${scoreChip(oppTeam)}</div>
+      <div class="scorebar">${scoreChip(myTeam)}${G.ranked ? `<span class="vs rk" role="img" aria-label="Ranked game" title="Ranked game">${ic('trophy')}</span>` : '<span class="vs" aria-hidden="true">vs</span>'}${scoreChip(oppTeam)}</div>
       <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
     </div>
     <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
@@ -1371,7 +1405,7 @@ function renderModal() {
       <div class="rows">${G.seats.map((s, i) => `<div class="row" style="cursor:default"><span class="ava" style="width:34px;height:34px;font-size:18px">${avaArt(s.avatar)}</span>
         <span class="rl">${esc(s.name)}<small>${esc(G.teams[s.team].name)}</small></span>
         <button class="toggle ${s.bot ? 'on' : ''}" data-act="seatBot" data-seat="${i}" aria-pressed="${s.bot}">${s.bot ? 'Computer' : 'Person'}</button></div>`).join('')}</div>
-      <p class="note">Switch any seat between a person and the computer, even mid-game.</p>
+      <p class="note">${G.ranked && G.phase !== 'over' ? `${ic('trophy')}Ranked game. Leaving or a new deal counts as a loss; switching a seat makes it practice.` : 'Switch any seat between a person and the computer, even mid-game.'}</p>
       <h3>Settings</h3>${settingsRows()}
       ${recordsRow()}
       <div class="bigrow">
@@ -1514,6 +1548,7 @@ app.addEventListener('click', (e) => {
     }
     case 'sound': Sound.toggle(); render(); break;
     case 'level': UI.lobby.level = el.dataset.level; store.set('level', UI.lobby.level); if (isHost()) broadcastLobby(); render(); break;
+    case 'ranked': UI.lobby.ranked = el.dataset.v === 'on'; store.set('ranked', UI.lobby.ranked ? 'on' : 'off'); if (isHost()) broadcastLobby(); render(); break;
     case 'play': startGame(); break;
     case 'createRoom': createRoom(); break;
     case 'resumeHost': { const h = readJSON('host'); if (h) createRoom(h); break; }
@@ -1536,13 +1571,14 @@ app.addEventListener('click', (e) => {
     case 'sendRecords': shareRecords(); break;
     case 'seatBot': {
       const i = +el.dataset.seat; G.seats[i].bot = !G.seats[i].bot; UI.lobby.seats[i].bot = G.seats[i].bot;
+      if (G.ranked) { G.ranked = false; toast('Players changed, so this is now a practice game'); }   // else the computer could play your seat for you
       const hs = humans(); if (!hs.includes(UI.viewer) && hs.length) UI.viewer = hs[0];
       if (UI.cover !== null && G.seats[UI.cover].bot) UI.cover = null;
       toast(G.seats[i].bot ? G.seats[i].name + ' handed to the computer' : G.seats[i].name + ' is back', 'good');
       render(); onTurnChange(); render(); break;
     }
-    case 'redeal': case 'again': UI.modal = null; if (isHost()) startOnlineGame(); else startGame(); break;
-    case 'quit': if (UI.net) { leaveRoom(); break; } stopBot(); Rec.close('left'); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
+    case 'redeal': case 'again': UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); break;
+    case 'quit': if (UI.net) { leaveRoom(); break; } if (window.Social) Social.forfeit(G); stopBot(); Rec.close('left'); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
     case 'reveal': UI.viewer = UI.cover; UI.cover = null; armTimer(); render(); break;
     case 'sel': {
       if (G && G.turn !== UI.viewer) toast("It isn't your turn yet.");
@@ -1580,7 +1616,7 @@ app.addEventListener('click', (e) => {
     case 'peek': UI.peek = el.dataset.v; render(); break;
     case 'help': {
       const stage = stageOf(G, G.turn === UI.viewer && !G.seats[G.turn].bot && G.phase !== 'over'), H = currentHint(stage);
-      if (!H) break;
+      if (!H || G.ranked) break;
       if (setting.hints() || UI.helpShown) { useHint(H); break; }          // second tap: do it
       UI.helpShown = true;
       if (H.cards && H.action && H.action.type === 'newMeld') UI.sel = new Set(H.cards);      // select the cards for the player
