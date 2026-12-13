@@ -125,6 +125,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // ---- leave on purpose
   await g3.evaluate(() => window.__limpa.UI.screen && document.querySelector('[data-act=menu]').click()); await g3.click('[data-act=quit]');
+  ok(/Leave the game/.test(await g3.evaluate(() => (document.querySelector('.quitask h2') || {}).textContent || '')) && await g3.evaluate(() => window.__limpa.UI.net !== null), 'guest: Leave asks first and stays in the room until confirmed');
+  await g3.click('.quitask [data-act=quitYes]');
   ok(await until(host, () => window.__limpa.UI.G.seats[2].bot && window.__limpa.UI.G.seats[2].takenOver, null, 15000), 'host: guest leaving hands their seat to the computer');
   const errs = [host, g3].flatMap((p) => p.errs || []);
   console.log('page errors:', errs.length ? errs : 'none');

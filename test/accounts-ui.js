@@ -167,7 +167,12 @@ const NATIVE = () => {
     const r0 = await st(() => window.Account.profile.rating);
     await st(() => { const L = window.__limpa, G = L.UI.G; G.turnNo = 12; G.startedAt = Date.now() - 300000; L.UI.modal = { type: 'menu' }; L.render(); });
     ok(await st(() => window.__limpa.UI.G.ranked === true), 'New game remembers Ranked');
-    await pg.tap('[data-act="quit"]'); await pg.waitForTimeout(500);
+    await pg.tap('[data-act="quit"]'); await pg.waitForTimeout(150);
+    ok(await pg.has('.quitask .qa-rank') && await st(() => window.__limpa.UI.screen === 'game') && await st(() => window.Account.profile.rating) === r0, 'Quit asks first, says a ranked game counts as a loss, and nothing happens yet');
+    await pg.tap('.quitask [data-act="close"]'); await pg.waitForTimeout(150);
+    ok(await st(() => window.__limpa.UI.modal === null && window.__limpa.UI.screen === 'game' && !!window.__limpa.UI.G), 'Keep playing goes straight back to the game');
+    await st(() => { window.__limpa.UI.modal = { type: 'menu' }; window.__limpa.render(); });
+    await pg.tap('[data-act="quit"]'); await pg.tap('.quitask [data-act="quitYes"]'); await pg.waitForTimeout(500);
     ok(await st(() => window.Account.profile.rating) < r0 && await st(() => window.__limpa.UI.screen === 'menu'), 'leaving a ranked game part way counts as a loss');
     // duos: an online game with an account as your partner rates the pair once
     const duo = await st(async () => { const A = window.Account, me = A.session.uid;

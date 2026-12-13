@@ -913,3 +913,7 @@ body:has(#app.ingame) #sbar{display:none}
   .ht-page{padding-bottom:4px}
   .ht-foot{padding:8px 16px 10px}
 }
+/* the warning before quitting a game */
+.quitask .lede{margin-top:4px}
+.qa-rank{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 0;padding:10px 12px;border-radius:14px;background:var(--bad-soft);color:var(--bad);font-size:15px;font-weight:700;line-height:1.35;text-align:left}
+.qa-rank .ic{width:20px;height:20px;flex:none}

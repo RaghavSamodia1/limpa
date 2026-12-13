@@ -1354,6 +1354,7 @@ function renderModal() {
   }
   if (M.type === 'avaPick') return renderAvaPick(M);
   if (M.type === 'rules') return howtoHTML(M.page);
+  if (M.type === 'quitAsk') return quitAskHTML(M);
   if (M.type === 'confirmImpure') {
     return `<div class="ov"><div class="modal" style="text-align:center">
       <h2>Make this meld impure?</h2>
@@ -1532,6 +1533,23 @@ document.addEventListener('scroll', (e) => {          // a swipe: follow it with
   if (p !== (UI.modal.page | 0)) { UI.modal.page = p; howFoot(); }
 }, true);
 
+function redeal(G) { UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); }
+function quitGame(G) {
+  if (UI.net) { leaveRoom(); return; }
+  if (window.Social) Social.forfeit(G); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render();
+}
+// The warning before leaving a game that is still going: what happens to the game, and to your rating if it is ranked
+function quitAskHTML(M) {
+  const G = UI.G, ranked = !!(G && G.ranked && !UI.net), host = isHost(), guest = isGuest();
+  const t = M.what === 'redeal' ? ['Start a new deal?', 'This game ends and new cards are dealt.', 'New deal', 'restore']
+    : host ? ['Close the room?', `The game ends for everyone in room ${esc(UI.net.code)}.`, 'Close room', 'out']
+    : guest ? ['Leave the game?', 'The computer plays your seat for the rest of this game.', 'Leave', 'out']
+    : ['Quit this game?', 'This game can\'t be picked up again.', 'Quit', 'out'];
+  return `<div class="ov"><div class="modal sheet center quitask"><div class="hero-ic danger">${ic(t[3])}</div><h2>${t[0]}</h2>
+    <p class="lede">${t[1]}</p>${ranked ? `<p class="qa-rank">${ic('trophy')}It's a ranked game, so it counts as a loss for your rating.</p>` : ''}
+    <div class="bigrow"><button class="btn" data-act="close">Keep playing</button><button class="btn ghost danger" data-act="quitYes">${t[2]}</button></div></div></div>`;
+}
+
 /* ---------------- events ---------------- */
 let suppressClick = 0;
 app.addEventListener('click', (e) => {
@@ -1611,8 +1629,10 @@ app.addEventListener('click', (e) => {
       toast(G.seats[i].bot ? G.seats[i].name + ' handed to the computer' : G.seats[i].name + ' is back', 'good');
       render(); onTurnChange(); render(); break;
     }
-    case 'redeal': case 'again': UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); break;
-    case 'quit': if (UI.net) { leaveRoom(); break; } if (window.Social) Social.forfeit(G); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
+    // Quit, Leave room, Close room and New deal ask first while a game is still being played (Raghav, 13 Dec)
+    case 'redeal': case 'quit': if (G && G.phase !== 'over') { UI.modal = { type: 'quitAsk', what: a }; render(); break; } (a === 'quit' ? quitGame : redeal)(G); break;
+    case 'quitYes': { const what = UI.modal && UI.modal.what; UI.modal = null; (what === 'redeal' ? redeal : quitGame)(G); break; }
+    case 'again': redeal(G); break;
     case 'reveal': UI.viewer = UI.cover; UI.cover = null; armTimer(); render(); break;
     case 'sel': {
       if (G && G.turn !== UI.viewer) toast("It isn't your turn yet.");
