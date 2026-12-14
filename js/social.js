@@ -11,6 +11,7 @@
   const render = () => H().render();
   const go = (screen) => { const UI = H().UI; if (UI.screen !== screen) UI.prevScreen = UI.screen; UI.screen = screen; UI.modal = null; render(); };
   const top = (title, back) => `<header class="topbar"><button class="iconbtn" data-act="${back || 'socBack'}" aria-label="Back">${ic('back')}</button><h1>${title}</h1><span class="tb-sp"></span></header>`;
+  // Class names here must not reuse game ones: 'me' (your seat in a game) once made the profile a non-scrolling page
   const screen = (cls, inner) => `<div class="screen soc ${cls}"><div class="room"></div>${inner}</div>`;
   const pair = (x, y) => `<span class="ava2" aria-hidden="true"><span class="ava">${ava(x)}</span><span class="ava">${ava(y)}</span></span>`;
   const rankChip = (r, games) => { const k = A().rankOf(r); return `<span class="rank r${k.tier}">${esc(k.title)}${games !== undefined && games < A().PLACEMENT ? ' <i>new</i>' : ''}</span>`; };
@@ -41,14 +42,14 @@
       <h2 class="ttl">Sign in or create an account</h2>
       <p class="lede">For your rating, the leaderboard and friends. Playing on this phone never needs an account.</p>
       <label class="fl" for="acEmail">Email</label>
-      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${esc(a.pendingEmail || '')}" />
+      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" data-enter="acctSend" placeholder="you@example.com" value="${esc(a.pendingEmail || '')}" />
       ${msg}<button class="btn big" data-act="acctSend" ${busy}>${S.busy ? 'Sending…' : 'Email me a code'}</button>
       <p class="fine">No password. We send a 6-digit code to this address.</p>`;
     else if (st.step === 'code') body = `
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Check your email</h2>
       <p class="lede">We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.</p>
-      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
+      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" data-enter="acctVerify" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
       <div class="links"><button class="link" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
     else {
@@ -58,7 +59,7 @@
       <p class="lede">Friends find you by it, and it shows on the leaderboard.</p>
       <div class="avarow">${H().AVATARS.map((x) => `<button class="avaopt ${x === pick ? 'on' : ''}" data-act="acctAva" data-a="${x}" aria-pressed="${x === pick}" aria-label="${esc(root.LimpaAvatars ? LimpaAvatars.name(x) : x)}">${ava(x)}</button>`).join('')}</div>
       <label class="fl" for="acName">Name</label>
-      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="e.g. Raghav" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
+      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="acctClaim" placeholder="e.g. Raghav" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
       <p class="fine">3 to 16 letters, numbers or _.</p>
       <label class="check"><input type="checkbox" id="acAge" ${st.age ? 'checked' : ''} /><span>I am 18 or older</span></label>
       <label class="check"><input type="checkbox" id="acAgree" ${st.agree ? 'checked' : ''} /><span>I agree to the <button class="link inl" data-act="legal" data-doc="terms">Terms</button> and the <button class="link inl" data-act="legal" data-doc="privacy">Privacy policy</button></span></label>
@@ -86,7 +87,7 @@
     const duos = S.duos.slice(0, 5).map((d) => `<div class="lrow">${pair(p.avatar, d.avatar)}<span class="ln"><b>You &amp; ${esc(d.partner)}</b><small>${rankChip(d.rating, d.games)} · ${d.games} games · #${n(d.rank)}</small></span><span class="lrt">${d.rating}</span></div>`).join('');
     const k = a.rankOf(p.rating), pct = k.next ? Math.round((p.rating - k.floor) / (k.next - k.floor) * 100) : 100;
     const wr = p.games ? Math.round(p.wins / p.games * 100) + '%' : '–';
-    return screen('me', `${top('Your profile')}
+    return screen('profile', `${top('Your profile')}
       <div class="pcard">
         <button class="ava huge" data-act="avaPick" data-seat="me" aria-label="Change your picture">${ava(p.avatar)}</button>
         <div class="pname"><b>${esc(p.username)}</b><button class="iconbtn tiny" data-act="rename" aria-label="Change your name">${ic('doc')}</button></div>
@@ -97,7 +98,7 @@
         ${spark(S.hist)}
       </div>
       <div class="stats4"><div><b>${p.games}</b><small>Games</small></div><div><b>${wr}</b><small>Won</small></div><div><b>${n(p.peak)}</b><small>Best</small></div><div><b>${p.games ? '#' + n(p.rank) : '–'}</b><small>Rank</small></div></div>
-      <h3 class="sh">Your duos</h3>
+      <h2 class="sh">Your duos</h2>
       ${duos ? `<div class="lboard">${duos}</div>` : '<p class="empty sm">Play ranked online with a friend as your partner, both signed in, and the two of you get a duo rating.</p>'}
       <div class="codecard"><span><small>Your friend code</small><b>${esc(p.friend_code)}</b></span><button class="btn sm ghost" data-act="shareCode">${ic('share')}Share</button></div>
       <div class="rows navrows">
@@ -115,7 +116,9 @@
     const p = a.profile;
     const rows = !list ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
       : list.error ? `<p class="formmsg">${esc(list.error)}</p>`
-      : !list.length ? `<p class="empty">${duo ? 'No rated duos yet. Play online with a friend as your partner, both signed in.' : S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`
+      : !list.length ? (S.tab === 'friends' && !(a.inbox && a.inbox.friends && a.inbox.friends.length)
+        ? `<div class="empty">Add friends to see how your ratings compare.<button class="btn sm ghost" data-act="goFriends">${ic('users')}Add friends</button></div>`   // no friends at all: say what to do, not "no games"
+        : `<p class="empty">${duo ? 'No rated duos yet. Play online with a friend as your partner, both signed in.' : S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`)
       : duo ? list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span>${pair(r.a.avatar, r.b.avatar)}
           <span class="ln"><b>${esc(r.a.username)} &amp; ${esc(r.b.username)}</b><small>${rankChip(r.rating, r.games)} · ${r.games} games</small></span><span class="lrt">${r.rating}</span></div>`).join('')
       : list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span><span class="ava">${ava(r.avatar)}</span>
@@ -148,11 +151,11 @@
     }).join('');
     const p = a.profile;
     return screen('friends', `${top('Friends')}
-      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or friend code" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
+      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
-      ${inv ? `<h3 class="sh">Invites</h3><div class="flist">${inv}</div>` : ''}
-      ${req ? `<h3 class="sh">Friend requests</h3><div class="flist">${req}</div>` : ''}
-      <h3 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h3>
+      ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
+      ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
+      <h2 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h2>
       <div class="flist">${fr || '<p class="empty">No friends yet. Add someone by their name or friend code.</p>'}</div>
       ${box.sent.length ? `<p class="fine">Waiting for: ${box.sent.map(esc).join(', ')}</p>` : ''}`);
   }
@@ -176,15 +179,14 @@
           ${L.swRow('showOnline', '', a.profile.show_online !== false, 'users', 'Show friends when I am online', 'Off: you always look offline')}
           <button class="row" data-act="exportData">${ic('down')}<span class="rl">Download my data</span></button>
           <button class="row" data-act="signOut">${ic('out')}<span class="rl">Sign out</span></button>
-          <button class="row danger" data-act="deleteAsk">${ic('trash')}<span class="rl">Delete my account<small>Removes your account, rating and friends for good</small></span></button></div>`
+          <button class="row danger" data-act="deleteAsk">${ic('trash')}<span class="rl">Delete my account<small>Your rating and friends go too</small></span></button></div>`
       : `<div class="rows"><button class="row" data-act="goAcct">${ic('user')}<span class="rl">Sign in<small>For your rating, the leaderboard and friends</small></span>${ic('chev', 'go')}</button></div>`;
     const shop = root.Shop && root.Shop.settingsHTML ? root.Shop.settingsHTML() : '';
     return screen('settings', `${top('Settings')}
-      <h3 class="sh">Account</h3>${acctRows}
-      <h3 class="sh">Game</h3>${L.settingsRows()}
-      ${L.recordsRow()}
+      <h2 class="sh">Account</h2>${acctRows}
+      <h2 class="sh">Game</h2>${L.settingsRows()}
       ${shop}
-      <h3 class="sh">About</h3><div class="rows">
+      <h2 class="sh">About</h2><div class="rows">
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
@@ -216,7 +218,7 @@
   function modal(M) {
     if (M.type === 'friend') return friendSheet();
     if (M.type === 'rename') return `<div class="ov"><div class="modal sheet"><h2>Change your name</h2>
-      <input id="rnIn" class="textin" maxlength="16" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
+      <input id="rnIn" class="textin" maxlength="16" enterkeyhint="done" data-enter="renameDo" autocorrect="off" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
       ${M.msg ? `<p class="formmsg">${esc(M.msg)}</p>` : '<p class="fine">3 to 16 letters, numbers or _.</p>'}
       <div class="bigrow"><button class="btn" data-act="renameDo">Save</button><button class="btn ghost" data-act="close">Cancel</button></div></div></div>`;
     if (M.type === 'deleteAsk') return `<div class="ov"><div class="modal sheet center"><div class="hero-ic danger">${ic('trash')}</div><h2>Delete your account?</h2>
@@ -304,7 +306,7 @@
     const p = A().profile; if (!p) return;
     const text = `Add me on Limpa's Breakfast: my name is ${p.username}, friend code ${p.friend_code}.`;
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { return; }
-    try { await navigator.clipboard.writeText(text); H().toast('Copied'); } catch (e) { H().toast('Friend code ' + p.friend_code); }
+    try { await navigator.clipboard.writeText(text); H().toast('Friend code copied'); } catch (e) { H().toast('Friend code ' + p.friend_code); }
   }
   const RESULT = { requested: 'Request sent', accepted: 'You are now friends', pending: 'Already asked, waiting for them', already: 'Already friends', self: "That's you", not_found: 'No one by that name or code', slow_down: 'Too many requests today' };
 
@@ -366,7 +368,7 @@
       case 'exportData': busy(async () => { try { const d = await a.exportData(); UI.modal = { type: 'export', text: JSON.stringify(d, null, 2) }; } catch (e) { L.toast(a.say(e)); } }); return true;
       case 'exportShare': { const t = UI.modal && UI.modal.text; if (!t) return true;
         (async () => { try { if (navigator.share) { await navigator.share({ title: 'My Limpa data', text: t }); return; } } catch (e) { return; }
-          try { await navigator.clipboard.writeText(t); L.toast('Copied'); } catch (e) { L.toast('Select the text to copy it'); } })(); return true; }
+          try { await navigator.clipboard.writeText(t); L.toast('Your data is copied'); } catch (e) { L.toast('Select the text to copy it'); } })(); return true; }
       case 'deleteAsk': UI.modal = { type: 'deleteAsk' }; render(); return true;
       case 'deleteDo': busy(async () => { try { await a.deleteAccount(); UI.modal = null; UI.screen = 'menu'; L.toast('Your account is deleted'); } catch (e) { UI.modal = { type: 'deleteAsk', msg: a.say(e) }; } }); return true;
     }

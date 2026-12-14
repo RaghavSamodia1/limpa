@@ -51,7 +51,7 @@ server.listen(0, '127.0.0.1', async () => {
     L.render(); L.scheduleBot();
     const mo = new MutationObserver(() => window.__M.renders++); mo.observe(document.getElementById('app'), { childList: true });
     // auto-play the human seat like a person: one step every ~0.9 s
-    setInterval(() => { const G = UI.G; if (!G || G.phase === 'over' || G.turn !== 0 || UI.modal) return;
+    setInterval(() => { const G = UI.G; if (!G || G.phase === 'over' || G.turn !== 0 || UI.modal || performance.now() < (UI.viewSettle || 0)) return;   // like a person: not before the table has settled
       const a = E.botNextAction(G, 0, true), t = G.turnNo; const r = E.apply(G, 0, a); if (r.ok) L.after(r, 0, t, a.type); }, 900);
   });
   if (process.env.PROF) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 200 }); await cdp.send('Profiler.start'); }

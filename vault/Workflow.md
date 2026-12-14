@@ -6,6 +6,7 @@
 - Never `sleep` in Bash waiting; use `until` loops with run_in_background, and never pipe long test output through `tail` (buffers).
 - `pkill -f name` kills your own shell if the command line contains the name. Use a script file.
 - Screenshots: Playwright is preinstalled; scripts used `/…/scratchpad/shot.js` (modes mid, draw, big, watch, menu). Recreate if lost.
+- Before a PR that touches the table, cards or a screen, run [[Polish Checklist]].
 - Always bump `sw.js` CACHE and tell Raghav to reload once after a deploy.
 - Run `node test/engine-smoke.js 20` and `node test/online-rooms.js` (about 3 min, run in background) before a PR. If accounts, settings or the shop changed: `node test/accounts-ui.js` (about 30 s) and `node test/server-sql.js` (needs Postgres 16 in the container; runs it as the postgres user on a throwaway folder). After a schema change is run on the live project: `node test/live-server.js <email> <code>` with a code sent to the game's Gmail (Raghav reads it out); it deletes its test account.
 - New site files (js, css, fonts, pages) go in three lists: `sw.js` FILES, `.github/workflows/pages.yml` copy step, `tools/build-www.js` FILES.

@@ -104,6 +104,20 @@ const NATIVE = () => {
     ok(await pg.evaluate(() => { const s = getComputedStyle(document.documentElement); return s.getPropertyValue('--back').trim() === '#28286E' && s.getPropertyValue('--table').trim() === '#E3F5E6'; }), 'after the pack, the chosen card back and table colour apply');
     await pg.reload(); await pg.waitForTimeout(800);
     ok(await pg.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--back').trim() === '#28286E'), 'looks stay after a restart');
+    ok(await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'settings'; L.render(); return !document.querySelector('[data-act="records"],[data-act="sendRecords"]') && localStorage.getItem('limpa.games') === null; }), 'Settings has no game records, and none are kept on the phone');
+    // How to play: picture pages that swipe; a redraw keeps your page; Done closes it
+    await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'menu'; L.render(); }); await pg.tap('.links [data-act="rules"]'); await pg.waitForTimeout(200);
+    ok(await pg.evaluate(() => document.querySelectorAll('#howPager .ht-page').length === 7 && document.querySelectorAll('#howPager .ht-art .card').length >= 15), 'How to play has 7 pages, drawn with the game\'s own cards');
+    await pg.tap('[data-act="howNext"]'); await pg.tap('[data-act="howNext"]'); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => window.__limpa.UI.modal.page === 2 && document.querySelectorAll('.ht-dots .on').length === 1 && document.querySelectorAll('.ht-dots button')[2].classList.contains('on')), 'Next moves a page at a time and the dots follow');
+    await pg.evaluate(() => { const p = document.getElementById('howPager'); p.scrollTo({ left: 4 * p.clientWidth }); }); await pg.waitForTimeout(300);
+    ok(await pg.evaluate(() => window.__limpa.UI.modal.page === 4), 'a swipe moves the page too');
+    await pg.evaluate(() => window.__limpa.render()); await pg.waitForTimeout(100);
+    ok(await pg.evaluate(() => { const p = document.getElementById('howPager'); return Math.round(p.scrollLeft / p.clientWidth) === 4; }), 'a redraw keeps your page');
+    await pg.tap('[data-act="howGo"][data-i="6"]'); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => document.querySelector('.ht-next').textContent === 'Done'), 'the last page (every rule) says Done');
+    await pg.tap('[data-act="howNext"]');
+    ok(await pg.evaluate(() => window.__limpa.UI.modal === null), 'Done closes How to play');
     ok(pg.errs.length === 0, 'no page errors in the demo flow ' + JSON.stringify(pg.errs));
   }
 
@@ -120,7 +134,10 @@ const NATIVE = () => {
     ok(await st(() => window.__limpa.UI.screen === 'lobby' && window.__limpa.UI.lobby.ranked === true), 'after signing in from Ranked you are back on New game with Ranked picked');
     ok(await st(() => window.__limpa.UI.lobby.seats.some((x) => !x.bot && x.name === 'Ranker')), 'your seat takes your account name');
     await pg.tap('[data-act="botToggle"][data-seat="2"]');
-    ok(await st(() => { const b = document.querySelector('.skill.match [data-v="on"]'); return !!b && b.disabled; }) && /computer/.test(await pg.text('.skill.match .sknote')), 'two people on one phone cannot play ranked');
+    ok(await st(() => { const b = document.querySelector('.skill.match [data-v="on"]'); return !!b && b.disabled; }) && /sharing this phone: practice only/.test(await pg.text('.skill.match .sknote')), 'two people on one phone cannot play ranked');
+    for (const s of ['1', '3']) await pg.tap(`[data-act="botToggle"][data-seat="${s}"]`);
+    ok(await st(() => { const s = document.querySelector('.screen'); return s.scrollHeight - s.clientHeight <= 1; }), 'New game fits the phone without scrolling, even with four people (Raghav, 13 Dec)');
+    for (const s of ['1', '3']) await pg.tap(`[data-act="botToggle"][data-seat="${s}"]`);
     await pg.tap('[data-act="botToggle"][data-seat="2"]');
     await pg.tap('[data-act="play"]'); await pg.waitForTimeout(400);
     ok(await st(() => window.__limpa.UI.G.ranked === true) && await pg.has('.scorebar .vs.rk'), 'a ranked game starts ranked, with a trophy between the scores');
@@ -150,7 +167,12 @@ const NATIVE = () => {
     const r0 = await st(() => window.Account.profile.rating);
     await st(() => { const L = window.__limpa, G = L.UI.G; G.turnNo = 12; G.startedAt = Date.now() - 300000; L.UI.modal = { type: 'menu' }; L.render(); });
     ok(await st(() => window.__limpa.UI.G.ranked === true), 'New game remembers Ranked');
-    await pg.tap('[data-act="quit"]'); await pg.waitForTimeout(500);
+    await pg.tap('[data-act="quit"]'); await pg.waitForTimeout(150);
+    ok(await pg.has('.quitask .qa-rank') && await st(() => window.__limpa.UI.screen === 'game') && await st(() => window.Account.profile.rating) === r0, 'Quit asks first, says a ranked game counts as a loss, and nothing happens yet');
+    await pg.tap('.quitask [data-act="close"]'); await pg.waitForTimeout(150);
+    ok(await st(() => window.__limpa.UI.modal === null && window.__limpa.UI.screen === 'game' && !!window.__limpa.UI.G), 'Keep playing goes straight back to the game');
+    await st(() => { window.__limpa.UI.modal = { type: 'menu' }; window.__limpa.render(); });
+    await pg.tap('[data-act="quit"]'); await pg.tap('.quitask [data-act="quitYes"]'); await pg.waitForTimeout(500);
     ok(await st(() => window.Account.profile.rating) < r0 && await st(() => window.__limpa.UI.screen === 'menu'), 'leaving a ranked game part way counts as a loss');
     // duos: an online game with an account as your partner rates the pair once
     const duo = await st(async () => { const A = window.Account, me = A.session.uid;

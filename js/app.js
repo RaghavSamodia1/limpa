@@ -54,31 +54,15 @@ const Sound = (() => {
     toggle() { on = !on; store.set('sound', on ? 'on' : 'off'); if (on) this.play('turn'); },
   };
 })();
-// Game records (js/gamelog.js): a switch, the records on this phone to send, and what is recorded
 // Settings as list rows with a real switch (label left, switch right)
 const swRow = (act, key, on, icon, label, note) => `<button class="row" data-act="${act}"${key ? ` data-key="${key}"` : ''} aria-pressed="${on ? 'true' : 'false'}">${ic(icon)}<span class="rl">${label}${note ? `<small>${note}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button>`;
 const settingsRows = () => `<div class="rows">
-    ${swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Suggests a move at every step')}
+    ${UI.screen === 'game' && UI.G && UI.G.ranked   // a ranked game gives no move help, whatever the switch says: show it as off and say why
+      ? `<div class="row off" aria-disabled="true">${ic('bulb')}<span class="rl">New player help<small>Off in ranked games</small></span><span class="sw" aria-hidden="true"></span></div>`
+      : swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Suggests a move at every step')}
     ${UI.net ? '' : swRow('setting', 'timer', store.get('timer') !== 'off', 'timer', 'Draw timer', '60 seconds to draw a card')}
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
-// Game records (js/gamelog.js): a switch, the records on this phone to send, and what is recorded
-const recordsRow = () => `<h3>Game records</h3><div class="rows">
-    ${swRow('records', '', !!(window.LimpaLog && LimpaLog.enabled()), 'record', 'Record games', 'Moves and scores only, no names. It helps us teach the computer how people play.')}
-    ${window.LimpaLog && LimpaLog.count ? `<button class="row" data-act="sendRecords">${ic('send')}<span class="rl">Send ${LimpaLog.count} recorded game${LimpaLog.count === 1 ? '' : 's'}</span>${ic('chev', 'go')}</button>` : ''}</div>`;
-async function shareRecords() {
-  const f = window.LimpaLog ? LimpaLog.file() : { count: 0, text: '' };
-  if (!f.count) { toast('No games recorded yet.'); return; }
-  const name = 'limpa-games-' + new Date().toISOString().slice(0, 10) + '.txt';
-  try {
-    const file = new File([f.text], name, { type: 'text/plain' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Limpa's Breakfast games" }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  const url = URL.createObjectURL(new Blob([f.text], { type: 'text/plain' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
-  toast('Saved ' + f.count + ' games to your downloads.', 'good');
-}
 
 /* Comfort settings (saved on this phone) */
 const setting = {
@@ -105,24 +89,30 @@ function cardHTML(c, cls, extra, inner) {
   const small = /\btc\b/.test(cls);
   const attrs = (extra || '') + ' data-cid="' + c.id + '"';
   if (c.s === 'J') {
-    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
+    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
   }
-  const sym = E.SUIT_SYM[c.s], kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
+  const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
+  const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${E.cardName(c)}"`;
   const body = small ? '' : c.r === 1 ? `<span class="ace">${sym}</span>` : c.r >= 11 ? `<span class="face"><b>${E.rankTxt(c.r)}</b><i>${sym}</i></span>` : '';
-  return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
+  return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}${label}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
 }
+// Suits are drawn (sprite in index.html), not typed: the suit characters come from each phone's own font, where the heart is far wider than the spade
+const suitSvg = (s) => `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 
 // Each team has a suit as its emblem: Bhujia the diamond (sharp, spicy), Kachori the club (round, puffed)
-const TEAM_SUIT = ['♦', '♣'];
-const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${TEAM_SUIT[t]}</span>`;
+const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${suitSvg('DC'[t])}</span>`;
 function genId() { let s=''; for (let i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s; }
 function humans() { return UI.G ? UI.G.seats.map((s,i)=>s.bot?null:i).filter((i)=>i!==null) : []; }
 function toast(text, kind) {
-  const id = Math.random();
-  UI.toasts.push({ id, text, kind });
-  if (UI.toasts.length > 2) UI.toasts.shift();
+  const ms = Math.max(kind === 'err' ? 4000 : 2400, 1200 + String(text).length * 45);   // a longer message stays up longer
+  const drop = (id) => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); };
+  const same = UI.toasts.find((t) => t.text === text);
+  if (same) { clearTimeout(same.timer); same.timer = setTimeout(() => drop(same.id), ms); return; }   // the same message again (a second tap): keep it up, don't stack a copy
+  const t = { id: Math.random(), text, kind };
+  UI.toasts.push(t);
+  if (UI.toasts.length > 2) clearTimeout(UI.toasts.shift().timer);
   drawToasts();
-  setTimeout(() => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); }, kind === 'err' ? 4000 : 2400);
+  t.timer = setTimeout(() => drop(t.id), ms);
 }
 // Messages keep their own element across redraws (a redraw used to rebuild them, so each one popped in again on every move)
 function drawToasts() {
@@ -132,7 +122,7 @@ function drawToasts() {
   [...el.children].forEach((d) => {
     if (want.has(d.dataset.id) || d.dataset.out) return;
     d.dataset.out = '1';
-    const a = d.animate ? d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 180, easing: 'ease-in', fill: 'forwards' }) : null;
+    const a = d.animate ? d.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px)' }], { duration: 160, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' }) : null;
     if (a) a.finished.then(() => d.remove(), () => d.remove()); else d.remove();
   });
   UI.toasts.forEach((t) => {
@@ -164,7 +154,6 @@ function startGame() {
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
-  Rec.start(UI.G, { mode: hs.length > 1 ? 'hotseat' : 'local' });
   UI.dealing = true; UI.spinning = true;
   render();
   setTimeout(() => { UI.dealing = false; }, 1600);
@@ -228,23 +217,26 @@ function armTimer() {
 const BOT_THINK_MS = 1200;     // per whole-turn plan; the pile-or-draw choice gets 60% of this
 const BOT_THREADS = Math.max(1, Math.min(4, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1));
 const Brain = (() => {
-  let pool = [], seq = 0; const waiting = new Map();
+  let pool = [], seq = 0, started = false; const waiting = new Map();
   const fail = () => { pool = []; const cbs = [...waiting.values()]; waiting.clear(); cbs.forEach((cb) => cb(null)); };
-  try {
-    if (typeof Worker === 'function' && /^https?:$/.test(location.protocol)) {
-      for (let i = 0; i < BOT_THREADS; i++) {
-        const w = new Worker('js/bot-worker.js');
-        w.onmessage = (e) => { const cb = waiting.get(e.data.id); waiting.delete(e.data.id); if (cb) cb(e.data); };
-        w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail(); };
-        pool.push(w);
+  const start = () => { if (started) return; started = true;   // the threads start with the first computer move, not with the page
+    try {
+      if (typeof Worker === 'function' && /^https?:$/.test(location.protocol)) {
+        for (let i = 0; i < BOT_THREADS; i++) {
+          const w = new Worker('js/bot-worker.js');
+          w.onmessage = (e) => { const cb = waiting.get(e.data.id); waiting.delete(e.data.id); if (cb) cb(e.data); };
+          w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail(); };
+          pool.push(w);
+        }
       }
-    }
-  } catch (e) { pool = []; }
+    } catch (e) { pool = []; }
+  };
   const ask = (w, msg, cb) => { const id = ++seq; waiting.set(id, cb); try { w.postMessage(Object.assign({ id, thinkMs: BOT_THINK_MS }, msg)); } catch (e) { waiting.delete(id); cb(null); } };
   const local = (G, seat, done) => { let action = null; try { action = E.botNextAction(G, seat); } catch (e) {} done({ action, plan: G.finishPlan }); };
   return {
-    threads: () => pool.length,
+    threads: () => (start(), pool.length),
     think(G, seat, done) {
+      start();
       if (!pool.length) return local(G, seat, done);
       if (pool.length === 1) return ask(pool[0], { op: 'think', state: G, seat }, (r) => done(r && !r.failed ? r : null));
       ask(pool[0], { op: 'prepare', state: G, seat }, (r) => {
@@ -262,7 +254,8 @@ const Brain = (() => {
     },
   };
 })();
-const Rec = window.LimpaLog || { start() {}, move() {}, close() {}, file: () => ({ count: 0, text: '' }), enabled: () => false, setEnabled() {}, count: 0, collecting: false };
+// Game records were retired on 13 Dec 2026: older versions kept them on the phone, so clear them out
+['games', 'recording', 'gamesToSend', 'records', 'device'].forEach((k) => { try { localStorage.removeItem('limpa.' + k); } catch (e) {} });
 function stopBot() { clearTimeout(UI.botTimer); UI.botTimer = null; UI.botJob = null; }   // cancels a pending computer move, thinking or not
 function scheduleBot() {
   const G = UI.G;
@@ -280,10 +273,11 @@ function scheduleBot() {
     if (!a) { try { a = E.botNextAction(G, seat); } catch (e) { a = null; } }      // the background thread failed: think here
     let r = a ? E.apply(G, seat, a) : { ok: false };
     if (!r.ok) { a = { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[seat].hand[0] && G.seats[seat].hand[0].id }; r = E.apply(G, seat, a); }
-    Rec.move(G, seat, a, r, { human: false });
     after(r, seat, turnNo, a && a.type);
   };
-  UI.botTimer = setTimeout(() => { UI.botTimer = null; job.waited = true; go(); }, UI.botDelay !== undefined ? UI.botDelay : setting.slow() ? 1400 : 560);
+  // a computer waits for your card to land and the table to settle before it moves (it used to draw mid-switch)
+  const wait = () => { const left = (UI.viewSettle || 0) - performance.now(); if (left > 0 && UI.botDelay === undefined) { UI.botTimer = setTimeout(wait, left); return; } UI.botTimer = null; job.waited = true; go(); };
+  UI.botTimer = setTimeout(wait, UI.botDelay !== undefined ? UI.botDelay : setting.slow() ? 1400 : 560);
   Brain.think(G, seat, (res) => { job.result = res || { action: null }; go(); });
 }
 
@@ -292,7 +286,6 @@ function act(action, quiet) {
   const G = UI.G; const seat = UI.net ? UI.viewer : G.turn;
   const prevTurn = G.turnNo;
   const r = E.apply(G, seat, action);
-  Rec.move(G, seat, action, r, { human: true, hint: !!UI.viaHint });
   if (!r.ok) { Sound.play('error'); if (!quiet) toast(r.error, 'err'); return r; }
   if (action.type === 'draw' || action.type === 'pickup') { UI.deadline = null; UI.step = 'meld'; }
   if (action.type === 'pickup') UI.sel = new Set([G.mustUse]);
@@ -350,10 +343,9 @@ setInterval(() => {
   if (ring) ring.style.setProperty('--ringbg', ringBg(ms / (E.CFG.drawSeconds * 1000), left <= 10));
   if (left <= 0) {
     UI.deadline = null;
-    toast("Time's up: auto draw & discard.", 'err');
+    toast("Time's up: a card was drawn and thrown for you.", 'err');
     if (isGuest()) { guestSend({ t:'act', action:{ type:'timeout' } }); return; }
     const seat = G.turn; const r = E.apply(G, seat, { type:'timeout' });
-    Rec.move(G, seat, { type: 'timeout' }, r, { human: true });
     after(r, seat, -1, 'timeout');
   }
 }, 250);
@@ -396,9 +388,15 @@ function persistHost() {
   store.set('host', JSON.stringify({ code: N.code, G: UI.G, lobby: UI.lobby, tokens: N.tokens, at: Date.now() }));
 }
 
+// the online code loads on first use (see js/net.js); a second tap while it loads does nothing
+function loadNet(then, failed) {
+  if (UI.netLoading) return; UI.netLoading = true;
+  LimpaNet.load().then(() => { UI.netLoading = false; then(); }, () => { UI.netLoading = false; failed(); });
+}
 /* ----- host ----- */
 function createRoom(resume) {
-  if (!window.LimpaNet || !LimpaNet.available()) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
+  if (!window.LimpaNet) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
+  if (!LimpaNet.available()) return loadNet(() => createRoom(resume), () => toast('Online rooms could not load. Check your connection and try again.', 'err'));
   const pf = profile();
   const L = resume ? resume.lobby : {
     gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
@@ -413,7 +411,6 @@ function createRoom(resume) {
   const N = UI.net = { role: 'host', code: L.gameId, status: 'connecting', error: '', peers: {}, last: {}, seq: 0, tokens: resume ? resume.tokens : [null, null, null, null] };
   if (resume && resume.G) {                       // picking a game back up after the page was closed or reloaded
     UI.G = resume.G; UI.viewer = 0; resetDeckSeen(); UI.screen = 'game'; UI.tilt = TILT0; UI.order = {}; UI.sel.clear(); UI.modal = null;
-    Rec.start(UI.G, { mode: 'online' });
     UI.G.seats.forEach((st, i) => { if (i > 0 && !st.bot) st.away = Date.now(); });
     UI.deadline = null; UI.deadlineKey = null; UI.dealing = false; UI.spinning = false;
     onTurnChange();
@@ -449,7 +446,6 @@ function hostMessage(key, msg) {
   if (msg.t === 'act') {
     const G = UI.G; if (!G || G.phase === 'over' || !msg.action || typeof msg.action.type !== 'string') { N.tr.send(key, { t: 'reject', error: 'The game is not running.' }); return; }
     const prev = G.turnNo, r = E.apply(G, seat, msg.action);
-    Rec.move(G, seat, msg.action, r, { human: true });
     if (!r.ok) { N.tr.send(key, { t: 'reject', error: r.error, code: r.code }); return; }
     after(r, seat, prev, msg.action.type);
   }
@@ -533,7 +529,6 @@ function startOnlineGame() {
   stopBot();
   UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
   UI.G.startedAt = Date.now(); UI.G.ranked = isRanked(L, true);    // guests get this flag with the game state
-  Rec.start(UI.G, { mode: 'online' });
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
   UI.viewer = 0; UI.spinning = false; UI.dealing = true; setTimeout(() => { UI.dealing = false; }, 1600); resetDeckSeen();
   onTurnChange(); toast(UI.G.seats[UI.G.turn].name + ' starts', 'good');
@@ -542,7 +537,8 @@ function startOnlineGame() {
 
 /* ----- guest ----- */
 function joinRoom(code) {
-  if (!window.LimpaNet || !LimpaNet.available()) { UI.joinMsg = 'Online rooms could not load. Reload the page and try again.'; render(); return; }
+  if (!window.LimpaNet) { UI.joinMsg = 'Online rooms could not load. Reload the page and try again.'; render(); return; }
+  if (!LimpaNet.available()) return loadNet(() => joinRoom(code), () => { UI.joinMsg = 'Online rooms could not load. Check your connection and try again.'; render(); });
   const sess = readJSON('session');
   const N = UI.net = { role: 'guest', code, status: 'connecting', error: '', token: sess && sess.code === code ? sess.token : null, mySeat: sess && sess.code === code ? sess.seat : null, tries: 0, joined: false };
   UI.G = null; UI.screen = 'room'; UI.joinMsg = ''; UI.lobby = null; render();
@@ -647,7 +643,6 @@ function leaveRoom(msg, silent) {
     clearInterval(N.timer); clearInterval(N.beat); clearTimeout(N.retry);
     const tr = N.tr; setTimeout(() => { try { tr && tr.close(); } catch (e) {} }, 400);
   }
-  Rec.close('left');
   UI.net = null; UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; UI.lobby = null;
   stopBot();
   render(); if (msg) toast(msg, silent ? 'err' : 'good');
@@ -711,8 +706,7 @@ function useHint(h) {
   if (!h) return;
   const a = h.action;
   UI.hintKey = ''; UI.helpShown = false;
-  UI.viaHint = true;                                     // recorded as a move made with the help button
-  try { if (a.type === 'addToMeld') addToMeld(a.meldId, a.cardIds, undefined, a.confirmImpure); else act(a); } finally { UI.viaHint = false; }
+  if (a.type === 'addToMeld') addToMeld(a.meldId, a.cardIds, undefined, a.confirmImpure); else act(a);
 }
 
 /* ---------------- hand order & layout ---------------- */
@@ -794,13 +788,15 @@ function snapshot() {
     const z = zoneOf(el); if (z === 'other') return;
     cards[el.dataset.cid] = Object.assign(geom(el, z === 'hand'), { zone: z, html: z === 'top' || z === 'hist' ? el.outerHTML : null });
   });
+  // A card just dropped from a drag starts its flight under the finger, not back in the hand where it was picked up
+  if (UI.dragFrom) UI.dragFrom.ids.forEach((id) => { if (cards[id]) Object.assign(cards[id], UI.dragFrom.g); });
   const stack = app.querySelector('.stackcard'), deck = app.querySelector('.zonewrap.own .dstack');
   const shown = ['.zonewrap.own', '.zonewrap.opp', '.mid'].filter((q) => { const e = app.querySelector(q); return e && e.offsetParent; });
   const matAt = {}; shown.forEach((q) => { const r = app.querySelector(q).getBoundingClientRect(); matAt[q] = { x: r.left, y: r.top }; });
   return { viewer: UI.drawnViewer, view: UI.lastView, shown, matAt, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
 }
 function launch(node, from, to, delay, fade, done) {
-  const w = document.createElement('div'); w.className = 'fly';
+  const w = document.createElement('div'); w.className = 'fly'; w.setAttribute('aria-hidden', 'true');   // a copy in flight: the real card is already in place
   w.style.cssText = `width:${to.nw}px;height:${to.nh}px;left:${to.cx - to.nw / 2}px;top:${to.cy - to.nh / 2}px`;
   const tf = (g, d) => `translate(${d ? g.cx - to.cx : 0}px,${d ? g.cy - to.cy : 0}px) rotate(${g.rot}deg) scale(${(g.pw / to.nw).toFixed(3)}) rotateX(${g.tilt}deg)`;
   w.style.transform = tf(from, true);                          // parked where it starts until the new layout is on screen
@@ -876,7 +872,7 @@ function playFlights(before) {
     else if (prev && prev.pw && glides < (sameView ? 48 : 90) && (prev.zone === z || (pile(prev.zone) && pile(z))) && (z === 'meld' || z === 'hist' || z === 'top')) {   // (a thrown card pushes the old top card down into the pile row: it slides there)   // cards already on the table slide (and resize) to their new place, also when the view switches
       const r = el.getBoundingClientRect(); if (!r.width || !el.offsetWidth) return;
       const kx = r.width / el.offsetWidth, ky = r.height / el.offsetHeight;                 // screen pixels per layout pixel here (the table is tilted)
-      const mat = matShift.size ? matShift.get(el.closest('.zonewrap')) : null;    // the part of the move its mat already makes
+      const mat = matShift.size ? matShift.get(el.closest('.zonewrap') || el.closest('.mid')) : null;    // the part of the move its mat (or the piles) already makes
       const dx = (prev.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (prev.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = prev.pw / r.width;
       if (Math.abs(dx) + Math.abs(dy) < 1.5 && Math.abs(sc - 1) < .02) return;
       glides++;
@@ -889,9 +885,16 @@ function playFlights(before) {
       }
     }
   });
+  const stk = !sameView && before.stack && !REDUCED && app.querySelector('.stackcard');   // the face-down pile grows or shrinks with the view instead of popping
+  if (stk && stk.offsetParent) {
+    const r = stk.getBoundingClientRect(), kx = r.width / stk.offsetWidth, ky = r.height / stk.offsetHeight, mat = matShift.get(stk.closest('.mid'));
+    const dx = (before.stack.cx - (r.left + r.width / 2) - (mat ? mat.dx : 0)) / kx, dy = (before.stack.cy - (r.top + r.height / 2) - (mat ? mat.dy : 0)) / ky, sc = before.stack.pw / r.width;
+    if (Math.abs(dx) + Math.abs(dy) > 1.5 || Math.abs(sc - 1) > .02) stk.animate([{ translate: dx + 'px ' + dy + 'px', scale: sc }, { translate: '0px 0px', scale: 1 }], { duration: MAT_MS, easing: MAT_EASE });
+  }
   matShift.forEach((m, e) => e.animate([{ translate: (m.dx / m.k) + 'px ' + (m.dy / m.k) + 'px' }, { translate: '0px 0px' }], { duration: MAT_MS, easing: MAT_EASE }));
   if (!sameView && before.shown && !REDUCED) ['.zonewrap.own', '.zonewrap.opp', '.mid'].forEach((q) => {   // a mat that just came into view fades in (the others glide)
-    const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
+    // a beat after the glide starts, so the piles have mostly moved out from under it (both at once read as a double exposure)
+    const e = app.querySelector(q); if (e && e.offsetParent && !before.shown.includes(q)) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, delay: 110, easing: 'ease-out', fill: 'backwards' });
   });
   if (before.scores && UI.G) UI.G.teams.forEach((t, i) => {            // a score that just changed gives a small bounce
     if (before.scores[i] === null || E.teamScore(t) === before.scores[i]) return;
@@ -914,6 +917,34 @@ function playFlights(before) {
     });
   }
 }
+// A sheet that closes fades and drops a little instead of vanishing in one frame (exits are quick: 160 ms). The old
+// sheet is laid back over the new page with no ids, card ids or taps, and is gone before anyone could use it.
+function fadeOutSheet(ov) {
+  ov.inert = true; ov.style.pointerEvents = 'none'; ov.style.animation = 'none';
+  ov.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  ov.querySelectorAll('[data-cid]').forEach((e) => e.removeAttribute('data-cid'));
+  app.appendChild(ov);
+  (ov.__scroll || []).forEach(([e, x, y]) => e.scrollTo({ left: x, top: y, behavior: 'instant' }));   // a page that was swiped or scrolled stays put while it fades
+  const ease = 'cubic-bezier(.23,1,.32,1)', a = ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: ease, fill: 'forwards' });
+  const m = ov.querySelector('.modal'); if (m && !REDUCED) { m.style.animation = 'none'; m.animate([{ transform: 'none' }, { transform: 'translateY(16px)' }], { duration: 160, easing: ease, fill: 'forwards' }); }
+  const end = () => ov.remove(); a.finished.then(end, end);
+}
+// A mat that leaves the view fades out where it was instead of vanishing in one frame. Its old drawing is kept in a
+// copy of the old table, laid over the new one (a sibling of the new game, so none of its rules reach it) and cut off
+// above the dock; the copy holds no ids, card ids or taps, so nothing else ever finds it.
+function fadeLeavingMats(stage, cls, shownBefore) {
+  const game = app.querySelector('.game'); if (!game || !shownBefore) return;
+  const gone = ['.zonewrap.own', '.zonewrap.opp'].filter((q) => shownBefore.includes(q) && !(game.querySelector(q) || {}).offsetParent);
+  if (!gone.length) return;
+  stage.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
+  stage.querySelectorAll('[data-cid]').forEach((e) => e.removeAttribute('data-cid'));
+  stage.querySelectorAll('.tablefill,.fan,.mid,.zonewrap').forEach((e) => { if (!gone.some((q) => e.matches(q))) e.style.visibility = 'hidden'; });
+  const g = document.createElement('div');
+  g.className = cls + ' ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.appendChild(stage); game.after(g);
+  const a = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+  const end = () => g.remove(); a.finished.then(end, end);
+}
 const hideFlying = () => FLY.forEach((_, cid) => app.querySelectorAll(`[data-cid="${cid}"]`).forEach((e) => { e.style.visibility = 'hidden'; }));
 
 // Sizes each team's meld cards to fill its mat: shrinks them until all melds fit without scrolling, or grows them
@@ -923,12 +954,19 @@ const MELD_MAX = 80, MELD_MIN = 32, MELD_MIN_ALL = 28;
 function fitMelds() {
   let worst = 1;
   const all = !!app.querySelector('.game.show-own.show-opp');
+  const views = app.querySelector('.cta .views'), vTop = views ? views.getBoundingClientRect().top : Infinity;
   app.querySelectorAll('.zone').forEach((zone) => {
     const melds = zone.querySelector('.melds'), first = melds && melds.querySelector('.tc');
     if (!first || !zone.offsetParent) return;                 // nothing to fit while a mat is hidden
+    // The view switcher (and a hint under it) floats over the near edge of the table: leave that much room at the
+    // bottom of the mat, so the last row of melds fits above it instead of under it. The mat is tilted, so the
+    // overlap on screen is turned back into the mat's own pixels.
+    const zr = zone.getBoundingClientRect(), k = zr.height / (zone.offsetHeight || 1) || 1;
+    const pad = Math.max(10, Math.ceil((zr.bottom - vTop + 8) / k));
+    zone.style.paddingBottom = pad + 'px';
     // Most redraws leave a mat's melds as they were (a draw, a throw, the other team's move): reuse the size found last
     // time instead of measuring the layout again (the search was a fifth of all the work on a phone during play)
-    const sig = [all, UI.tilt, zone.clientWidth, zone.clientHeight, ...[...melds.children].map((m) => m.querySelectorAll('.tc').length)].join(',');
+    const sig = [all, UI.tilt, zone.clientWidth, zone.clientHeight, pad, ...[...melds.children].map((m) => m.querySelectorAll('.tc').length)].join(',');
     const ck = zone.parentElement ? zone.parentElement.className : 'z', hit = FIT_CACHE.get(ck);
     if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
     const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
@@ -946,9 +984,28 @@ function fitMelds() {
     for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
     done(lo.toFixed(1) + 'px', Math.min(1, lo / mw0));
   });
+  // a mat that still scrolls takes keyboard focus, so arrow keys can scroll it
+  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight + 1) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
   return worst;
 }
 const FIT_CACHE = new Map();
+
+// The draw step's big piles: as big as the room between the seat names and the view switcher allows, from 2.5 card
+// heights down to 1.2 (the normal size); the gaps and the row of pile cards shrink with them. A hint line under the
+// switcher pushes it up, and on 4- and 4.7-inch phones the piles then ran under the names and the switcher.
+function fitPiles() {
+  app.style.removeProperty('--pbig');
+  const mid = app.querySelector('.game.piles-big .mid'), views = app.querySelector('.cta .views');
+  const chips = [...app.querySelectorAll('.game .seat')].filter((e) => e.offsetParent);
+  if (!mid || !views || !chips.length) return;
+  const top = Math.max(...chips.map((e) => e.getBoundingClientRect().bottom)) + 4, bot = views.getBoundingClientRect().top - 4;
+  const fits = () => { const rs = [...mid.querySelectorAll('.stackwrap, .topwrap, .history .tc')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);   // the cards, not the box's padding
+    return Math.min(...rs.map((r) => r.top)) >= top - .5 && Math.max(...rs.map((r) => r.bottom)) <= bot + .5; };
+  if (fits()) return;
+  let lo = 1.2, hi = 2.5;
+  for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; app.style.setProperty('--pbig', m.toFixed(3)); if (fits()) lo = m; else hi = m; }
+  app.style.setProperty('--pbig', lo.toFixed(3));
+}
 
 /* ---------------- render ---------------- */
 function render(carry) {
@@ -969,18 +1026,33 @@ function render(carry) {
   if (UI.net && UI.net.status === 'lost' && UI.screen === 'game') html += '<div class="netbar">Connection lost. Reconnecting…</div>';
   app.classList.toggle('ingame', UI.screen === 'game');
   const toastEl = document.getElementById('toast');
+  const oldGame = carry ? carry.oldGame : before ? app.querySelector('.game') : null, oldStage = oldGame && oldGame.querySelector('.stage');
+  const closing = carry ? carry.closing : UI.lastModalKey && !UI.modal ? app.querySelector(':scope > .ov') : null;
+  if (closing && !carry) closing.__scroll = [...closing.querySelectorAll('*')].filter((e) => e.scrollLeft || e.scrollTop).map((e) => [e, e.scrollLeft, e.scrollTop]);
   app.innerHTML = html;
+  const sheetOpen = !!app.querySelector(':scope > .ov');         // while a sheet is open, what's behind it can't be tabbed to or read
+  for (const c of app.children) if (!c.classList.contains('ov')) c.inert = sheetOpen;
   if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
+  if (closing) { if (carry) app.appendChild(closing); else fadeOutSheet(closing); }   // (a second layout pass keeps the fading sheet)
   drawToasts();
   // a sheet or menu pops in when it opens, not again on every redraw while it stays open
   const mkey = UI.modal ? UI.modal.type + (UI.modal.seat === undefined ? '' : '') : '';
   if (mkey && mkey === UI.lastModalKey) app.querySelectorAll('.modal,.ov').forEach((e) => { e.style.animation = 'none'; });
+  // every sheet is a dialog named by its title, so a screen reader reads it on its own; focus moves into it when it opens
+  app.querySelectorAll(':scope > .ov > .modal').forEach((m, i) => {
+    if (!m.hasAttribute('role')) m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true'); m.tabIndex = -1;
+    const h = m.querySelector('h2'); if (h && !m.hasAttribute('aria-label')) { h.id = h.id || 'sheet' + i; m.setAttribute('aria-labelledby', h.id); }
+  });
+  if (mkey && mkey !== UI.lastModalKey) UI.sheetFocus = true;   // (moved in at the end: a game can lay itself out twice)
   UI.lastModalKey = mkey;
   // glows and pulses run on one clock, so a redraw picks them up mid-beat instead of restarting them
   const now = performance.now();
   document.documentElement.style.setProperty('--sync12', -(now % 1200).toFixed(0) + 'ms');
   document.documentElement.style.setProperty('--sync14', -(now % 1400).toFixed(0) + 'ms');
+  document.documentElement.style.setProperty('--sync16', -(now % 1600).toFixed(0) + 'ms');
   Object.keys(keep).forEach((id)=>{ const el=document.getElementById(id); if (el) { el.scrollLeft=keep[id][0]; el.scrollTop=keep[id][1]; } });
+  if (UI.modal && UI.modal.type === 'rules' && UI.modal.page) howPage(UI.modal.page, false);
   if (UI.shake) { const el = document.querySelector(UI.shake); if (el) el.classList.add('shake'); UI.shake = null; }
   if (UI.modal && UI.modal.type === 'results' && !UI.modal.seen) {          // the ending plays once, not on every redraw
     UI.modal.seen = true;
@@ -991,8 +1063,10 @@ function render(carry) {
     });
   }
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
-  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before }); return; }
-  if (before) playFlights(before);
+  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing }); return; }
+  if (UI.screen === 'game') fitPiles();
+  if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
+  if (UI.sheetFocus) { UI.sheetFocus = false; const m = app.querySelector(':scope > .ov > .modal'); if (m) m.focus({ preventScroll: true }); }
   UI.drawnViewer = UI.viewer;
   hideFlying();
   if (window.Social) Social.afterRender();
@@ -1010,7 +1084,7 @@ function renderMenu() {
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
-      <div class="suitrow" aria-hidden="true"><span>♠</span><span class="r">♥</span><span>♣</span><span class="r">♦</span></div>
+      <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
       <p class="sub">A team card game for four. Play on this phone, against the computer, or online with friends.</p>
     </header>
     <div class="menu-col">
@@ -1032,18 +1106,23 @@ function resumeButtons() {
 function renderJoin() {
   const pf = profile();
   return `<div class="screen join"><div class="room"></div>
-    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">♣</span> Join a game</h1>
+    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">${suitSvg('C')}</span> Join a game</h1>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
-      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
+      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="next" data-next="gidIn" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
       <label for="gidIn" class="muted jl">Room code (from your friend's invite)</label>
-      <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(UI.joinCode || '')}" />
+      <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="go" data-enter="doJoin" value="${esc(UI.joinCode || '')}" />
       <button class="btn big" data-act="doJoin">Join</button>
       <div class="joinmsg">${esc(UI.joinMsg)}</div>
       <button class="btn ghost sm" data-act="home" style="align-self:center">${ic('back')}Back</button>
     </div></div>`;
 }
 
+// One row on every phone: Copy is an icon button so Invite and WhatsApp keep their words at 320 px (room screen and in-game menu)
+const shareRow = (code) => `<div class="sharerow">
+      <button class="btn sm" data-act="share">${ic('share')}Invite</button>
+      <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(code))}">WhatsApp</a>
+      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>`;
 function renderRoom() {
   const N = UI.net, L = UI.lobby, host = isHost();
   const stText = N.status === 'ready' || N.status === 'connected' ? 'Room open' : N.status === 'lost' ? 'Reconnecting…' : N.status === 'error' ? 'Not connected' : 'Connecting…';
@@ -1053,7 +1132,7 @@ function renderRoom() {
   const seatRow = (i) => {
     const sp = L.seats[i], mine = i === (host ? 0 : N.mySeat);
     let right = '', left = `<span class="ava">${avaArt(sp.avatar)}</span><span class="rname">${esc(sp.name)}${mine ? ' <i class="you">you</i>' : ''}</span>`;
-    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
+    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
     if (sp.bot) right = host ? `<button class="toggle on" data-act="roomSeat" data-seat="${i}" data-mode="open">Computer</button>` : `<span class="tag">Computer</span>`;
     else if (i === 0) right = `<span class="tag">Host</span>`;
     else if (sp.joined) right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="kick">Remove</button>` : `<span class="tag ok">Here ✓</span>`;
@@ -1061,20 +1140,18 @@ function renderRoom() {
     const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Open seat</span>' : '';
     return `<div class="seat-row ${!sp.bot && !sp.joined && i > 0 ? 'open' : ''}">${wait ? `<span class="ava dim">${ic('user')}</span>${wait}` : left}${right}</div>`;
   };
-  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
+  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
-  const share = `<div class="sharerow">
-      <button class="btn sm" data-act="share">${ic('share')}Share invite</button>
-      <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(N.code))}">WhatsApp</a>
-      <button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>`;
+  const share = shareRow(N.code);
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
       ${matchPicker(L, true, true)}
-      <div class="level" role="group" aria-label="Computer skill"><span>Computer players</span>${LEVELS.map((v) => `<button class="seg ${L.level === v ? 'on' : ''}" data-act="level" data-level="${v}" aria-pressed="${L.level === v}">${LEVEL_NAME[v]}</button>`).join('')}</div>
-      <button class="btn big" data-act="startRoom" style="width:min(340px,100%)" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button>
-      <button class="btn ghost sm" data-act="leaveRoom">Close room</button>`;
-  else foot = `${matchPicker(L, true, false)}<div class="muted" style="font-size:16px;font-weight:700;text-align:center">Waiting for the host to start…</div><button class="btn ghost sm" data-act="leaveRoom">Leave room</button>`;
-  return `<div class="screen room-screen"><div class="room"></div>${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
+      ${levelPicker(L, L.seats.some((s) => s.bot))}
+      <div class="lobby-foot room-foot"><button class="btn big" data-act="startRoom" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button></div>`;
+  else foot = `${matchPicker(L, true, false)}<div class="lobby-foot room-foot"><p class="waitnote">Waiting for the host to start…</p></div>`;
+  // Back sits top left as on New game, so Start gets the whole bottom bar; closing asks first once someone has joined
+  const back = `<button class="iconbtn roomback" data-act="roomBack" aria-label="${host ? 'Close room' : 'Leave room'}">${ic('back')}</button>`;
+  return `<div class="screen room-screen"><div class="room"></div>${back}${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
 }
 
 // The four seats drawn around a small table: you at the bottom, your partner opposite, the other team left and right.
@@ -1101,7 +1178,8 @@ const acctIn = () => !!(window.Account && Account.configured && Account.state ==
 function matchState(L, online) {
   if (!window.Account || !Account.configured) return { show: false };
   if (online) return { show: true, can: true };
-  if (L.seats.filter((s) => !s.bot).length !== 1) return { show: true, can: false, why: 'Ranked is one person against the computer. For ranked team games, play online.' };
+  const people = L.seats.filter((s) => !s.bot).length;
+  if (people !== 1) return { show: true, can: false, why: people ? people + ' people sharing this phone: practice only.' : 'Four computers, nobody to rate: practice only.' };
   if (!acctIn()) return { show: true, can: false, signIn: true, why: 'Sign in to play ranked and get a rating.' };
   return { show: true, can: true };
 }
@@ -1118,13 +1196,13 @@ function matchPicker(L, online, edit) {
     <div class="segs two">${rank}<button class="seg ${on ? '' : 'on'}" data-act="ranked" data-v="off" aria-pressed="${!on}">Practice</button></div>
     <p class="sknote">${esc(note)}</p></div>`;
 }
-const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
+const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
 function renderLobby() {
   const L = UI.lobby;
   const seat = (i) => {
     const sp = L.seats[i];
     return `<button class="ava big" data-act="avaPick" data-seat="${i}" aria-label="Change ${esc(sp.name || 'this player')}'s picture">${avaArt(sp.avatar)}</button>
-      <input class="sname" data-seatname="${i}" value="${esc(sp.name)}" maxlength="14" aria-label="Seat ${i + 1} name" />
+      <input class="sname" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="${i}" value="${esc(sp.name)}" maxlength="14" aria-label="Seat ${i + 1} name" />
       <button class="mode ${sp.bot ? 'cpu' : ''}" data-act="botToggle" data-seat="${i}" aria-pressed="${sp.bot}" aria-label="${sp.bot ? 'Computer player, tap for a person' : 'Person, tap for a computer player'}">${ic(sp.bot ? 'cpu' : 'user')}${sp.bot ? 'Computer' : 'Person'}</button>`;
   };
   const ready = L.seats.every((s) => s.name.trim());
@@ -1134,7 +1212,7 @@ function renderLobby() {
     ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`)}
     ${matchPicker(L, false, true)}
     ${levelPicker(L, bots)}
-    <div class="lobby-foot">${people > 1 ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
+    <div class="lobby-foot">${people > 1 && !matchState(L, false).show ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
       <button class="btn big" data-act="play" ${ready ? '' : 'disabled'}>${ic('play', 'fill')}Play</button></div>
   </div>`;
 }
@@ -1191,8 +1269,8 @@ function renderGame() {
       ? T.melds.map((m) => meldHTML(m, own && playPhase, own && hintOn && H.meldId === m.id)).join('')
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel">${TEAM_SUIT[t]} ${esc(T.name)}</span>${deckHTML(t)}
-      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}"><div class="melds">${melds}</div></div></div>`;
+      <span class="zlabel">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
+      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}" role="region" aria-label="${esc(T.name)} melds"><div class="melds">${melds}</div></div></div>`;
   };
 
   const canDraw = myTurn && G.phase === 'draw' && G.stack.length;
@@ -1216,7 +1294,15 @@ function renderGame() {
   else if (G.mustUse && stage === 'play') g1 = 'Use the glowing card, or Return.';
   else if (G.finalTurn && stage === 'draw') g1 = 'Last turn: take the pile or end.';
   const deckNote = stage === 'play' && G.teams[myTeam].deckStatus === 'claimed' && !G.teams[myTeam].deckUsed;
-  const viewNow = UI.peek || (stage === 'draw' ? 'piles' : stage === 'play' ? 'mine' : 'all');   // big and simple by default; All is one tap away
+  const stageView = stage === 'draw' ? 'piles' : stage === 'play' ? 'mine' : 'all';   // big and simple by default; All is one tap away
+  // A move that sends a card somewhere and also changes the view (draw, take the pile, throw) plays in two beats: the
+  // card lands first, then the table changes. Both at once read as everything moving (Raghav, 13 Dec 2026).
+  if (!UI.peek && !REDUCED && UI.actor && /^(draw|pickup|discard|timeout)$/.test(UI.actor.type) && UI.lastView && stageView !== UI.lastView && !UI.viewHold) {
+    const hold = UI.viewHold = { v: UI.lastView };
+    UI.viewSettle = performance.now() + FLY_MS + 90 + 330;          // the card has landed and the table has finished changing
+    setTimeout(() => { if (UI.viewHold !== hold) return; UI.viewHold = null; UI.viewSettle = performance.now() + 420; if (UI.screen === 'game') render(); }, FLY_MS + 90);
+  }
+  const viewNow = UI.peek || (UI.viewHold ? UI.viewHold.v : stageView);
   const entering = UI.lastStage !== stage || UI.lastView !== viewNow;
   UI.lastStage = stage; UI.lastView = viewNow;
   const showOwn = viewNow === 'all' || viewNow === 'mine';          // by default the whole table is shown
@@ -1257,7 +1343,7 @@ function renderGame() {
       <button class="btn ${newValid ? 'green place' : ''}" data-act="newMeld" id="newBtn" ${on && selCards.length >= 3 ? '' : 'disabled'}>${newValid ? 'Place ✓' : 'New meld'}</button>
       ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
   else if (stage === 'watch' && UI.net && G.phase !== 'over' && !who.bot && !who.away && G.turn !== viewer) ctl = `<span class="ctl"><button class="btn" data-act="buzz" aria-label="Ring ${esc(who.name)}">🔔 Ring ${esc(who.name)}</button></span>`;
-  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? esc(who.name + ' lost connection') : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${avaArt(who.avatar)}</span><span>${esc(who.name)} is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span>`}</span></span>`;
+  else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? `<span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;lost connection</span></span>` : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${avaArt(who.avatar)}</span><span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span></span>`}</span></span>`;
   else ctl = '<span class="ctl"></span>';
 
   const showTimer = myTurn && G.phase === 'draw' && UI.deadline;
@@ -1305,7 +1391,7 @@ function renderGame() {
     </div>
     <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
     <div class="dock">
-      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3">🟠 Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
+      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3"><i class="xdi" aria-hidden="true"></i>Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
       <div class="actions">${meBlock}${ctl}</div>
       <div class="handwrap">${handHTML}</div>
     </div>
@@ -1331,7 +1417,7 @@ function meldSummary(m) {
   if (m.scored) return 'Completed, ' + (m.scored === 'pure' && !pure ? 'turning impure at the end of the turn' : m.scored + ', ' + m.points + ' points');
   if (n >= E.CFG.completeAt) return 'Completed: scores ' + (pure ? 'as pure (200)' : 'as impure (100)') + ' at the end of the turn';
   const left = E.CFG.completeAt - n;
-  return left + ' more card' + (left === 1 ? '' : 's') + ' to complete it (' + E.CFG.completeAt + ' cards scores)';
+  return 'Completes at ' + E.CFG.completeAt + ' cards: ' + left + ' more to go';
 }
 
 function meldHTML(m, droppable, hinted) {
@@ -1377,7 +1463,8 @@ function renderModal() {
       <div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
   }
   if (M.type === 'avaPick') return renderAvaPick(M);
-  if (M.type === 'rules') return `<div class="ov"><div class="modal">${rulesHTML()}<div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
+  if (M.type === 'rules') return howtoHTML(M.page);
+  if (M.type === 'quitAsk') return quitAskHTML(M);
   if (M.type === 'confirmImpure') {
     return `<div class="ov"><div class="modal" style="text-align:center">
       <h2>Make this meld impure?</h2>
@@ -1388,10 +1475,9 @@ function renderModal() {
   if (M.type === 'menu' && UI.net) {
     return `<div class="ov"><div class="modal">
       <h2>Room ${esc(UI.net.code)}</h2>
-      <p class="muted" style="margin:0 0 12px">${isHost() ? 'You are the host. Friends play on their own phones and the game runs on yours, so keep this page open.' : 'You are playing on your own phone. The host runs the game.'}</p>
-      ${isHost() ? `<div class="sharerow" style="justify-content:flex-start"><button class="btn sm" data-act="share">${ic('share')}Share invite</button><button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>` : ''}
+      <p class="muted" style="margin:0 0 12px">${isHost() ? "You're the host: the game runs on this phone, so keep this page open." : 'You are playing on your own phone. The host runs the game.'}</p>
+      ${isHost() ? shareRow(UI.net.code) : ''}
       <h3>Settings</h3>${settingsRows()}
-      ${isHost() ? recordsRow() : ''}
       <div class="bigrow">
         <button class="btn" data-act="close" style="flex-basis:100%">Resume</button>
         <button class="btn ghost" data-act="rules">How to play</button>
@@ -1407,7 +1493,6 @@ function renderModal() {
         <button class="toggle ${s.bot ? 'on' : ''}" data-act="seatBot" data-seat="${i}" aria-pressed="${s.bot}">${s.bot ? 'Computer' : 'Person'}</button></div>`).join('')}</div>
       <p class="note">${G.ranked && G.phase !== 'over' ? `${ic('trophy')}Ranked game. Leaving or a new deal counts as a loss; switching a seat makes it practice.` : 'Switch any seat between a person and the computer, even mid-game.'}</p>
       <h3>Settings</h3>${settingsRows()}
-      ${recordsRow()}
       <div class="bigrow">
         <button class="btn" data-act="close" style="flex-basis:100%">Resume</button>
         <button class="btn ghost" data-act="rules">How to play</button>
@@ -1438,7 +1523,7 @@ function renderModal() {
     else if (own) note = 'To add a wildcard, drag it from your hand to the exact spot on this meld. A wildcard only moves when a natural card takes its spot. Adding a wildcard to a completed pure meld makes it impure (200 → 100).';
     else note = 'Opponent meld (view only).';
     return `<div class="ov"><div class="modal">
-      <h2>${m.type==='seq'?E.SUIT_SYM[m.suit]+' sequence':'Set of '+E.rankTxt(m.rank)+'s'} · ${cards.length} cards</h2>
+      <h2>${m.type==='seq'?`<span class="msuit ${'HD'.includes(m.suit) ? 'r' : ''}" aria-label="${{ S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }[m.suit]}">${suitSvg(m.suit)}</span> sequence`:'Set of '+E.rankPlural(m.rank)} · ${cards.length} cards</h2>
       <div class="muted" style="font-size:15px">${esc(meldSummary(m))}</div>
       <div class="bigmeld">${items}</div>
       <p class="muted">${note}</p>
@@ -1455,22 +1540,22 @@ function renderModal() {
     const line = mood === 'draw' ? 'Dead level. One more?' : both ? 'Well played, everyone.' : mood === 'win' ? (gap >= 400 ? 'A proper feast. Well played!' : 'Well played!') : (gap <= 100 ? 'So close. Next one is yours.' : 'Good game. Next one is yours.');
     const play = !M.seen && !REDUCED;
     const bits = mood === 'win' && play ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${(i % 9) * 0.09}s;--r:${(i * 73) % 360}deg;--c:var(${['--accent', '--t1', '--wild', '--good', '--t0'][i % 5]});--w:${6 + (i % 3) * 3}px;--t:${1.9 + (i % 5) * 0.22}s"></i>`).join('')}</div>` : '';
-    const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A♠</div><div class="fc fc2">L</div><div class="fc fc3">K♥</div></div>`;
-    const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts} <span class="muted" style="font-size:10px">(${esc(p.reason)})</span>`).join('<br>') : '0';
+    const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A${suitSvg('S')}</div><div class="fc fc2">L</div><div class="fc fc3">K${suitSvg('H')}</div></div>`;
+    // a row where both teams have 0 is left out, so the total stays in view on small phones
+    const row = (t, k) => (b[0][k] || b[1][k] ? `<tr><td>${t}</td><td>${b[0][k]}</td><td>${b[1][k]}</td></tr>` : '');
+    const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts}<small class="penwhy">${esc(p.reason)}</small>`).join('<br>') : '0';
     return `<div class="ov">${bits}<div class="modal results ${play ? 'play' : ''}">
       ${scene}
-      <div class="winner">${win}</div>
+      <h2 class="winner">${win}</h2>
       <div class="finline">${line}</div>
       ${window.Social ? Social.resultLine() : ''}
       <div class="muted" style="text-align:center;font-size:12px">${R.reason==='out'?esc(G.seats[R.outSeat].name)+' went out':'The centre stack ran out'}</div>
       <table class="res">
-        <tr><th></th><th>${teamSuit(0)} ${esc(b[0].name)}</th><th>${teamSuit(1)} ${esc(b[1].name)}</th></tr>
+        <tr><td></td><th scope="col">${teamSuit(0)} ${esc(b[0].name)}</th><th scope="col">${teamSuit(1)} ${esc(b[1].name)}</th></tr>
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
-        <tr><td>Impure melds</td><td>${b[0].impure}</td><td>${b[1].impure}</td></tr>
-        <tr><td>Timpas</td><td>${b[0].timpas}</td><td>${b[1].timpas}</td></tr>
+        ${row('Impure melds', 'impure')}${row('Timpas', 'timpas')}
         <tr><td>Meld points</td><td>${b[0].meldPoints}</td><td>${b[1].meldPoints}</td></tr>
-        <tr><td>Going-out bonus</td><td>${b[0].bonus}</td><td>${b[1].bonus}</td></tr>
-        <tr><td>Penalties</td><td>${pen(b[0])}</td><td>${pen(b[1])}</td></tr>
+        ${row('Going-out bonus', 'bonus')}${b[0].penalties.length || b[1].penalties.length ? `<tr><td>Penalties</td><td>${pen(b[0])}</td><td>${pen(b[1])}</td></tr>` : ''}
         <tr class="tot"><td>Total</td><td data-n="${b[0].total}">${b[0].total}</td><td data-n="${b[1].total}">${b[1].total}</td></tr>
       </table>
       <div class="bigrow">${isGuest() ? '<div class="muted" style="width:100%;text-align:center">Waiting for the host to start another game…</div>' : '<button class="btn" data-act="again">Play again</button>'}<button class="btn ghost" data-act="quit">${UI.net ? 'Leave room' : 'Main menu'}</button><button class="btn ghost" data-act="close">View table</button></div>
@@ -1479,24 +1564,101 @@ function renderModal() {
   return '';
 }
 
-function rulesHTML() {
-  return `<h2>How to play · Limpa's Breakfast (2v2)</h2>
-  <h3>Setup</h3><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face-up to start the discard pile, 33 in the centre.</li>
-  <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
-  <h3>Your turn</h3><ul><li><b>Draw</b> (60s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead.</li>
-  <li><b>Meld</b>: select 3+ cards, and <b>New</b> turns into <b>Place ✓</b> when valid. Drag cards onto a team meld to add them (invalid moves shake).</li>
-  <li><b>Throw</b> one card (or drag it onto the discard pile) to end your turn.</li></ul>
-  <h3>Melds</h3><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
-  <li>Tip: sets of A, K, Q, J, 3 or 4 are safest. Middle cards (5 to 10) are usually needed to finish sequences.</li>
-  <li>Wildcards: Jokers and 2s. <b>Only one wildcard per meld.</b> A 2 in its own place in its own suit (e.g. 3♥ 2♥ A♥) is a natural card.</li>
-  <li>Drag a wildcard to the exact spot on a meld (a yellow bar shows where it lands). When a natural card takes a wildcard's spot, the wildcard shifts to the low end, or the high end if needed; if neither works, the move is blocked. Wildcards can't otherwise be moved, swapped back, or moved between melds.</li>
-  <li>7+ cards = complete, scored at end of turn: pure 200, impure 100 (an impure meld stays impure).</li>
-  <li><b>Adding a wildcard to a completed pure meld</b> makes it impure. You'll be asked to confirm; it drops to 100 at the end of the turn and no longer counts as your pure meld.</li>
-  <li><b>Timpa</b>: all 13 cards of one suit with no wildcard = 500. A Timpa is locked. A 13-card sequence with a wildcard is impure (100) and closed.</li></ul>
-  <h3>Extra deck &amp; going out</h3><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
-  <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure.</li>
-  <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
-  <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul>`;
+/* ---------------- How to play: six picture pages that swipe sideways, then every rule in detail ----------------
+   The pictures use the game's own cards (cardHTML), so the guide looks like the table. */
+const HOW_PAGES = 7;
+const gc = (s, r, cls, inner) => cardHTML({ id: '', s, r }, 'tc ' + (cls || ''), '', inner).replace(/ data-cid="[^"]*"/, '');
+const gcards = (list, cls) => `<div class="ht-cards ${cls || ''}">${list.map((x) => gc(x[0], x[1], x[2], x[3])).join('')}</div>`;
+const gback = (cls) => `<span class="back ht-back ${cls || ''}"></span>`;
+function howtoHTML(page) {
+  const seat = (pos, who, t) => `<div class="ht-seat ${pos} t${t}"><span aria-hidden="true">${suitSvg('DC'[t])}</span><b>${who}</b></div>`;
+  const pts = (n, label, note, cls) => `<div class="ht-pt ${cls || ''}"><b>${n}</b><span>${label}<small>${note}</small></span></div>`;
+  const tick = (t) => `<li>${ic('check')}<span>${t}</span></li>`;
+  const pages = [
+    { t: 'Two teams of two', art: `<div class="ht-felt">${seat('top', 'Partner', 0)}${seat('left', 'Opponent', 1)}${seat('right', 'Opponent', 1)}${seat('bottom', 'You', 0)}
+        <div class="ht-vs"><b class="t0">Bhujia</b><i>vs</i><b class="t1">Kachori</b></div></div>`,
+      l: ['Partners sit across from each other and share their melds.', 'Lay down melds of 7 cards or more to score. The team with more points wins.', '108 cards: two decks and 4 Jokers. 13 each to start.'] },
+    { t: 'Your turn: draw, meld, throw', art: `<div class="ht-steps">
+        <div class="ht-step"><div class="ht-pic">${gback('a')}${gc('C', 7, 'ht-top')}</div><b><i>1</i>Draw</b></div>${ic('chev', 'ht-arr')}
+        <div class="ht-step"><div class="ht-pic">${gcards([['D', 6], ['D', 5], ['D', 4]])}</div><b><i>2</i>Meld</b></div>${ic('chev', 'ht-arr')}
+        <div class="ht-step"><div class="ht-pic">${gc('S', 9, 'ht-throw')}</div><b><i>3</i>Throw</b></div></div>`,
+      l: ['<b>Draw</b> one card from the centre, or tap the discard pile to take all of it. You have 60 seconds.', 'Took the pile? Your first move must use its top card. If you can\'t, tap <b>Return pile</b> and draw instead.', '<b>Meld</b> as much as you like, then <b>throw</b> one card to end your turn.'] },
+    { t: 'Melds', art: `<div class="ht-melds"><div>${gcards([['H', 9], ['H', 8], ['H', 7], ['H', 6], ['H', 5]])}<small>Sequence</small></div>
+        <div>${gcards([['S', 13], ['H', 13], ['D', 13], ['C', 13]])}<small>Set</small></div></div>`,
+      l: ['<b>Sequence</b>: 3 or more cards of one suit in a row. Ace is high or low, never both: K A 2 is not a run.', '<b>Set</b>: 3 or more of the same rank. At most 3 sets per team.', 'Drag cards onto your team\'s melds to add to them. At 7 cards a meld is complete.', 'Tip: sets of A, K, Q, J, 3 or 4 are safest; 5 to 10 are needed for sequences.'] },
+    { t: 'Wildcards', art: `<div class="ht-wild"><div class="ht-pair">${gcards([['J', 0]], 'big')}${gcards([['S', 2]], 'big')}<small>Jokers and 2s</small></div>${ic('chev', 'ht-arr')}
+        <div class="ht-pair">${gcards([['H', 8], ['H', 7], ['J', 0, 'wild', '<span class="rep">=6</span>'], ['H', 5]])}<small>One per meld</small></div></div>`,
+      l: ['A Joker or any 2 can stand in for a missing card. <b>Only one wildcard per meld.</b>', 'A 2 in its own place in its own suit (3<span class="r">♥</span> 2<span class="r">♥</span> A<span class="r">♥</span>) is a normal card.', 'Drag a wildcard to the exact spot: a yellow bar shows where it lands. It moves only when the real card arrives, and never goes back to your hand.'] },
+    { t: 'Points', art: `<div class="ht-pts">${pts('200', 'Pure', '7+ cards, no wildcard')}${pts('100', 'Impure', '7+ cards, one wildcard')}
+        ${pts('500', 'Timpa', 'all 13 of one suit', 'gold')}${pts('+100', 'Going out', 'ends the game')}${pts('−100', 'Extra deck', 'never claimed or used', 'neg')}</div>`,
+      l: ['A meld scores at the end of the turn it reaches 7 cards. Cards left in your hand count 0.', 'Adding a wildcard to a complete pure meld makes it impure (the game asks first): it drops to 100.', 'A Timpa is locked: nothing more can be added.'] },
+    { t: 'Extra deck and going out', art: `<div class="ht-out"><div class="ht-deck">${gback('a')}${gback('b')}${gback('c')}<i>11</i><small>Your team's extra deck</small></div>
+        <ul class="ht-check">${tick('Extra deck claimed')}${tick('One of its cards melded')}${tick('2 complete melds')}${tick('1 of them pure')}</ul></div>`,
+      l: ['Empty your hand by melding: you take your team\'s extra deck and keep playing. Empty it with your throw: you get it next turn.', 'With all four ticks, meld every card (or all but one and throw it) to <b>go out</b>: +100 and the game ends.', 'If the centre runs out while a team\'s deck is unclaimed, it is shuffled in: that team gets −100 and can\'t go out.'] },
+  ];
+  const pg = pages.map((x, i) => `<section class="ht-page" tabindex="0" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
+      <h3 class="ht-t">${x.t}</h3><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
+  const all = `<section class="ht-page ht-all" tabindex="0" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h3 class="ht-t">Every rule</h3>
+    <h4>Setup</h4><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
+    <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
+    <h4>Your turn</h4><ul><li><b>Draw</b> (60 s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead. Run out of time and the game draws and throws for you.</li>
+    <li><b>Meld</b>: select 3+ cards, and <b>New</b> turns into <b>Place ✓</b> when valid. Drag cards onto a team meld to add them (invalid moves shake).</li>
+    <li><b>Throw</b> one card (or drag it onto the discard pile) to end your turn.</li></ul>
+    <h4>Melds</h4><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
+    <li>Wildcards: Jokers and 2s. <b>Only one wildcard per meld.</b> A 2 in its own place in its own suit (e.g. 3<span class="r">♥</span> 2<span class="r">♥</span> A<span class="r">♥</span>) is a natural card.</li>
+    <li>Drag a wildcard to the exact spot on a meld (a yellow bar shows where it lands). When a natural card takes a wildcard's spot, the wildcard shifts to the low end, or the high end if needed; if neither works, the move is blocked. Wildcards can't otherwise be moved, swapped back, or moved between melds.</li>
+    <li>7+ cards = complete, scored at end of turn: pure 200, impure 100 (an impure meld stays impure).</li>
+    <li><b>Adding a wildcard to a completed pure meld</b> makes it impure. You'll be asked to confirm; it drops to 100 at the end of the turn and no longer counts as your pure meld.</li>
+    <li><b>Timpa</b>: all 13 cards of one suit with no wildcard = 500. A Timpa is locked. A 13-card sequence with a wildcard is impure (100) and closed.</li></ul>
+    <h4>Extra deck and going out</h4><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
+    <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure. Until then the game won't let you meld your hand down to 0 or 1 cards.</li>
+    <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
+    <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul></section>`;
+  const p = Math.max(0, Math.min(HOW_PAGES - 1, page | 0));
+  return `<div class="ov"><div class="modal howto" role="dialog" aria-label="How to play">
+    <div class="ht-head"><h2>How to play</h2><button class="iconbtn ht-x" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <div class="ht-pager" id="howPager">${pg}${all}</div>
+    <div class="ht-foot"><button class="btn ghost sm ht-prev" data-act="howPrev" ${p ? '' : 'style="visibility:hidden"'}>Back</button>
+      <div class="ht-dots">${Array.from({ length: HOW_PAGES }, (_, i) => `<button class="${i === p ? 'on' : ''}" data-act="howGo" data-i="${i}" aria-label="Page ${i + 1}"></button>`).join('')}</div>
+      <button class="btn sm ht-next" data-act="howNext">${p === HOW_PAGES - 1 ? 'Done' : 'Next'}</button></div>
+  </div></div>`;
+}
+// the pager's page lives in UI.modal.page, so a redraw (the computer moving under the sheet) keeps your place
+function howPage(i, smooth) {
+  const el = document.getElementById('howPager'); if (!el || !UI.modal) return;
+  UI.modal.page = Math.max(0, Math.min(HOW_PAGES - 1, i));
+  el.scrollTo({ left: UI.modal.page * el.clientWidth, behavior: smooth && !REDUCED ? 'smooth' : 'auto' });
+  howFoot();
+}
+function howFoot() {
+  const p = UI.modal ? UI.modal.page | 0 : 0;
+  app.querySelectorAll('.ht-dots button').forEach((b, i) => b.classList.toggle('on', i === p));
+  const prev = app.querySelector('.ht-prev'), next = app.querySelector('.ht-next');
+  if (prev) prev.style.visibility = p ? '' : 'hidden';
+  if (next) next.textContent = p === HOW_PAGES - 1 ? 'Done' : 'Next';
+}
+document.addEventListener('scroll', (e) => {          // a swipe: follow it with the dots and buttons
+  const el = e.target; if (!el || el.id !== 'howPager' || !UI.modal || UI.modal.type !== 'rules') return;
+  const p = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+  if (p !== (UI.modal.page | 0)) { UI.modal.page = p; howFoot(); }
+}, true);
+
+function redeal(G) { UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); }
+function quitGame(G) {
+  if (UI.net) { leaveRoom(); return; }
+  if (window.Social) Social.forfeit(G); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render();
+}
+// The warning before leaving a game that is still going: what happens to the game, and to your rating if it is ranked
+function quitAskHTML(M) {
+  const G = UI.G, ranked = !!(G && G.ranked && !UI.net), host = isHost(), guest = isGuest();
+  const t = M.what === 'redeal' ? ['Start a new deal?', 'This game ends and new cards are dealt.', 'New deal', 'restore']
+    : M.what === 'room' ? ['Close the room?', `Everyone in room ${esc(UI.net.code)} goes back to the menu.`, 'Close room', 'out']
+    : host ? ['Close the room?', `The game ends for everyone in room ${esc(UI.net.code)}.`, 'Close room', 'out']
+    : guest ? ['Leave the game?', 'The computer plays your seat for the rest of this game.', 'Leave', 'out']
+    : ['Quit this game?', 'This game can\'t be picked up again.', 'Quit', 'out'];
+  return `<div class="ov"><div class="modal sheet center quitask"><div class="hero-ic danger">${ic(t[3])}</div><h2>${t[0]}</h2>
+    <p class="lede">${t[1]}</p>${ranked ? `<p class="qa-rank">${ic('trophy')}It's a ranked game, so it counts as a loss for your rating.</p>` : ''}
+    <div class="bigrow"><button class="btn" data-act="close">${M.what === 'room' ? 'Keep it open' : 'Keep playing'}</button><button class="btn ghost danger" data-act="quitYes">${t[2]}</button></div></div></div>`;
 }
 
 /* ---------------- events ---------------- */
@@ -1525,6 +1687,9 @@ app.addEventListener('click', (e) => {
     }
     case 'rules': UI.modal = { type:'rules', prev:UI.modal }; render(); break;
     case 'close': UI.modal = (UI.modal && UI.modal.prev) || null; render(); break;
+    case 'howNext': if ((UI.modal.page | 0) >= HOW_PAGES - 1) { UI.modal = UI.modal.prev || null; render(); } else howPage((UI.modal.page | 0) + 1, true); break;
+    case 'howPrev': howPage((UI.modal.page | 0) - 1, true); break;
+    case 'howGo': howPage(+el.dataset.i, true); break;
     case 'confirmImpure': {
       const action = Object.assign({}, UI.modal.action, { confirmImpure:true });
       UI.modal = null;
@@ -1567,8 +1732,6 @@ app.addEventListener('click', (e) => {
       broadcastLobby(); render(); break;
     }
     case 'menu': UI.modal = { type:'menu' }; render(); break;
-    case 'records': if (window.LimpaLog) { LimpaLog.setEnabled(!LimpaLog.enabled()); if (LimpaLog.enabled() && UI.G && !UI.net && UI.G.phase !== 'over') LimpaLog.start(UI.G, { mode: humans().length > 1 ? 'hotseat' : 'local' }); } render(); break;
-    case 'sendRecords': shareRecords(); break;
     case 'seatBot': {
       const i = +el.dataset.seat; G.seats[i].bot = !G.seats[i].bot; UI.lobby.seats[i].bot = G.seats[i].bot;
       if (G.ranked) { G.ranked = false; toast('Players changed, so this is now a practice game'); }   // else the computer could play your seat for you
@@ -1577,8 +1740,11 @@ app.addEventListener('click', (e) => {
       toast(G.seats[i].bot ? G.seats[i].name + ' handed to the computer' : G.seats[i].name + ' is back', 'good');
       render(); onTurnChange(); render(); break;
     }
-    case 'redeal': case 'again': UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); break;
-    case 'quit': if (UI.net) { leaveRoom(); break; } if (window.Social) Social.forfeit(G); stopBot(); Rec.close('left'); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render(); break;
+    // Quit, Leave room, Close room and New deal ask first while a game is still being played (Raghav, 13 Dec)
+    case 'redeal': case 'quit': if (G && G.phase !== 'over') { UI.modal = { type: 'quitAsk', what: a }; render(); break; } (a === 'quit' ? quitGame : redeal)(G); break;
+    case 'quitYes': { const what = UI.modal && UI.modal.what; UI.modal = null; if (what === 'room') { leaveRoom(); break; } (what === 'redeal' ? redeal : quitGame)(G); break; }
+    case 'roomBack': if (isHost() && UI.lobby && UI.lobby.seats.some((s, i) => i && s.joined)) { UI.modal = { type: 'quitAsk', what: 'room' }; render(); } else leaveRoom(); break;
+    case 'again': redeal(G); break;
     case 'reveal': UI.viewer = UI.cover; UI.cover = null; armTimer(); render(); break;
     case 'sel': {
       if (G && G.turn !== UI.viewer) toast("It isn't your turn yet.");
@@ -1645,7 +1811,16 @@ app.addEventListener('input', (e) => {
     if (btn) btn.disabled = !UI.lobby.seats.every((s)=>s.name.trim());
   }
 });
-app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'gidIn') app.querySelector('[data-act="doJoin"]').click(); });
+// Enter (the phone keyboard's Go / Send / Done key): a field with data-enter presses its button; a name field just closes the keyboard
+app.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input')) return;
+  const go = e.target.dataset.enter, btn = go && app.querySelector(`[data-act="${go}"]`);
+  const next = e.target.dataset.next && document.getElementById(e.target.dataset.next);
+  if (btn) { e.preventDefault(); btn.click(); } else if (next) { e.preventDefault(); next.focus(); } else if (e.target.type !== 'checkbox') e.target.blur();
+});
+document.addEventListener('keydown', (e) => {   // Escape closes a sheet, like Android's back button
+  if (e.key !== 'Escape' || !UI.modal) return; const b = app.querySelector(':scope > .ov [data-act="close"]'); if (b) { e.preventDefault(); b.click(); } });
+document.addEventListener('keydown', (e) => { if (UI.modal && UI.modal.type === 'rules' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) howPage((UI.modal.page | 0) + (e.key === 'ArrowRight' ? 1 : -1), true); });
 
 /* ---------------- drag & drop ---------------- */
 let drag = null;
@@ -1668,6 +1843,12 @@ window.addEventListener('pointermove', (e) => {
     g.appendChild(c);
     if (drag.ids.length > 1) { const n = document.createElement('span'); n.className = 'n'; n.textContent = drag.ids.length; g.appendChild(n); }
     document.body.appendChild(g); drag.ghost = g;
+    g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px';
+    // Lift: the card rises from its place in the hand to above the finger (140 ms) instead of jumping there
+    if (!REDUCED && g.animate) {
+      const a = drag.el.getBoundingClientRect(), z = c.getBoundingClientRect();
+      g.animate([{ translate: `${(a.left + a.width / 2 - z.left - z.width / 2).toFixed(1)}px ${(a.top + a.height / 2 - z.top - z.height / 2).toFixed(1)}px` }, { translate: '0 0' }], { duration: 140, easing: 'cubic-bezier(.23,1,.32,1)' });
+    }
     drag.el.style.opacity = '.35';
   }
   e.preventDefault();
@@ -1709,10 +1890,16 @@ window.addEventListener('pointerup', (e) => {
   const d = drag; drag = null;
   if (!d.active) return;
   suppressClick = Date.now() + 350;
-  d.ghost.remove(); d.el.style.opacity = '';
   document.querySelectorAll('.insbar').forEach((n)=>n.remove());
   document.querySelectorAll('.hover').forEach((n)=>n.classList.remove('hover'));
-  const tgt = dropTarget(e.clientX, e.clientY);
+  // The ghost stays up while the move is made: a move that redraws the table flies the card on from under the finger
+  // (snapshot reads UI.dragFrom); one that changes nothing (no target, refused) glides the card back to its place.
+  const gc = d.ghost.querySelector('.card'), gr = gc.getBoundingClientRect();
+  UI.dragFrom = { ids: d.ids, g: { cx: gr.left + gr.width / 2, cy: gr.top + gr.height / 2, pw: gc.offsetWidth, rot: -4, tilt: 0 } };
+  try { dropOn(dropTarget(e.clientX, e.clientY), d, e); } finally { UI.dragFrom = null; }
+  if (d.el.isConnected) dragHome(d); else d.ghost.remove();
+});
+function dropOn(tgt, d, e) {
   if (!tgt) return;
   const [kind, val] = tgt.dataset.drop.split(':');
   if (kind === 'meld') {
@@ -1726,7 +1913,16 @@ window.addEventListener('pointerup', (e) => {
     let idx = ord.indexOf(val); if (e.clientX > rect.left + rect.width * 0.3) idx++;
     ord.splice(idx, 0, ...d.ids); UI.order[UI.viewer] = ord; render();
   }
-});
+}
+// Nothing happened: the lifted card glides back into its gap in the hand (200 ms, ease-out) instead of blinking there
+function dragHome(d) {
+  const done = () => { d.ghost.remove(); d.el.style.opacity = ''; };
+  if (REDUCED || !d.ghost.animate) return done();
+  const a = d.ghost.querySelector('.card').getBoundingClientRect(), b = d.el.getBoundingClientRect();
+  const dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+  const an = d.ghost.animate([{ translate: '0 0' }, { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }], { duration: 200, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'forwards' });
+  an.onfinish = an.oncancel = done;
+}
 window.addEventListener('pointercancel', () => { if (drag && drag.ghost) { drag.ghost.remove(); drag.el.style.opacity=''; } drag = null; });
 function dropTarget(x, y) {
   const els = document.elementsFromPoint(x, y);
@@ -1735,7 +1931,7 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, settingsRows, recordsRow, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
+  esc, ic, avaArt, toast, store, profile, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;
@@ -1746,7 +1942,7 @@ window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, schedu
     const tap = (sel) => { const el = app && app.querySelector(sel); if (el) { el.click(); return true; } return false; };
     if (UI.modal) { tap('.ov [data-act="close"]'); return; }
     if (UI.screen === 'game') { UI.modal = { type: 'menu' }; render(); return; }
-    if (tap('.topbar .iconbtn[data-act]')) return;
+    if (tap('.topbar .iconbtn[data-act]') || tap('.roomback') || tap('.screen.join [data-act="home"]')) return;   // a screen's own back button
     if (UI.screen === 'menu') CapApp.exitApp();
   });
 }
@@ -1755,6 +1951,6 @@ if (window.Social) Social.init();
 render();
 { // the loading screen stays long enough to be seen (not a flash), then fades into the menu
   const sp = document.getElementById('splash');
-  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 380); }, Math.max(0, 1100 - performance.now())); }
+  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 440); }, Math.max(0, 1100 - performance.now())); }
 }
 })();

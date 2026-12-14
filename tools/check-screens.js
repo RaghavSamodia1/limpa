@@ -1,32 +1,43 @@
 // Opens every screen at five phone sizes (320 to 430 px wide) and reports layout problems: decorations spilling out of
-// cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets.  node tools/check-screens.js [screenshotFolder]
-// Opens every screen at several phone sizes and reports layout problems.
+// cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
+// to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
+// scrolling at all, melds hidden under the view switcher, and (with axe-core installed) accessibility rules.
+// node tools/check-screens.js [screenshotFolder] [--long]
 const { chromium } = require('playwright');
-const OUT = process.argv[2];
+// 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
+//    Its contrast rule is off: check 7 does contrast against the real backgrounds.
+let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
+const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
+const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'results', 'menuSheet', 'rules', 'pass'];
+const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
     const pg = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
     const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-    await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + ''); await pg.waitForTimeout(1500);
+    await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '?demo'); await pg.waitForTimeout(1500);   // ?demo: pretend accounts, for the profile screens
     for (const st of STATES) {
-      await pg.evaluate((st) => {
+      await pg.evaluate(async ([st, LONG]) => {
         Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
         const L = window.__limpa, UI = L.UI, E = L.E;
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
+        if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa'].forEach((n, i) => { seats[i].name = n; }); }
+        const TEAMS = LONG ? ['Bhujia Bhaiyaaaa', 'Kachori Kingssss'] : ['Bhujia', 'Kachori'];
         UI.net = null; UI.modal = null; UI.cover = null; UI.toasts = [];
-        UI.lobby = { gameId: '1', teamNames: ['Bhujia', 'Kachori'], level: 'expert', seats: seats.map((s) => ({ ...s })) };
+        UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', seats: seats.map((s) => ({ ...s })) };
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
-        if (st === 'room') { UI.net = { code: '482913', status: 'ready', mySeat: 0, host: true, tokens: [] }; UI.lobby.seats[1] = { name: 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
+        if (st === 'room' || st === 'guestRoom') { const host = st === 'room'; UI.net = { role: host ? 'host' : 'guest', code: '482913', status: 'ready', mySeat: host ? 0 : 1, tokens: [] };   // role, not host: the app reads UI.net.role (until 14 Dec this showed the guest's room)
+          UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
-        const G = UI.G = E.createGame({ gameId: '1', teamNames: ['Bhujia', 'Kachori'], seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
-        const steps = st === 'late' || st === 'results' ? 400 : 60;
-        for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
-        if (st !== 'results') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
+        if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
+        const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
+        const steps = st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // full: play on until your team has 9 melds (a crowded mat)
+        for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; if (st === 'full' && G.teams[0].melds.length >= 9) break; if (st === 'last' && G.finalTurn && G.turn === 0 && G.phase === 'draw') break; /* last: the stack is empty, your draw (the big piles and a hint) */ const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
+        if (st !== 'results' && st !== 'last') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
+        if (st === 'full') { G.teams[0].deckStatus = 'claimed'; G.teams[0].deckUsed = false; G.mustUse = G.seats[0].hand[0].id; }   // both hint lines under the switcher, which push it up into the mat
         G.seats[0].bot = false; UI.botDelay = 1e9;
         Object.assign(UI, { screen: 'game', viewer: 0, spinning: false, dealing: false, order: {}, peek: st === 'late' ? 'all' : null, deadline: st === 'draw' ? Date.now() + 42000 : null });
         if (st === 'results') UI.modal = { type: 'results', seen: true };
@@ -34,28 +45,99 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         if (st === 'pass') { G.seats[1].bot = false; UI.cover = 1; }
         UI.sel.clear(); if (st === 'play') UI.sel.add(G.seats[0].hand[0].id);
         L.render();
-      }, st);
+      }, [st, LONG]);
       await pg.waitForTimeout(st === 'results' ? 2400 : 450);
-      const issues = await pg.evaluate(() => {
+      const issues = await pg.evaluate(([st, LONG]) => {
         const out = [], vw = innerWidth, vh = innerHeight, R = (e) => e.getBoundingClientRect();
         const vis = (e) => { const r = R(e), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > .05 && !e.closest('.fan'); };
         const label = (e) => (e.className && String(e.className).split(' ')[0] || e.tagName.toLowerCase()) + (e.textContent ? ' "' + e.textContent.trim().slice(0, 24) + '"' : '');
         // 1 card decorations inside their card
         document.querySelectorAll('.card .cc, .card .ace, .card .face, .card .rep').forEach((d) => { const c = d.closest('.card'); if (!vis(c)) return; const a = R(d), k = R(c); if (!a.width) return; if (a.left < k.left - 1 || a.right > k.right + 1 || a.top < k.top - 1 || a.bottom > k.bottom + 1) out.push('spills out of its card: ' + label(d)); });
-        // 2 clipped text
-        document.querySelectorAll('.btn, .vchip, .seat .snm, .score .tn, .zlabel, .status, .tag, .toggle, .seg, .link, .g1, .rname, .modal h2, .dl, .pill').forEach((e) => { if (!vis(e)) return; if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2) out.push('text does not fit: ' + label(e) + ` (${e.scrollWidth}>${e.clientWidth})`); });
+        // 2 clipped text (with --long, a name cut short with "…" on purpose is fine)
+        document.querySelectorAll('.btn, .vchip, .seat .snm, .score .tn, .zlabel, .status, .tag, .toggle, .seg, .link, .g1, .rname, .modal h2, .dl, .pill').forEach((e) => { if (!vis(e) || (LONG && getComputedStyle(e).textOverflow === 'ellipsis' && !e.querySelector('.stx'))) return; if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2) out.push('text does not fit: ' + label(e) + ` (${e.scrollWidth}>${e.clientWidth})`); });
         // 3 off screen
         document.querySelectorAll('button, a, input, [data-act]').forEach((e) => { if (!vis(e) || e.closest('.hand') || e.closest('.modal')) return; const r = R(e); if (r.left < -1 || r.right > vw + 1) out.push('off screen sideways: ' + label(e)); });
         // 4 overlaps between parts that must not touch
-        const parts = [...document.querySelectorAll('.hud, .seat .nm, .zlabel, .xdeck, .stackwrap, .topwrap, .views, .actions .btn, .actions .status, .me, .guide')].filter(vis);
+        const parts = [...document.querySelectorAll('.hud, .seat .nm, .zlabel, .xdeck, .stackwrap, .topwrap, .piles-big .history, .views, .actions .btn, .actions .status, .me, .guide')].filter(vis);
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = R(parts[i]), c = R(parts[j]); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (ox > 3 && oy > 3) out.push('overlap: ' + label(parts[i]) + ' / ' + label(parts[j])); }
         // 5 small tap targets
         document.querySelectorAll('.btn, .iconbtn, .vchip, .seg, .toggle').forEach((e) => { if (!vis(e)) return; const r = R(e); if (r.height < 36) out.push('small tap target: ' + label(e) + ' ' + Math.round(r.height) + 'px'); });
+        // 7 text too faint to read (WCAG AA: 4.5:1, or 3:1 for large text) against the nearest solid background
+        const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+        const lum = (c) => { const f = (v) => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
+        const mix = (t, u) => ({ r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 });
+        const ground = (el) => { const ls = []; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const c = rgb(cs.backgroundColor); if (c && c.a > 0) { ls.push(c); if (c.a >= 1) break; } } return ls.reduceRight((acc, c) => mix(c, acc), { r: 255, g: 240, b: 225, a: 1 }); };
+        const tw = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+        while (tw.nextNode()) { const el = tw.currentNode.parentElement; if (!tw.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back, .ht-pic')) continue;
+          const cs = getComputedStyle(el), bg = ground(el); let fg = rgb(cs.color); if (!bg || !fg || +cs.opacity < .99) continue; if (fg.a < 1) fg = mix(fg, bg);
+          const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue;
+          const a = lum(fg), c = lum(bg), ratio = (Math.max(a, c) + .05) / (Math.min(a, c) + .05), px = parseFloat(cs.fontSize), large = px >= 24 || (+cs.fontWeight >= 700 && px >= 18.66);
+          if (ratio < (large ? 3 : 4.5)) out.push('faint text: ' + label(el) + ' ' + ratio.toFixed(2) + ':1'); }
+        // 8 a screen taller than the phone that can't scroll (the bottom can't be reached)
+        document.querySelectorAll('#app > .screen').forEach((e) => { if (R(e).height > vh + 2 && e.scrollHeight <= e.clientHeight + 2) out.push('screen taller than the phone and not scrollable: ' + e.className); });
+        // 9 screens that must fit without scrolling (Raghav, 13 Dec: "make sure there is no scroll on this screen")
+        const sc = document.querySelector('#app > .screen');
+        if (/^(menu|lobby)$/.test(st) && sc && sc.scrollHeight > sc.clientHeight + 1) out.push('scrolls (must fit): ' + st + ' by ' + (sc.scrollHeight - sc.clientHeight) + 'px');
+        // 10 text too small to read on a phone (under 11 px)
+        const tw2 = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+        while (tw2.nextNode()) { const el = tw2.currentNode.parentElement; if (!tw2.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back')) continue;
+          const px = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1); if (px < 11) out.push('tiny text: ' + label(el) + ' ' + px.toFixed(1) + 'px'); }
+        // 13 the results total row in view above the pinned buttons, without scrolling (14 Dec: it sat under Play again on 375 x 667)
+        if (st === 'results') { const t = document.querySelector('table.res tr.tot'), br = document.querySelector('.modal.results .bigrow');
+          if (t && br && getComputedStyle(br).position === 'sticky' && R(t).bottom > R(br).top + 14) out.push('results total hidden under the buttons by ' + Math.round(R(t).bottom - R(br).top - 14) + 'px'); }
+        // 14 the last row of melds clear of the view switcher, with the mat scrolled to its end (14 Dec: on a full mat the
+        //    switcher floated over the bottom row, and scrolling could not bring it out)
+        const swr = document.querySelector('.cta .views');
+        if (swr && vis(swr) && !document.querySelector('#app > .ov')) document.querySelectorAll('.zone').forEach((z) => { if (!vis(z)) return;
+          const keep = z.scrollTop; z.style.scrollBehavior = 'auto'; z.scrollTop = 1e6; const v = R(swr);
+          z.querySelectorAll('.meld').forEach((m) => { const r = R(m); if (r.right > v.left && r.left < v.right && r.bottom > v.top + 2) out.push('meld under the view switcher by ' + Math.round(r.bottom - v.top) + 'px: ' + z.id); });
+          z.scrollTop = keep; z.style.scrollBehavior = ''; });
+        // 11 a see-through label with an edge running under it (Raghav, 13 Dec: "you could see the line under the text banner due to opacity").
+        //    Sample points inside each translucent plate; if the first thing behind it changes from point to point, an edge shows through.
+        const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(pe);
+        const ids = new Map(), id = (u) => (u ? (ids.has(u) || ids.set(u, ids.size), ids.get(u)) : -1);
+        const solid = (u) => { const uc = getComputedStyle(u), ub = rgb(uc.backgroundColor), bi = uc.backgroundImage;
+          // a gradient counts as solid only when every colour in it is opaque (a footer that fades in from clear is not: 14 Dec, the room's Waiting button)
+          const clearStop = /gradient\(/.test(bi) && [...bi.matchAll(/rgba\([^)]*,\s*([\d.]+)\)|transparent/g)].some((m) => m[0] === 'transparent' || +m[1] < .97);
+          return (bi !== 'none' && !clearStop) || (ub && ub.a > .97); };
+        const len = (v, of) => (v.endsWith('%') ? of * parseFloat(v) / 100 : parseFloat(v) || 0);
+        const inside = (s, x, y) => { if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) return false; if (!s.rx || !s.ry) return true;
+          const dx = x - Math.min(Math.max(x, s.x0 + s.rx), s.x1 - s.rx), dy = y - Math.min(Math.max(y, s.y0 + s.ry), s.y1 - s.ry); return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1; };
+        document.querySelectorAll('#app *').forEach((el) => {
+          const cs = getComputedStyle(el), c = rgb(cs.backgroundColor);
+          if (!c || c.a < .05 || c.a > .97 || cs.backgroundImage !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || !vis(el) || !(el.textContent.trim() || el.value) || el.closest('.card, .ghost')) return;
+          const r = R(el); if (r.bottom < 0 || r.top > vh || r.width * r.height > vw * vh * .25) return;
+          // shapes drawn by the parents' ::before/::after (like the How to play table) are edges too, but hit-testing can't see them
+          const shapes = [];
+          for (let a = el.parentElement; a && a.id !== 'app'; a = a.parentElement) {
+            for (const ps of ['::before', '::after']) { const p = getComputedStyle(a, ps), pb = rgb(p.backgroundColor);
+              if (p.content === 'none' || p.content === 'normal' || p.position !== 'absolute' || (p.backgroundImage === 'none' && !(pb && pb.a > .05) && p.boxShadow === 'none')) continue;
+              // a soft glow (a gradient that fades out to nothing, like the sun behind the piles) has no edge to show through
+              if (!(pb && pb.a > .05) && p.boxShadow === 'none' && /gradient\(/.test(p.backgroundImage) && /(transparent|rgba\([^)]*,\s*0\))(\s+[\d.]+(px|%))?\)$/.test(p.backgroundImage)) continue;
+              const ar = R(a), ac = getComputedStyle(a), x0 = ar.left + (parseFloat(ac.borderLeftWidth) || 0) + parseFloat(p.left), y0 = ar.top + (parseFloat(ac.borderTopWidth) || 0) + parseFloat(p.top), w = parseFloat(p.width), h = parseFloat(p.height);
+              if (!(w > 0 && h > 0) || isNaN(x0) || isNaN(y0)) continue; const rd = p.borderTopLeftRadius.split(' ');
+              shapes.push({ x0, y0, x1: x0 + w, y1: y0 + h, rx: Math.min(w / 2, len(rd[0], w)), ry: Math.min(h / 2, len(rd[1] || rd[0], h)) }); }
+            if (solid(a)) break;
+          }
+          const behind = new Set();
+          for (const fx of [.15, .3, .5, .7, .85]) for (const fy of [.3, .7]) {
+            const x = r.left + r.width * fx, y = r.top + r.height * fy, st = document.elementsFromPoint(x, y), i = st.indexOf(el); if (i < 0 || st.slice(0, i).some((u) => !el.contains(u))) continue;   // hidden here by something on top
+            let hit = null; for (const u of st.slice(i + 1)) if (!u.contains(el) || solid(u)) { hit = u; break; }   // a solid parent hides what lies further back
+            behind.add(id(hit) + ':' + shapes.map((s) => +inside(s, x, y)).join(''));
+          }
+          if (behind.size > 1) out.push('see-through label over an edge: ' + label(el));
+        });
+        pe.remove();
         // 6 the page scrolls sideways
         if (document.documentElement.scrollWidth > vw + 1) out.push('page wider than the screen');
         return [...new Set(out)];
-      });
+      }, [st, LONG]);
       for (const i of issues) (found[i] = found[i] || []).push(tag + '/' + st);
+      if (AXE && tag === 'iPhone') {
+        await pg.addScriptTag({ content: AXE });
+        const v = await pg.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((x) => 'a11y ' + x.impact + ': ' + x.help + ' (' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ') + ')'));
+        for (const i of v) (found[i] = found[i] || []).push(tag + '/' + st);
+      }
       if (OUT) await pg.screenshot({ path: `${OUT}/${tag}-${st}.png` });
     }
     if (errs.length) found['PAGE ERROR ' + errs[0]] = [tag];

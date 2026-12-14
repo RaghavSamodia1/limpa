@@ -12,6 +12,7 @@ Open this folder (`vault/`) as an Obsidian vault. Claude reads it at the start o
 - [[Design System]] the one look: tokens, type, components, rules for older players
 - [[Tester Feedback]] what real players said, and status
 - [[Workflow]] git/PR/test habits and traps
-- [[Game Records]] recording games and learning from how people play; report in [[Human Play Insights]]
+- [[Polish Checklist]] motion, layout and accessibility checks to run before a PR (from open agent skills)
+- [[Game Records]] recording games and learning from how people play (recording retired 13 Dec 2026); report in [[Human Play Insights]]
 - [[Open Items]] what is next
 - [[Changelog]] merged PRs in order

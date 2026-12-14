@@ -1,5 +1,5 @@
 # Online rooms
-PeerJS (WebRTC), host-authoritative. The host phone runs the game; guests connect through the free PeerJS broker. `js/net.js` is transport; room logic is in `js/app.js` (`createRoom, hostMessage, publishState, joinRoom, guestConnect, inflate ...`).
+PeerJS (WebRTC), host-authoritative. The host phone runs the game; guests connect through the free PeerJS broker. `js/net.js` is transport (it loads `js/vendor/peerjs.min.js` when a room is created or joined, through `LimpaNet.load()`, not with the page; the service worker keeps a copy); room logic is in `js/app.js` (`createRoom, hostMessage, publishState, joinRoom, guestConnect, inflate ...`).
 - **Room code:** 6 digits (was `LB-XXXXX`). Link form `#room=482913`. Peer id `limpa-bf-<code>`.
 - Messages: hello, welcome, lobby, state, act, reject, ping, pong, profile, leave, bye, full, **buzz**.
 - Hidden cards are blanked per seat (`E.redact`); the guest cannot see others' hands.

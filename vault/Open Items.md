@@ -1,5 +1,5 @@
 # Open items
-0. **Game records collection point**: Raghav to create the Google Form (steps in [[Game Records]]) and send the pre-filled link; then set `ENDPOINT` in `js/gamelog.js`. Until then records stay on each phone (menu > Send games).
+0. Closed 13 Dec 2026: game recording is retired (see [[Game Records]]), so no collection point is needed.
 1. **3-player mode** (tester request). Needs rules decisions (teams? solo scoring?), engine changes and UI. Not started. Ask Raghav for the rules first.
 2. Confirm what "logo ke cards" meant (avatars vs court-card art).
 3. Computers: teams that never claim the extra deck. Partly addressed by the Expert's deck-claim drive (+2.5% on its own); Smart/Easy still lack it.
@@ -15,7 +15,9 @@
 13. Accounts for under-18s: needs a verifiable parental consent flow (DPDP). Until then accounts are 18+.
 14. The online room screen (`renderRoom`) still uses the old seat rows; could reuse the New game table (`seatTable`).
 15. Ratings are trusted per phone with a cross-check for online games only; a determined cheater can still farm unconfirmed games (computer games, or online games against computers and guests: 40 a day in all). Leaving a ranked computer game counts as a loss only when the app sends it: closing the app mid-game sends nothing. Revisit if the leaderboard gets gamed.
-18. **Run the duo migration** before this PR's build goes live: paste `supabase/migrations/20261213000000_ranked_duos.sql` into the Supabase SQL editor (safe to run twice). Until then the Duos tab is empty and online games rate players only.
+18. Done 13 Dec: the duo migration is live (`my_duos` and `duo_leaderboard` answer).
+20. **iOS 26 top-edge blur** on the home-screen app (Raghav, 13 Dec): check on his iPhone whether the `#sbar` strip makes the menu's top bar sharp, and the game's score bar (team names looked washed out in a 13 Dec screenshot; the strip now shows in games too). If not, move those bars below the blurred band. See [[Design System]].
 19. Duo ratings in online games where the host is signed out still work (each phone reports for itself), but the host's own phone cannot report. Consider nudging hosts to sign in when Ranked is on.
 16. Store screenshots: make them from the demo build once the look is final (`docs/store/listing.md` lists the shots and sizes).
 17. Push notifications for invites when the app is closed (not in 1.0; invites only show while the app is open).
+21. **Forced dark mode on Android** (14 Dec): every page now says `<meta name="color-scheme" content="only light">`, which tells Chrome's "auto dark mode for web contents" and Samsung Internet's dark mode to leave the warm colours alone. Headless Chromium does not force dark, so check once on an Android phone with that setting on.
