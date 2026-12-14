@@ -473,7 +473,10 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .toggle.on{box-shadow:0 4px 10px rgba(58,31,18,.25)}
 /* whose turn it is, in the dock: their avatar and a gently pulsing dot trail */
 .ctl .status{display:flex;align-items:center;justify-content:center;gap:10px}
-.ctl .status .sava{width:30px;height:30px;font-size:17px;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6)}
+.ctl .status .sava{width:30px;height:30px;font-size:17px;box-shadow:0 0 0 2px rgba(var(--accent-rgb),.6);flex:none}
+.ctl .status .stx{display:flex;min-width:0}   /* a long name shortens with "…"; "is thinking" and the picture stay whole */
+.ctl .status .stn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ctl .status .stv{flex:none}
 /* ---------- suits as the game's own icons ----------
    Each team has a suit emblem (Bhujia ♦, Kachori ♣): score chips, mat labels, team cards, results. The menu screens carry
    a faint scatter of suits, sheet headings a suit bullet, and the computer "thinks" by cycling through the four suits. */
@@ -526,7 +529,10 @@ table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;
 /* icons on the big buttons sit in a soft round chip */
 .btn.big .ic{width:34px;height:34px;padding:5px;margin-left:-10px;border-radius:50%;background:rgba(255,255,255,.22);flex:none}
 .btn.big.ghost .ic{background:rgba(var(--ink-rgb),.07);color:var(--accent)}
-@media (max-width:360px){ .zlabel{left:16px;transform:none} .xdeck{right:12px} }   /* narrow: label left, extra-deck tab right */
+/* a long team name stops short of the extra-deck tab with "…" (16 letters ran under it on 320 to 390 px phones) */
+.zlabel{max-width:calc(100% - 32px);overflow:hidden;text-overflow:ellipsis}
+.zonewrap:has(.xdeck) .zlabel{max-width:calc(100% - 234px)}   /* centred: clear of the tab on both sides (the tab is about 99 px) */
+@media (max-width:360px){ .zlabel{left:16px;transform:none} .xdeck{right:12px} .zonewrap:has(.xdeck) .zlabel{max-width:calc(100% - 140px)} }   /* narrow: label left, extra-deck tab right */
 /* players' pictures: drawn breakfast characters (js/avatars.js) filling their circle */
 .ava,.sava{overflow:hidden;padding:0}
 .ava svg,.sava svg{width:100%;height:100%;display:block;border-radius:50%}

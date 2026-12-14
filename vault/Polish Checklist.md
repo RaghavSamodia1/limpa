@@ -31,6 +31,7 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Plates, chips and labels that sit over a line or another element are solid: a see-through plate shows the line under the text. `tools/check-screens.js` flags any see-through label with an edge behind it (check 11).
 - Text 11 px or more (12 px for notes); `check-screens` flags anything smaller.
 - Headings and short notes use `text-wrap: balance`; paragraphs, list items and muted notes use `text-wrap: pretty` (no word alone on a last line).
+- Longest names: `node tools/check-screens.js --long` uses 14-letter player names and 16-letter team names; a name may shorten with "…" but nothing may overlap or spill. In a sentence ("… is thinking"), only the name shortens.
 - The results total row is in view above the pinned buttons without scrolling on every phone from 320×568 (`check-screens` check 13).
 - Tap targets at least 44 px; inputs at least 16 px (or iOS zooms); `touch-action: manipulation`.
 - Respect safe areas; `#sbar` paints the status-bar band on every screen.

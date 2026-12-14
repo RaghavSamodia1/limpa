@@ -2,12 +2,13 @@
 // cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
 // to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
 // scrolling at all, and (with axe-core installed) accessibility rules.
-// node tools/check-screens.js [screenshotFolder]
+// node tools/check-screens.js [screenshotFolder] [--long]
 const { chromium } = require('playwright');
 // 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
 //    Its contrast rule is off: check 7 does contrast against the real backgrounds.
 let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
-const OUT = process.argv[2];
+const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
+const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
@@ -17,19 +18,21 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
     const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '?demo'); await pg.waitForTimeout(1500);   // ?demo: pretend accounts, for the profile screens
     for (const st of STATES) {
-      await pg.evaluate(async (st) => {
+      await pg.evaluate(async ([st, LONG]) => {
         Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
         const L = window.__limpa, UI = L.UI, E = L.E;
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
+        if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa'].forEach((n, i) => { seats[i].name = n; }); }
+        const TEAMS = LONG ? ['Bhujia Bhaiyaaaa', 'Kachori Kingssss'] : ['Bhujia', 'Kachori'];
         UI.net = null; UI.modal = null; UI.cover = null; UI.toasts = [];
-        UI.lobby = { gameId: '1', teamNames: ['Bhujia', 'Kachori'], level: 'expert', seats: seats.map((s) => ({ ...s })) };
+        UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', seats: seats.map((s) => ({ ...s })) };
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
-        if (st === 'room') { UI.net = { code: '482913', status: 'ready', mySeat: 0, host: true, tokens: [] }; UI.lobby.seats[1] = { name: 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
+        if (st === 'room') { UI.net = { code: '482913', status: 'ready', mySeat: 0, host: true, tokens: [] }; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
-        if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim('Tester', '🧇', true); } UI.screen = st; return L.render(); }
-        const G = UI.G = E.createGame({ gameId: '1', teamNames: ['Bhujia', 'Kachori'], seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
+        if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
+        const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
         const steps = st === 'late' || st === 'results' ? 400 : 60;
         for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
         if (st !== 'results') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
@@ -40,16 +43,16 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         if (st === 'pass') { G.seats[1].bot = false; UI.cover = 1; }
         UI.sel.clear(); if (st === 'play') UI.sel.add(G.seats[0].hand[0].id);
         L.render();
-      }, st);
+      }, [st, LONG]);
       await pg.waitForTimeout(st === 'results' ? 2400 : 450);
-      const issues = await pg.evaluate((st) => {
+      const issues = await pg.evaluate(([st, LONG]) => {
         const out = [], vw = innerWidth, vh = innerHeight, R = (e) => e.getBoundingClientRect();
         const vis = (e) => { const r = R(e), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > .05 && !e.closest('.fan'); };
         const label = (e) => (e.className && String(e.className).split(' ')[0] || e.tagName.toLowerCase()) + (e.textContent ? ' "' + e.textContent.trim().slice(0, 24) + '"' : '');
         // 1 card decorations inside their card
         document.querySelectorAll('.card .cc, .card .ace, .card .face, .card .rep').forEach((d) => { const c = d.closest('.card'); if (!vis(c)) return; const a = R(d), k = R(c); if (!a.width) return; if (a.left < k.left - 1 || a.right > k.right + 1 || a.top < k.top - 1 || a.bottom > k.bottom + 1) out.push('spills out of its card: ' + label(d)); });
-        // 2 clipped text
-        document.querySelectorAll('.btn, .vchip, .seat .snm, .score .tn, .zlabel, .status, .tag, .toggle, .seg, .link, .g1, .rname, .modal h2, .dl, .pill').forEach((e) => { if (!vis(e)) return; if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2) out.push('text does not fit: ' + label(e) + ` (${e.scrollWidth}>${e.clientWidth})`); });
+        // 2 clipped text (with --long, a name cut short with "…" on purpose is fine)
+        document.querySelectorAll('.btn, .vchip, .seat .snm, .score .tn, .zlabel, .status, .tag, .toggle, .seg, .link, .g1, .rname, .modal h2, .dl, .pill').forEach((e) => { if (!vis(e) || (LONG && getComputedStyle(e).textOverflow === 'ellipsis' && !e.querySelector('.stx'))) return; if (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 2) out.push('text does not fit: ' + label(e) + ` (${e.scrollWidth}>${e.clientWidth})`); });
         // 3 off screen
         document.querySelectorAll('button, a, input, [data-act]').forEach((e) => { if (!vis(e) || e.closest('.hand') || e.closest('.modal')) return; const r = R(e); if (r.left < -1 || r.right > vw + 1) out.push('off screen sideways: ' + label(e)); });
         // 4 overlaps between parts that must not touch
@@ -114,7 +117,7 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         // 6 the page scrolls sideways
         if (document.documentElement.scrollWidth > vw + 1) out.push('page wider than the screen');
         return [...new Set(out)];
-      }, st);
+      }, [st, LONG]);
       for (const i of issues) (found[i] = found[i] || []).push(tag + '/' + st);
       if (AXE && tag === 'iPhone') {
         await pg.addScriptTag({ content: AXE });
