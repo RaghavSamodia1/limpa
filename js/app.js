@@ -57,7 +57,9 @@ const Sound = (() => {
 // Settings as list rows with a real switch (label left, switch right)
 const swRow = (act, key, on, icon, label, note) => `<button class="row" data-act="${act}"${key ? ` data-key="${key}"` : ''} aria-pressed="${on ? 'true' : 'false'}">${ic(icon)}<span class="rl">${label}${note ? `<small>${note}</small>` : ''}</span><span class="sw" aria-hidden="true"></span></button>`;
 const settingsRows = () => `<div class="rows">
-    ${swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Suggests a move at every step')}
+    ${UI.screen === 'game' && UI.G && UI.G.ranked   // a ranked game gives no move help, whatever the switch says: show it as off and say why
+      ? `<div class="row off" aria-disabled="true">${ic('bulb')}<span class="rl">New player help<small>Off in ranked games</small></span><span class="sw" aria-hidden="true"></span></div>`
+      : swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Suggests a move at every step')}
     ${UI.net ? '' : swRow('setting', 'timer', store.get('timer') !== 'off', 'timer', 'Draw timer', '60 seconds to draw a card')}
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
@@ -1473,7 +1475,7 @@ function renderModal() {
   if (M.type === 'menu' && UI.net) {
     return `<div class="ov"><div class="modal">
       <h2>Room ${esc(UI.net.code)}</h2>
-      <p class="muted" style="margin:0 0 12px">${isHost() ? 'You are the host. Friends play on their own phones and the game runs on yours, so keep this page open.' : 'You are playing on your own phone. The host runs the game.'}</p>
+      <p class="muted" style="margin:0 0 12px">${isHost() ? "You're the host: the game runs on this phone, so keep this page open." : 'You are playing on your own phone. The host runs the game.'}</p>
       ${isHost() ? shareRow(UI.net.code) : ''}
       <h3>Settings</h3>${settingsRows()}
       <div class="bigrow">

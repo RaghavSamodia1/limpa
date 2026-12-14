@@ -87,7 +87,7 @@ a.btn{text-decoration:none}
 .iconbtn,.seg,.toggle,.row,.vchip,.link{transition:transform 120ms var(--ease-out),background-color 120ms,opacity 120ms}
 .iconbtn:active,.seg:active,.toggle:active,.vchip:active{transform:scale(.95)}
 /* the rest get feedback too (the tap highlight is off everywhere): list rows tint, text links and friend rows fade, chips and pictures press in */
-.row:active{background:var(--paper-2)} .link:active,.fopen:active{opacity:.6} .mechip:active,button.ava:active{transform:scale(.95)}
+.row:not(.off):active{background:var(--paper-2)} .row.off{opacity:.55;cursor:default} .link:active,.fopen:active{opacity:.6} .mechip:active,button.ava:active{transform:scale(.95)}
 .fopen,.mechip,button.ava{transition:transform 120ms var(--ease-out),opacity 120ms}
 /* settings: list rows with a real switch */
 .rows{display:flex;flex-direction:column;border-radius:var(--r-l);overflow:hidden;background:var(--surface);box-shadow:var(--e1)}
