@@ -28,6 +28,7 @@
   const RANK_TXT = { 1: 'A', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 
   const rankTxt = (r) => RANK_TXT[r] || String(r);
+  const rankPlural = (r) => ({ A: 'aces', J: 'jacks', Q: 'queens', K: 'kings' }[rankTxt(r)] || rankTxt(r) + 's');   // "a set of aces", not "a set of As"
   const cardName = (c) => (c.s === 'J' ? 'Joker' : rankTxt(c.r) + SUIT_SYM[c.s]);
   const isWildType = (c) => c.s === 'J' || c.r === 2;
   const teamOf = (seat) => seat % 2;
@@ -147,7 +148,7 @@
     for (const c of cards) {
       if (c.s !== 'J' && c.r === rank) continue;
       if (isWildType(c)) { wilds++; continue; }
-      return { ok: false, error: cardName(c) + " doesn't match this set of " + rankTxt(rank) + 's.' };
+      return { ok: false, error: cardName(c) + " doesn't match this set of " + rankPlural(rank) + '.' };
     }
     if (wilds > CFG.maxWilds) return { ok: false, error: WILD_ERR };
     return { ok: true, pure: wilds === 0 };
@@ -574,7 +575,7 @@
         state.mustUse = null;
         const r = afterMeld(state, seat, events, mustName);
         if (!r.ok) return fail(r.error);
-        log(state, events, me.name + ' started a new ' + (m.type === 'seq' ? SUIT_SYM[m.suit] + ' sequence' : 'set of ' + rankTxt(m.rank) + 's') + '.');
+        log(state, events, me.name + ' started a new ' + (m.type === 'seq' ? SUIT_SYM[m.suit] + ' sequence' : 'set of ' + rankPlural(m.rank)) + '.');
         return { ok: true, events, meldId: m.id };
       }
       case 'addToMeld': {
@@ -1552,7 +1553,7 @@
   }
 
   return {
-    CFG, SUIT_SYM, rankTxt, cardName, isWildType, isNaturalAt, teamOf,
+    CFG, SUIT_SYM, rankTxt, rankPlural, cardName, isWildType, isNaturalAt, teamOf,
     createGame, apply, checkNewMeld, newMeldOptions, checkAdd, meldCards, meldPure, isTimpa, dealOf, fromDeal, cardById, compareMoves,
     beliefs, addOne, prepare, runLines, pickLine,
     isClosed, isComplete, countsPure, breaksPure,

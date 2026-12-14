@@ -1085,6 +1085,11 @@ function renderJoin() {
     </div></div>`;
 }
 
+// One row on every phone: Copy is an icon button so Invite and WhatsApp keep their words at 320 px (room screen and in-game menu)
+const shareRow = (code) => `<div class="sharerow">
+      <button class="btn sm" data-act="share">${ic('share')}Invite</button>
+      <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(code))}">WhatsApp</a>
+      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>`;
 function renderRoom() {
   const N = UI.net, L = UI.lobby, host = isHost();
   const stText = N.status === 'ready' || N.status === 'connected' ? 'Room open' : N.status === 'lost' ? 'Reconnecting…' : N.status === 'error' ? 'Not connected' : 'Connecting…';
@@ -1104,11 +1109,7 @@ function renderRoom() {
   };
   const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
-  // One row on every phone: Copy is an icon button so Invite and WhatsApp keep their words at 320 px
-  const share = `<div class="sharerow">
-      <button class="btn sm" data-act="share">${ic('share')}Invite</button>
-      <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(N.code))}">WhatsApp</a>
-      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>`;
+  const share = shareRow(N.code);
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
       ${matchPicker(L, true, true)}
@@ -1383,7 +1384,7 @@ function meldSummary(m) {
   if (m.scored) return 'Completed, ' + (m.scored === 'pure' && !pure ? 'turning impure at the end of the turn' : m.scored + ', ' + m.points + ' points');
   if (n >= E.CFG.completeAt) return 'Completed: scores ' + (pure ? 'as pure (200)' : 'as impure (100)') + ' at the end of the turn';
   const left = E.CFG.completeAt - n;
-  return left + ' more card' + (left === 1 ? '' : 's') + ' to complete it (' + E.CFG.completeAt + ' cards scores)';
+  return 'Completes at ' + E.CFG.completeAt + ' cards: ' + left + ' more to go';
 }
 
 function meldHTML(m, droppable, hinted) {
@@ -1442,7 +1443,7 @@ function renderModal() {
     return `<div class="ov"><div class="modal">
       <h2>Room ${esc(UI.net.code)}</h2>
       <p class="muted" style="margin:0 0 12px">${isHost() ? 'You are the host. Friends play on their own phones and the game runs on yours, so keep this page open.' : 'You are playing on your own phone. The host runs the game.'}</p>
-      ${isHost() ? `<div class="sharerow" style="justify-content:flex-start"><button class="btn sm" data-act="share">${ic('share')}Share invite</button><button class="btn sm ghost" data-act="copyLink">${ic('copy')}Copy link</button></div>` : ''}
+      ${isHost() ? shareRow(UI.net.code) : ''}
       <h3>Settings</h3>${settingsRows()}
       <div class="bigrow">
         <button class="btn" data-act="close" style="flex-basis:100%">Resume</button>
@@ -1489,7 +1490,7 @@ function renderModal() {
     else if (own) note = 'To add a wildcard, drag it from your hand to the exact spot on this meld. A wildcard only moves when a natural card takes its spot. Adding a wildcard to a completed pure meld makes it impure (200 → 100).';
     else note = 'Opponent meld (view only).';
     return `<div class="ov"><div class="modal">
-      <h2>${m.type==='seq'?`<span class="msuit ${'HD'.includes(m.suit) ? 'r' : ''}" aria-label="${{ S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }[m.suit]}">${suitSvg(m.suit)}</span> sequence`:'Set of '+E.rankTxt(m.rank)+'s'} · ${cards.length} cards</h2>
+      <h2>${m.type==='seq'?`<span class="msuit ${'HD'.includes(m.suit) ? 'r' : ''}" aria-label="${{ S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' }[m.suit]}">${suitSvg(m.suit)}</span> sequence`:'Set of '+E.rankPlural(m.rank)} · ${cards.length} cards</h2>
       <div class="muted" style="font-size:15px">${esc(meldSummary(m))}</div>
       <div class="bigmeld">${items}</div>
       <p class="muted">${note}</p>
@@ -1507,6 +1508,8 @@ function renderModal() {
     const play = !M.seen && !REDUCED;
     const bits = mood === 'win' && play ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--d:${(i % 9) * 0.09}s;--r:${(i * 73) % 360}deg;--c:var(${['--accent', '--t1', '--wild', '--good', '--t0'][i % 5]});--w:${6 + (i % 3) * 3}px;--t:${1.9 + (i % 5) * 0.22}s"></i>`).join('')}</div>` : '';
     const scene = `<div class="fin fin-${mood} ${play ? 'play' : ''}" aria-hidden="true"><div class="sun"></div><div class="fc fc1">A${suitSvg('S')}</div><div class="fc fc2">L</div><div class="fc fc3">K${suitSvg('H')}</div></div>`;
+    // a row where both teams have 0 is left out, so the total stays in view on small phones
+    const row = (t, k) => (b[0][k] || b[1][k] ? `<tr><td>${t}</td><td>${b[0][k]}</td><td>${b[1][k]}</td></tr>` : '');
     const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts}<small class="penwhy">${esc(p.reason)}</small>`).join('<br>') : '0';
     return `<div class="ov">${bits}<div class="modal results ${play ? 'play' : ''}">
       ${scene}
@@ -1517,11 +1520,9 @@ function renderModal() {
       <table class="res">
         <tr><td></td><th scope="col">${teamSuit(0)} ${esc(b[0].name)}</th><th scope="col">${teamSuit(1)} ${esc(b[1].name)}</th></tr>
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
-        <tr><td>Impure melds</td><td>${b[0].impure}</td><td>${b[1].impure}</td></tr>
-        <tr><td>Timpas</td><td>${b[0].timpas}</td><td>${b[1].timpas}</td></tr>
+        ${row('Impure melds', 'impure')}${row('Timpas', 'timpas')}
         <tr><td>Meld points</td><td>${b[0].meldPoints}</td><td>${b[1].meldPoints}</td></tr>
-        <tr><td>Going-out bonus</td><td>${b[0].bonus}</td><td>${b[1].bonus}</td></tr>
-        <tr><td>Penalties</td><td>${pen(b[0])}</td><td>${pen(b[1])}</td></tr>
+        ${row('Going-out bonus', 'bonus')}${b[0].penalties.length || b[1].penalties.length ? `<tr><td>Penalties</td><td>${pen(b[0])}</td><td>${pen(b[1])}</td></tr>` : ''}
         <tr class="tot"><td>Total</td><td data-n="${b[0].total}">${b[0].total}</td><td data-n="${b[1].total}">${b[1].total}</td></tr>
       </table>
       <div class="bigrow">${isGuest() ? '<div class="muted" style="width:100%;text-align:center">Waiting for the host to start another game…</div>' : '<button class="btn" data-act="again">Play again</button>'}<button class="btn ghost" data-act="quit">${UI.net ? 'Leave room' : 'Main menu'}</button><button class="btn ghost" data-act="close">View table</button></div>

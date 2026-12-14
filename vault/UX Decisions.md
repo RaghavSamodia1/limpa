@@ -50,3 +50,6 @@ Portrait vs landscape; screen-reader description of the 3D table; 3-player mode 
 | Anything that sits on a drawn line or edge is solid, not see-through (New game name plates, team card, Person chip; in game the player pills and the Extra deck tab; How to play's seat labels) | Raghav, 13 Dec screenshot: the partner line showed through the names |
 | Nothing under 11 px; a note that explains a number goes under it at 12 px | Audit 13 Dec: the results penalty reason was 10 px in brackets beside the points |
 | Every sheet is a dialog: named by its title, takes focus, the screen behind is inert, Escape closes it | Accessibility audit 14 Dec (axe-core): sheets were plain boxes, so screen readers read the game behind them |
+| The results table leaves out rows where both teams have 0 (impure melds, Timpas, going-out bonus, penalties); pure melds, meld points and the total always show | Audit 14 Dec: on 375 x 667 the total, the number that matters, sat under Play again |
+| "Connection lost" is a red pill over the score, not a bar across the top | Audit 14 Dec: the bar covered the menu button, which a guest needs to leave |
+| Sets are named in words: "Set of aces", "set of kings" | Audit 14 Dec: "Set of As" read as the word "as" |

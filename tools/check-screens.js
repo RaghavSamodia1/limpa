@@ -77,6 +77,9 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         const tw2 = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
         while (tw2.nextNode()) { const el = tw2.currentNode.parentElement; if (!tw2.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back')) continue;
           const px = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1); if (px < 11) out.push('tiny text: ' + label(el) + ' ' + px.toFixed(1) + 'px'); }
+        // 13 the results total row in view above the pinned buttons, without scrolling (14 Dec: it sat under Play again on 375 x 667)
+        if (st === 'results') { const t = document.querySelector('table.res tr.tot'), br = document.querySelector('.modal.results .bigrow');
+          if (t && br && getComputedStyle(br).position === 'sticky' && R(t).bottom > R(br).top + 14) out.push('results total hidden under the buttons by ' + Math.round(R(t).bottom - R(br).top - 14) + 'px'); }
         // 11 a see-through label with an edge running under it (Raghav, 13 Dec: "you could see the line under the text banner due to opacity").
         //    Sample points inside each translucent plate; if the first thing behind it changes from point to point, an edge shows through.
         const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(pe);

@@ -49,6 +49,7 @@
 html{-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--paper-2);color:var(--ink);font-family:var(--font);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+h1,h2,h3,.joinmsg{text-wrap:balance} p,li,.lede,.note,.waitnote,.muted{text-wrap:pretty}   /* no word left alone on a last line */
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ht-page:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:12px}   /* a How to play page takes focus so a keyboard can scroll it */
 .modal:focus{outline:none}   /* a sheet takes focus when it opens, for screen readers; no ring */
@@ -163,7 +164,8 @@ a.btn{text-decoration:none}
 .namerow{display:flex;gap:10px;align-items:center}
 .jl{font-size:15px;font-weight:700;color:var(--ink-2)}
 .joinmsg{min-height:20px;font-size:15px;font-weight:700;color:var(--bad);text-align:center}
-.netbar{position:absolute;left:0;right:0;top:0;z-index:80;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bad);color:#fff;font-weight:700;font-size:15px;text-align:center}
+.netbar{position:absolute;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 5px);transform:translateX(-50%);z-index:80;min-height:44px;width:max-content;max-width:calc(100% - 140px);
+  display:flex;align-items:center;padding:4px 16px;border-radius:999px;background:var(--bad);color:#fff;box-shadow:var(--e2);font-weight:700;font-size:14px;line-height:1.2;text-align:center}   /* over the score, so the menu (to leave) and help stay free */
 .away{position:absolute;left:-5px;bottom:-3px;font-size:12px;line-height:1;background:var(--bad);color:#fff;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
 
 /* ---------- cards ---------- */
@@ -408,7 +410,7 @@ a.btn{text-decoration:none}
 table.res{border-collapse:collapse;width:100%;font-size:15px;margin-top:10px}
 table.res th,table.res td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 table.res th{font-size:14px;color:var(--ink-2)}
-table.res th:first-child,table.res td:first-child{text-align:left;color:var(--ink-2)}
+table.res th:first-child,table.res td:first-child{text-align:left;color:var(--ink-2);white-space:nowrap}
 table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-bottom:0;padding-top:12px}
 .modal .winner{font-family:var(--font-display);font-size:28px;font-weight:600;text-align:center;margin:4px 0 2px;line-height:1.15;letter-spacing:normal}
 .dragghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-120%) rotate(-4deg);filter:drop-shadow(0 12px 16px rgba(33,26,21,.3))}
@@ -759,7 +761,8 @@ a.row{text-decoration:none;color:inherit}
 .rated b{font-size:17px}
 .rated.up{background:rgba(46,139,87,.12);color:#1E6B42}
 .rated.down{background:rgba(179,38,30,.08);color:#8C1D18}
-button.rated{border:0;cursor:pointer;color:var(--accent)}
+button.rated{border:0;cursor:pointer;color:var(--accent);display:block;text-align:center;text-wrap:balance;line-height:1.3}   /* the trophy flows with the words, so on a narrow phone they wrap beside it, not under it */
+button.rated .ic{display:inline-block;vertical-align:-4px;margin-right:6px}
 
 /* ---------- LOOKS AND THE SUPPORTER PACK (js/shop.js) ---------- */
 .lookbox{background:var(--surface);border-radius:var(--r-l);padding:12px 12px 14px;box-shadow:var(--e1);display:flex;flex-direction:column;gap:14px}
@@ -963,4 +966,10 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
   .modal.results .bigrow{position:sticky;bottom:-20px;z-index:3;margin:8px -20px -20px;padding:14px 20px 16px;gap:8px;
     background:linear-gradient(rgba(255,247,239,0),#FFF7EF 14px)}
   .modal.results .bigrow .btn{min-height:46px}
+}
+@media (max-height:680px){ .modal.results .fin{height:58px;margin-bottom:6px} }    /* 360 x 640: the total stays above the buttons */
+@media (max-height:600px){                                                          /* 4-inch phones: the picture goes, the numbers stay */
+  .modal.results .fin{display:none}
+  .modal.results .winner{font-size:23px;margin-top:0}
+  table.res th,table.res td{padding:4px 6px}
 }
