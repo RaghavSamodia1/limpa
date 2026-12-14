@@ -10,7 +10,7 @@ let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core
 const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
+const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
@@ -34,13 +34,14 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
-        const steps = st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // full: play on until your team has 9 melds (a crowded mat)
+        const steps = st === 'table' ? 4000 : st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // table: play to the end, then "View table"   // full: play on until your team has 9 melds (a crowded mat)
         for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; if (st === 'full' && G.teams[0].melds.length >= 9) break; if (st === 'last' && G.finalTurn && G.turn === 0 && G.phase === 'draw') break; /* last: the stack is empty, your draw (the big piles and a hint) */ const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
-        if (st !== 'results' && st !== 'last') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
+        if (st !== 'results' && st !== 'last' && st !== 'table') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
         if (st === 'full') { G.teams[0].deckStatus = 'claimed'; G.teams[0].deckUsed = false; G.mustUse = G.seats[0].hand[0].id; }   // both hint lines under the switcher, which push it up into the mat
         G.seats[0].bot = false; UI.botDelay = 1e9;
         Object.assign(UI, { screen: 'game', viewer: 0, spinning: false, dealing: false, order: {}, peek: st === 'late' ? 'all' : null, deadline: st === 'draw' ? Date.now() + 42000 : null });
         if (st === 'results') UI.modal = { type: 'results', seen: true };
+        if (st === 'table') G.seats[0].hand.length = 0;   // you went out: no hand, the table takes its room (Raghav, 14 Dec 2026)
         if (st === 'menuSheet') UI.modal = { type: 'menu' };
         if (st === 'pass') { G.seats[1].bot = false; UI.cover = 1; }
         UI.sel.clear(); if (st === 'play') UI.sel.add(G.seats[0].hand[0].id);

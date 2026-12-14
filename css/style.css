@@ -332,6 +332,7 @@ a.btn{text-decoration:none}
 .iconbtn{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
   background:rgba(255,255,255,.7);box-shadow:none;color:var(--ink);font-weight:700;font-size:20px}
 .iconbtn i{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink)}
+.hud .iconbtn .ic{width:22px;height:22px;stroke-width:2.4}   /* the final table's back arrow, as bold as the menu's bars */
 .scorebar{flex:1;display:flex;justify-content:center;align-items:center;gap:4px;min-width:0}
 .vs{font-family:var(--font-display);font-style:italic;font-size:15px;color:var(--ink-3);padding:0 2px}
 .score{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:86px;background:transparent;border-radius:999px;padding:3px 16px 3px 28px;white-space:nowrap;box-shadow:none;color:var(--ink)}
