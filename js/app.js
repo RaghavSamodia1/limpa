@@ -1912,6 +1912,6 @@ if (window.Social) Social.init();
 render();
 { // the loading screen stays long enough to be seen (not a flash), then fades into the menu
   const sp = document.getElementById('splash');
-  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 380); }, Math.max(0, 1100 - performance.now())); }
+  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 440); }, Math.max(0, 1100 - performance.now())); }
 }
 })();
