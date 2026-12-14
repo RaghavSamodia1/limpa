@@ -431,7 +431,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
   .rotate .ph{font-size:52px;transform:rotate(-90deg);animation:rot 1.8s infinite}
 }
 @keyframes rot{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}   /* ::before/::after too, and a loop runs once instead of every frame */
   .hc.must::before,.stackcard.can::before,.topdis.can::before,.hc.hintc::before,.meld.hintm::before,.stackcard.hintg::before,.topdis.hintg::before,.seat.turn .nm::before{animation:none;opacity:1}}
 .score .n{transform-origin:left center}
 /* ---------------- how a game ends ----------------

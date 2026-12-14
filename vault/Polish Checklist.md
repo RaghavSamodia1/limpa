@@ -15,7 +15,7 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - **Only `transform`/`translate`/`scale`/`opacity` move.** Never width, height, top, left.
 - **Loops on one clock.** A redraw must not restart a pulse: use the `--sync12/14/16` negative delays.
 - **Computers wait for the table to settle** before they move (`UI.viewSettle`), so a redraw doesn't cut a glide.
-- **Reduced motion:** no flights, no holds, no glides; opacity changes may stay.
+- **Reduced motion:** no flights, no holds, no glides; opacity changes may stay. The rule covers `::before`/`::after` too, and sets loops to one run (`animation-iteration-count:1`), or a 0.01 ms loop flickers forever. Check: `reducedMotion:'reduce'` in Playwright, then `document.getAnimations()` should be empty a second after the deal.
 - Measure: `node tools/measure-smoothness.js . 40 4` should show no `TELEPORT` and few cuts (13 Dec: 30 cuts in 40 s at 4x slow CPU, all mid-glide hand-offs, no teleports).
 - Drag: nothing jumps at pick-up or drop. Moves start from the finger (`UI.dragFrom` feeds `snapshot()`), a drop that changes nothing glides home (`dragHome`). When you touch the drag code, record a reorder, a refused meld add, a throw and a miss on video and look at the frames.
 
