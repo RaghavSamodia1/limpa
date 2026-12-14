@@ -47,5 +47,6 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Every sheet is a dialog named by its title (`role="dialog"`, `aria-modal`, `aria-labelledby`, set in `render()` for any `.ov > .modal`); focus moves into it when it opens; the screen behind is `inert` while it is open; Escape closes it (like Android's back button).
 - Headings go down one level at a time: a screen's h1, then h2 section titles; a sheet's h2, then h3. The app sits in `<main id="app">`. Cards in flight are `aria-hidden` (the real card is already in place).
 - Scroll areas a keyboard can reach: How to play's pages take focus. The game's meld areas scroll by touch only (a focusable area inside the tilted table could scroll it on focus).
+- Check a crowded table with every hint line showing (`full` in the screen check): hints under the view switcher push it up over the mat, and check 14 fails if any meld stays under it after scrolling.
 - `node tools/check-screens.js` runs axe-core's rules on the iPhone size when it is installed (`npm i --no-save axe-core@4.10.2`). 14 Dec: no violations on all 16 screens.
 - Copy uses the `…` character.

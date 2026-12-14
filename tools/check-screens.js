@@ -1,7 +1,7 @@
 // Opens every screen at five phone sizes (320 to 430 px wide) and reports layout problems: decorations spilling out of
 // cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
 // to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
-// scrolling at all, and (with axe-core installed) accessibility rules.
+// scrolling at all, melds hidden under the view switcher, and (with axe-core installed) accessibility rules.
 // node tools/check-screens.js [screenshotFolder] [--long]
 const { chromium } = require('playwright');
 // 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
@@ -10,7 +10,7 @@ let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core
 const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
+const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'full', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
@@ -33,9 +33,10 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
-        const steps = st === 'late' || st === 'results' ? 400 : 60;
-        for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
+        const steps = st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // full: play on until your team has 9 melds (a crowded mat)
+        for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; if (st === 'full' && G.teams[0].melds.length >= 9) break; const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
         if (st !== 'results') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
+        if (st === 'full') { G.teams[0].deckStatus = 'claimed'; G.teams[0].deckUsed = false; G.mustUse = G.seats[0].hand[0].id; }   // both hint lines under the switcher, which push it up into the mat
         G.seats[0].bot = false; UI.botDelay = 1e9;
         Object.assign(UI, { screen: 'game', viewer: 0, spinning: false, dealing: false, order: {}, peek: st === 'late' ? 'all' : null, deadline: st === 'draw' ? Date.now() + 42000 : null });
         if (st === 'results') UI.modal = { type: 'results', seen: true };
@@ -83,6 +84,13 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         // 13 the results total row in view above the pinned buttons, without scrolling (14 Dec: it sat under Play again on 375 x 667)
         if (st === 'results') { const t = document.querySelector('table.res tr.tot'), br = document.querySelector('.modal.results .bigrow');
           if (t && br && getComputedStyle(br).position === 'sticky' && R(t).bottom > R(br).top + 14) out.push('results total hidden under the buttons by ' + Math.round(R(t).bottom - R(br).top - 14) + 'px'); }
+        // 14 the last row of melds clear of the view switcher, with the mat scrolled to its end (14 Dec: on a full mat the
+        //    switcher floated over the bottom row, and scrolling could not bring it out)
+        const swr = document.querySelector('.cta .views');
+        if (swr && vis(swr) && !document.querySelector('#app > .ov')) document.querySelectorAll('.zone').forEach((z) => { if (!vis(z)) return;
+          const keep = z.scrollTop; z.style.scrollBehavior = 'auto'; z.scrollTop = 1e6; const v = R(swr);
+          z.querySelectorAll('.meld').forEach((m) => { const r = R(m); if (r.right > v.left && r.left < v.right && r.bottom > v.top + 2) out.push('meld under the view switcher by ' + Math.round(r.bottom - v.top) + 'px: ' + z.id); });
+          z.scrollTop = keep; z.style.scrollBehavior = ''; });
         // 11 a see-through label with an edge running under it (Raghav, 13 Dec: "you could see the line under the text banner due to opacity").
         //    Sample points inside each translucent plate; if the first thing behind it changes from point to point, an edge shows through.
         const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(pe);
@@ -100,6 +108,8 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
           for (let a = el.parentElement; a && a.id !== 'app'; a = a.parentElement) {
             for (const ps of ['::before', '::after']) { const p = getComputedStyle(a, ps), pb = rgb(p.backgroundColor);
               if (p.content === 'none' || p.content === 'normal' || p.position !== 'absolute' || (p.backgroundImage === 'none' && !(pb && pb.a > .05) && p.boxShadow === 'none')) continue;
+              // a soft glow (a gradient that fades out to nothing, like the sun behind the piles) has no edge to show through
+              if (!(pb && pb.a > .05) && p.boxShadow === 'none' && /gradient\(/.test(p.backgroundImage) && /(transparent|rgba\([^)]*,\s*0\))(\s+[\d.]+(px|%))?\)$/.test(p.backgroundImage)) continue;
               const ar = R(a), ac = getComputedStyle(a), x0 = ar.left + (parseFloat(ac.borderLeftWidth) || 0) + parseFloat(p.left), y0 = ar.top + (parseFloat(ac.borderTopWidth) || 0) + parseFloat(p.top), w = parseFloat(p.width), h = parseFloat(p.height);
               if (!(w > 0 && h > 0) || isNaN(x0) || isNaN(y0)) continue; const rd = p.borderTopLeftRadius.split(' ');
               shapes.push({ x0, y0, x1: x0 + w, y1: y0 + h, rx: Math.min(w / 2, len(rd[0], w)), ry: Math.min(h / 2, len(rd[1] || rd[0], h)) }); }

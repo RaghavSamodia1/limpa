@@ -948,12 +948,19 @@ const MELD_MAX = 80, MELD_MIN = 32, MELD_MIN_ALL = 28;
 function fitMelds() {
   let worst = 1;
   const all = !!app.querySelector('.game.show-own.show-opp');
+  const views = app.querySelector('.cta .views'), vTop = views ? views.getBoundingClientRect().top : Infinity;
   app.querySelectorAll('.zone').forEach((zone) => {
     const melds = zone.querySelector('.melds'), first = melds && melds.querySelector('.tc');
     if (!first || !zone.offsetParent) return;                 // nothing to fit while a mat is hidden
+    // The view switcher (and a hint under it) floats over the near edge of the table: leave that much room at the
+    // bottom of the mat, so the last row of melds fits above it instead of under it. The mat is tilted, so the
+    // overlap on screen is turned back into the mat's own pixels.
+    const zr = zone.getBoundingClientRect(), k = zr.height / (zone.offsetHeight || 1) || 1;
+    const pad = Math.max(10, Math.ceil((zr.bottom - vTop + 8) / k));
+    zone.style.paddingBottom = pad + 'px';
     // Most redraws leave a mat's melds as they were (a draw, a throw, the other team's move): reuse the size found last
     // time instead of measuring the layout again (the search was a fifth of all the work on a phone during play)
-    const sig = [all, UI.tilt, zone.clientWidth, zone.clientHeight, ...[...melds.children].map((m) => m.querySelectorAll('.tc').length)].join(',');
+    const sig = [all, UI.tilt, zone.clientWidth, zone.clientHeight, pad, ...[...melds.children].map((m) => m.querySelectorAll('.tc').length)].join(',');
     const ck = zone.parentElement ? zone.parentElement.className : 'z', hit = FIT_CACHE.get(ck);
     if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
     const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
@@ -971,6 +978,8 @@ function fitMelds() {
     for (let i = 0; i < 6; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
     done(lo.toFixed(1) + 'px', Math.min(1, lo / mw0));
   });
+  // a mat that still scrolls takes keyboard focus, so arrow keys can scroll it
+  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight + 1) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
   return worst;
 }
 const FIT_CACHE = new Map();
@@ -1237,7 +1246,7 @@ function renderGame() {
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
       <span class="zlabel">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
-      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}"><div class="melds">${melds}</div></div></div>`;
+      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}" role="region" aria-label="${esc(T.name)} melds"><div class="melds">${melds}</div></div></div>`;
   };
 
   const canDraw = myTurn && G.phase === 'draw' && G.stack.length;
@@ -1358,7 +1367,7 @@ function renderGame() {
     </div>
     <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
     <div class="dock">
-      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3">🟠 Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
+      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3"><i class="xdi" aria-hidden="true"></i>Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
       <div class="actions">${meBlock}${ctl}</div>
       <div class="handwrap">${handHTML}</div>
     </div>
