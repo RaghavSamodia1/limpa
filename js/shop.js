@@ -111,11 +111,11 @@
     else sell = `<p class="fine">The Supporter pack, which opens every card back and table colour, is in the App Store and Google Play apps.</p>`;
     const tips = S.store ? `<div class="tips">${TIPS.map((id) => `<button class="btn ghost sm" data-act="shopBuy" data-id="${id}" ${S.busy || !S.ready ? 'disabled' : ''}>${L.esc(TIP_NAME[id])}${price(id) ? ' · ' + L.esc(price(id)) : ''}</button>`).join('')}</div>
         <div class="rows"><button class="row" data-act="shopRestore" ${S.busy ? 'disabled' : ''}>${L.ic('restore')}<span class="rl">Restore purchases<small>Bought the pack before? Get it back</small></span></button></div>` : '';
-    return `<h3 class="sh">Looks</h3>
+    return `<h2 class="sh">Looks</h2>
       <div class="lookbox">${preview(cur)}
         <div><p class="lk-h">Card back<b>${cur.back.name}</b></p>${swatches(BACKS, 'back', cur.back.id)}</div>
         <div><p class="lk-h">Table<b>${cur.table.name}</b></p>${swatches(TABLES, 'table', cur.table.id)}</div></div>
-      <h3 class="sh">Support the game</h3>${sell}${tips}`;
+      <h2 class="sh">Support the game</h2>${sell}${tips}`;
   }
 
   function act(name, el) {

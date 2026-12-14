@@ -780,7 +780,7 @@ function snapshot() {
   return { viewer: UI.drawnViewer, view: UI.lastView, shown, matAt, scores: [0, 1].map((i) => { const e = app.querySelector('.score.t' + i + ' .n'); return e ? +e.textContent : null; }), cards, stack: stack && geom(stack, false), deck: deck && geom(deck, false) };
 }
 function launch(node, from, to, delay, fade, done) {
-  const w = document.createElement('div'); w.className = 'fly';
+  const w = document.createElement('div'); w.className = 'fly'; w.setAttribute('aria-hidden', 'true');   // a copy in flight: the real card is already in place
   w.style.cssText = `width:${to.nw}px;height:${to.nh}px;left:${to.cx - to.nw / 2}px;top:${to.cy - to.nh / 2}px`;
   const tf = (g, d) => `translate(${d ? g.cx - to.cx : 0}px,${d ? g.cy - to.cy : 0}px) rotate(${g.rot}deg) scale(${(g.pw / to.nw).toFixed(3)}) rotateX(${g.tilt}deg)`;
   w.style.transform = tf(from, true);                          // parked where it starts until the new layout is on screen
@@ -988,12 +988,21 @@ function render(carry) {
   const closing = carry ? carry.closing : UI.lastModalKey && !UI.modal ? app.querySelector(':scope > .ov') : null;
   if (closing && !carry) closing.__scroll = [...closing.querySelectorAll('*')].filter((e) => e.scrollLeft || e.scrollTop).map((e) => [e, e.scrollLeft, e.scrollTop]);
   app.innerHTML = html;
+  const sheetOpen = !!app.querySelector(':scope > .ov');         // while a sheet is open, what's behind it can't be tabbed to or read
+  for (const c of app.children) if (!c.classList.contains('ov')) c.inert = sheetOpen;
   if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
   if (closing) { if (carry) app.appendChild(closing); else fadeOutSheet(closing); }   // (a second layout pass keeps the fading sheet)
   drawToasts();
   // a sheet or menu pops in when it opens, not again on every redraw while it stays open
   const mkey = UI.modal ? UI.modal.type + (UI.modal.seat === undefined ? '' : '') : '';
   if (mkey && mkey === UI.lastModalKey) app.querySelectorAll('.modal,.ov').forEach((e) => { e.style.animation = 'none'; });
+  // every sheet is a dialog named by its title, so a screen reader reads it on its own; focus moves into it when it opens
+  app.querySelectorAll(':scope > .ov > .modal').forEach((m, i) => {
+    if (!m.hasAttribute('role')) m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true'); m.tabIndex = -1;
+    const h = m.querySelector('h2'); if (h && !m.hasAttribute('aria-label')) { h.id = h.id || 'sheet' + i; m.setAttribute('aria-labelledby', h.id); }
+  });
+  if (mkey && mkey !== UI.lastModalKey) UI.sheetFocus = true;   // (moved in at the end: a game can lay itself out twice)
   UI.lastModalKey = mkey;
   // glows and pulses run on one clock, so a redraw picks them up mid-beat instead of restarting them
   const now = performance.now();
@@ -1014,6 +1023,7 @@ function render(carry) {
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
   if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing }); return; }
   if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
+  if (UI.sheetFocus) { UI.sheetFocus = false; const m = app.querySelector(':scope > .ov > .modal'); if (m) m.focus({ preventScroll: true }); }
   UI.drawnViewer = UI.viewer;
   hideFlying();
   if (window.Social) Social.afterRender();
@@ -1490,12 +1500,12 @@ function renderModal() {
     const pen = (x) => x.penalties.length ? x.penalties.map((p)=>`${p.pts}<small class="penwhy">${esc(p.reason)}</small>`).join('<br>') : '0';
     return `<div class="ov">${bits}<div class="modal results ${play ? 'play' : ''}">
       ${scene}
-      <div class="winner">${win}</div>
+      <h2 class="winner">${win}</h2>
       <div class="finline">${line}</div>
       ${window.Social ? Social.resultLine() : ''}
       <div class="muted" style="text-align:center;font-size:12px">${R.reason==='out'?esc(G.seats[R.outSeat].name)+' went out':'The centre stack ran out'}</div>
       <table class="res">
-        <tr><th></th><th>${teamSuit(0)} ${esc(b[0].name)}</th><th>${teamSuit(1)} ${esc(b[1].name)}</th></tr>
+        <tr><td></td><th scope="col">${teamSuit(0)} ${esc(b[0].name)}</th><th scope="col">${teamSuit(1)} ${esc(b[1].name)}</th></tr>
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
         <tr><td>Impure melds</td><td>${b[0].impure}</td><td>${b[1].impure}</td></tr>
         <tr><td>Timpas</td><td>${b[0].timpas}</td><td>${b[1].timpas}</td></tr>
@@ -1542,21 +1552,21 @@ function howtoHTML(page) {
         <ul class="ht-check">${tick('Extra deck claimed')}${tick('One of its cards melded')}${tick('2 complete melds')}${tick('1 of them pure')}</ul></div>`,
       l: ['Empty your hand by melding: you take your team\'s extra deck and keep playing. Empty it with your throw: you get it next turn.', 'With all four ticks, meld every card (or all but one and throw it) to <b>go out</b>: +100 and the game ends.', 'If the centre runs out while a team\'s deck is unclaimed, it is shuffled in: that team gets −100 and can\'t go out.'] },
   ];
-  const pg = pages.map((x, i) => `<section class="ht-page" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
-      <h4 class="ht-t">${x.t}</h4><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
-  const all = `<section class="ht-page ht-all" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h4 class="ht-t">Every rule</h4>
-    <h5>Setup</h5><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
+  const pg = pages.map((x, i) => `<section class="ht-page" tabindex="0" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
+      <h3 class="ht-t">${x.t}</h3><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
+  const all = `<section class="ht-page ht-all" tabindex="0" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h3 class="ht-t">Every rule</h3>
+    <h4>Setup</h4><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
     <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
-    <h5>Your turn</h5><ul><li><b>Draw</b> (60 s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead. Run out of time and the game draws and throws for you.</li>
+    <h4>Your turn</h4><ul><li><b>Draw</b> (60 s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead. Run out of time and the game draws and throws for you.</li>
     <li><b>Meld</b>: select 3+ cards, and <b>New</b> turns into <b>Place ✓</b> when valid. Drag cards onto a team meld to add them (invalid moves shake).</li>
     <li><b>Throw</b> one card (or drag it onto the discard pile) to end your turn.</li></ul>
-    <h5>Melds</h5><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
+    <h4>Melds</h4><ul><li><b>Sequence</b>: same suit, in order (A high or low, no wrap). <b>Set</b>: same rank, max 3 sets per team.</li>
     <li>Wildcards: Jokers and 2s. <b>Only one wildcard per meld.</b> A 2 in its own place in its own suit (e.g. 3<span class="r">♥</span> 2<span class="r">♥</span> A<span class="r">♥</span>) is a natural card.</li>
     <li>Drag a wildcard to the exact spot on a meld (a yellow bar shows where it lands). When a natural card takes a wildcard's spot, the wildcard shifts to the low end, or the high end if needed; if neither works, the move is blocked. Wildcards can't otherwise be moved, swapped back, or moved between melds.</li>
     <li>7+ cards = complete, scored at end of turn: pure 200, impure 100 (an impure meld stays impure).</li>
     <li><b>Adding a wildcard to a completed pure meld</b> makes it impure. You'll be asked to confirm; it drops to 100 at the end of the turn and no longer counts as your pure meld.</li>
     <li><b>Timpa</b>: all 13 cards of one suit with no wildcard = 500. A Timpa is locked. A 13-card sequence with a wildcard is impure (100) and closed.</li></ul>
-    <h5>Extra deck and going out</h5><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
+    <h4>Extra deck and going out</h4><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
     <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure. Until then the game won't let you meld your hand down to 0 or 1 cards.</li>
     <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
     <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul></section>`;
@@ -1758,6 +1768,8 @@ app.addEventListener('input', (e) => {
   }
 });
 app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'gidIn') app.querySelector('[data-act="doJoin"]').click(); });
+document.addEventListener('keydown', (e) => {   // Escape closes a sheet, like Android's back button
+  if (e.key !== 'Escape' || !UI.modal) return; const b = app.querySelector(':scope > .ov [data-act="close"]'); if (b) { e.preventDefault(); b.click(); } });
 document.addEventListener('keydown', (e) => { if (UI.modal && UI.modal.type === 'rules' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) howPage((UI.modal.page | 0) + (e.key === 'ArrowRight' ? 1 : -1), true); });
 
 /* ---------------- drag & drop ---------------- */

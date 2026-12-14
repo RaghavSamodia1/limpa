@@ -1,9 +1,12 @@
 // Opens every screen at five phone sizes (320 to 430 px wide) and reports layout problems: decorations spilling out of
 // cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
-// to read, see-through labels with an edge under them, screens that can't scroll to their end, and the menu or New game
-// scrolling at all.
+// to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
+// scrolling at all, and (with axe-core installed) accessibility rules.
 // node tools/check-screens.js [screenshotFolder]
 const { chromium } = require('playwright');
+// 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
+//    Its contrast rule is off: check 7 does contrast against the real backgrounds.
+let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
 const OUT = process.argv[2];
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
@@ -110,6 +113,11 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         return [...new Set(out)];
       }, st);
       for (const i of issues) (found[i] = found[i] || []).push(tag + '/' + st);
+      if (AXE && tag === 'iPhone') {
+        await pg.addScriptTag({ content: AXE });
+        const v = await pg.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((x) => 'a11y ' + x.impact + ': ' + x.help + ' (' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ') + ')'));
+        for (const i of v) (found[i] = found[i] || []).push(tag + '/' + st);
+      }
       if (OUT) await pg.screenshot({ path: `${OUT}/${tag}-${st}.png` });
     }
     if (errs.length) found['PAGE ERROR ' + errs[0]] = [tag];

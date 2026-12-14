@@ -98,7 +98,7 @@
         ${spark(S.hist)}
       </div>
       <div class="stats4"><div><b>${p.games}</b><small>Games</small></div><div><b>${wr}</b><small>Won</small></div><div><b>${n(p.peak)}</b><small>Best</small></div><div><b>${p.games ? '#' + n(p.rank) : '–'}</b><small>Rank</small></div></div>
-      <h3 class="sh">Your duos</h3>
+      <h2 class="sh">Your duos</h2>
       ${duos ? `<div class="lboard">${duos}</div>` : '<p class="empty sm">Play ranked online with a friend as your partner, both signed in, and the two of you get a duo rating.</p>'}
       <div class="codecard"><span><small>Your friend code</small><b>${esc(p.friend_code)}</b></span><button class="btn sm ghost" data-act="shareCode">${ic('share')}Share</button></div>
       <div class="rows navrows">
@@ -151,9 +151,9 @@
     return screen('friends', `${top('Friends')}
       <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
-      ${inv ? `<h3 class="sh">Invites</h3><div class="flist">${inv}</div>` : ''}
-      ${req ? `<h3 class="sh">Friend requests</h3><div class="flist">${req}</div>` : ''}
-      <h3 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h3>
+      ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
+      ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
+      <h2 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h2>
       <div class="flist">${fr || '<p class="empty">No friends yet. Add someone by their name or friend code.</p>'}</div>
       ${box.sent.length ? `<p class="fine">Waiting for: ${box.sent.map(esc).join(', ')}</p>` : ''}`);
   }
@@ -181,10 +181,10 @@
       : `<div class="rows"><button class="row" data-act="goAcct">${ic('user')}<span class="rl">Sign in<small>For your rating, the leaderboard and friends</small></span>${ic('chev', 'go')}</button></div>`;
     const shop = root.Shop && root.Shop.settingsHTML ? root.Shop.settingsHTML() : '';
     return screen('settings', `${top('Settings')}
-      <h3 class="sh">Account</h3>${acctRows}
-      <h3 class="sh">Game</h3>${L.settingsRows()}
+      <h2 class="sh">Account</h2>${acctRows}
+      <h2 class="sh">Game</h2>${L.settingsRows()}
       ${shop}
-      <h3 class="sh">About</h3><div class="rows">
+      <h2 class="sh">About</h2><div class="rows">
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>

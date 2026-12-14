@@ -50,6 +50,8 @@ html{-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--paper-2);color:var(--ink);font-family:var(--font);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ht-page:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:12px}   /* a How to play page takes focus so a keyboard can scroll it */
+.modal:focus{outline:none}   /* a sheet takes focus when it opens, for screen readers; no ring */
 input{font:inherit;color:var(--ink);-webkit-user-select:text;user-select:text}
 #app{height:100vh;height:100dvh;width:var(--appw);margin:0 auto;position:relative;overflow:hidden;background:var(--sky)}
 .muted{color:var(--ink-2)}
@@ -386,7 +388,7 @@ a.btn{text-decoration:none}
 .modal::before{content:"";position:absolute;left:50%;top:9px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:rgba(var(--ink-rgb),.14)}
 @keyframes sheet{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
 .modal h2{margin:0 0 12px;font-family:var(--font-display);font-size:26px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
-.modal h3{margin:20px 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.modal h3:not(.ht-t){margin:20px 0 8px;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
 .modal p,.modal li{font-size:16px;line-height:1.5}
 .modal ul,.modal ol{padding-left:20px;margin:4px 0}
 .modal li+li{margin-top:4px}
@@ -408,7 +410,7 @@ table.res th,table.res td{padding:9px 6px;border-bottom:1px solid var(--line);te
 table.res th{font-size:14px;color:var(--ink-2)}
 table.res th:first-child,table.res td:first-child{text-align:left;color:var(--ink-2)}
 table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-bottom:0;padding-top:12px}
-.winner{font-family:var(--font-display);font-size:28px;font-weight:600;text-align:center;margin:4px 0 2px;line-height:1.15}
+.modal .winner{font-family:var(--font-display);font-size:28px;font-weight:600;text-align:center;margin:4px 0 2px;line-height:1.15;letter-spacing:normal}
 .dragghost{position:fixed;pointer-events:none;z-index:100;transform:translate(-50%,-120%) rotate(-4deg);filter:drop-shadow(0 12px 16px rgba(33,26,21,.3))}
 .dragghost .card{position:relative!important;left:0!important;top:0!important;margin:0!important;transform:none!important;animation:none!important}
 .dragghost .n{position:absolute;top:-8px;right:-8px;background:var(--ink);color:#fff;font-weight:700;border-radius:999px;padding:2px 7px;font-size:12px}
@@ -483,11 +485,11 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .room{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg font-family='Arial' font-size='22' fill='%23C2214F' fill-opacity='.06'%3E%3Ctext x='8' y='30'%3E%E2%99%A0%3C/text%3E%3Ctext x='68' y='34' transform='rotate(14 78 26)'%3E%E2%99%A5%3C/text%3E%3Ctext x='34' y='88' transform='rotate(-12 44 80)'%3E%E2%99%A3%3C/text%3E%3Ctext x='92' y='100'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E"),var(--sky);background-size:120px 120px,auto}
 #app{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg font-family='Arial' font-size='22' fill='%23C2214F' fill-opacity='.06'%3E%3Ctext x='8' y='30'%3E%E2%99%A0%3C/text%3E%3Ctext x='68' y='34' transform='rotate(14 78 26)'%3E%E2%99%A5%3C/text%3E%3Ctext x='34' y='88' transform='rotate(-12 44 80)'%3E%E2%99%A3%3C/text%3E%3Ctext x='92' y='100'%3E%E2%99%A6%3C/text%3E%3C/g%3E%3C/svg%3E"),var(--sky);background-size:120px 120px,100% 100%}
 .game .room{background-image:none}
-.modal h3{display:flex;align-items:center;gap:8px}
-.modal h3::before{content:"";width:.95em;height:.95em;flex:none;background:var(--ink);-webkit-mask:var(--mS) center/contain no-repeat;mask:var(--mS) center/contain no-repeat}
-.modal h3:nth-of-type(4n+2)::before{background:#C8243C;-webkit-mask-image:var(--mH);mask-image:var(--mH)}
-.modal h3:nth-of-type(4n+3)::before{-webkit-mask-image:var(--mC);mask-image:var(--mC)}
-.modal h3:nth-of-type(4n)::before{background:#C8243C;-webkit-mask-image:var(--mD);mask-image:var(--mD)}
+.modal h3:not(.ht-t){display:flex;align-items:center;gap:8px}
+.modal h3:not(.ht-t)::before{content:"";width:.95em;height:.95em;flex:none;background:var(--ink);-webkit-mask:var(--mS) center/contain no-repeat;mask:var(--mS) center/contain no-repeat}
+.modal h3:not(.ht-t):nth-of-type(4n+2)::before{background:#C8243C;-webkit-mask-image:var(--mH);mask-image:var(--mH)}
+.modal h3:not(.ht-t):nth-of-type(4n+3)::before{-webkit-mask-image:var(--mC);mask-image:var(--mC)}
+.modal h3:not(.ht-t):nth-of-type(4n)::before{background:#C8243C;-webkit-mask-image:var(--mD);mask-image:var(--mD)}
 .ctl .status .dots::after{content:"";display:inline-block;width:.9em;height:.9em;margin-left:6px;vertical-align:-.1em;background:var(--suits4) 0 0/400% 100% no-repeat;animation:suits 1.6s steps(1) infinite;animation-delay:var(--sync16,0s)}
 @keyframes suits{0%{background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}}
 .empty::before{content:"";display:inline-block;width:.95em;height:.95em;margin-right:8px;vertical-align:-.12em;background:rgb(var(--tcrgb));-webkit-mask:var(--mC) center/contain no-repeat;mask:var(--mC) center/contain no-repeat}
@@ -924,7 +926,7 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
 .ht-check li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);margin:0}
 .ht-check .ic{width:18px;height:18px;flex:none;padding:3px;border-radius:50%;background:var(--good);color:#fff;box-sizing:border-box}
 /* 7 every rule */
-.ht-all h5{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.ht-all h4{margin:16px 0 6px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 .ht-all ul{padding-left:18px;margin:0;font-size:15px;line-height:1.45;color:var(--ink-2)}
 .ht-all li+li{margin-top:6px}
 .ht-all .ht-t{margin-top:4px}

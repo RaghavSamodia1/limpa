@@ -37,4 +37,8 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Contrast: `node tools/check-screens.js` walks every visible text against its nearest solid ground (4.5:1, 3:1 for large text; icons need 3:1). 13 Dec: clean after the How to play team chips became drawn icons and the extra-deck count badge moved to #CC4318.
 - Every button has a name; icon-only buttons have `aria-label`. Cards without one get `role="img"` and the card's name.
 - Focus rings visible (`:focus-visible`); status cues never colour only.
+- Every sheet is a dialog named by its title (`role="dialog"`, `aria-modal`, `aria-labelledby`, set in `render()` for any `.ov > .modal`); focus moves into it when it opens; the screen behind is `inert` while it is open; Escape closes it (like Android's back button).
+- Headings go down one level at a time: a screen's h1, then h2 section titles; a sheet's h2, then h3. The app sits in `<main id="app">`. Cards in flight are `aria-hidden` (the real card is already in place).
+- Scroll areas a keyboard can reach: How to play's pages take focus. The game's meld areas scroll by touch only (a focusable area inside the tilted table could scroll it on focus).
+- `node tools/check-screens.js` runs axe-core's rules on the iPhone size when it is installed (`npm i --no-save axe-core@4.10.2`). 14 Dec: no violations on all 16 screens.
 - Copy uses the `…` character.
