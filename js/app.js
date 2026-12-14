@@ -102,11 +102,15 @@ const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${suitSvg(
 function genId() { let s=''; for (let i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s; }
 function humans() { return UI.G ? UI.G.seats.map((s,i)=>s.bot?null:i).filter((i)=>i!==null) : []; }
 function toast(text, kind) {
-  const id = Math.random();
-  UI.toasts.push({ id, text, kind });
-  if (UI.toasts.length > 2) UI.toasts.shift();
+  const ms = Math.max(kind === 'err' ? 4000 : 2400, 1200 + String(text).length * 45);   // a longer message stays up longer
+  const drop = (id) => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); };
+  const same = UI.toasts.find((t) => t.text === text);
+  if (same) { clearTimeout(same.timer); same.timer = setTimeout(() => drop(same.id), ms); return; }   // the same message again (a second tap): keep it up, don't stack a copy
+  const t = { id: Math.random(), text, kind };
+  UI.toasts.push(t);
+  if (UI.toasts.length > 2) clearTimeout(UI.toasts.shift().timer);
   drawToasts();
-  setTimeout(() => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); }, kind === 'err' ? 4000 : 2400);
+  t.timer = setTimeout(() => drop(t.id), ms);
 }
 // Messages keep their own element across redraws (a redraw used to rebuild them, so each one popped in again on every move)
 function drawToasts() {

@@ -68,7 +68,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - **Top bar:** round icon buttons, white score chips with a team dot (your team tinted).
 - **Seat names:** white pills with a team dot; dark pill for whoever's turn it is.
 - **Dock:** paper sheet with a hairline top; view switcher as a segmented control.
-- **Settings:** list rows with real switches (label left, switch right). Toasts: dark snackbars (red for errors, green for good news).
+- **Settings:** list rows with real switches (label left, switch right). Toasts: dark snackbars (red for errors, green for good news). At most two at once; the same text again extends the one on screen; each stays max(2.4 s, or 4 s for errors, 1.2 s + 45 ms a letter).
 - **App icon:** see Sunrise above (`tools/make-icon.js`).
 - **Layout details:** the three name pills sit in one row under the top bar; the other players' face-down fans are kept in place but not drawn (cards still fly from that side); score chips are two lines (team name over score) so 3-digit scores never truncate; the All view tightens mats, piles and extra decks so an iPhone SE fits every meld.
 - **Card shape:** every card is 1 : 1.4 (hand cards 1 : 1.42). `--mh` is computed once on `:root`, so any rule that changes `--mw` must also set `--mh:calc(var(--mw)*1.4)`; forgetting it stretched the piles to 1 : 2.1 in the single-mat views (fixed, guarded by `test/layout.js`).
