@@ -971,7 +971,7 @@ function fitMelds() {
     if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
     const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
     const mw0 = Math.min(first.offsetWidth, MELD_MAX), lo0 = all ? MELD_MIN_ALL : MELD_MIN;
-    const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight + 1; };
+    const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight; };   // exact: 1 px of slack left mats that scrolled by 1 px
     let lo, hi;
     if (fits(mw0)) {                                           // room to spare: grow into it, up to the cap
       const top = Math.min(MELD_MAX, mw0 * 1.3);
@@ -985,7 +985,7 @@ function fitMelds() {
     done(lo.toFixed(1) + 'px', Math.min(1, lo / mw0));
   });
   // a mat that still scrolls takes keyboard focus, so arrow keys can scroll it
-  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight + 1) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
+  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
   return worst;
 }
 const FIT_CACHE = new Map();
@@ -1312,7 +1312,7 @@ function renderGame() {
     `<button class="vchip ${viewNow === v ? 'on' : ''}" data-act="peek" data-v="${v}" aria-pressed="${viewNow === v}">${t}</button>`).join('')}</div>`;
 
   const mid = `<div class="mid" id="piles" data-drop="discard">
-      <svg class="dir" viewBox="0 0 64 38" aria-hidden="true"><path d="M7 34C12 10 50 4 57 26" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M63 24 55 37 47 25z" fill="currentColor"/></svg>
+      <svg class="dir" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 25C6 9 25 4 32 15" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M37.1 11.8 36.8 22.6 26.9 18.2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       <div class="stackwrap">${G.stack.length
         ? `<div class="back stackcard ${canDraw ? 'can' : ''} ${hintOn && H.target === 'stack' ? 'hintg' : ''}" style="--th:${stackEdge(G.stack.length)}" ${canDraw ? 'data-act="draw" role="button" aria-label="Draw from centre"' : ''}></div>`
         : '<div class="slot">Empty</div>'}${G.stack.length ? `<span class="count" aria-label="${G.stack.length} cards left">${G.stack.length}</span>` : ''}</div>

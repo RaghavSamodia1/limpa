@@ -53,3 +53,5 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Online screens in tests and tools set `UI.net.role` (`host` or `guest`); `host: true` does nothing, so a fixture with it shows the guest's view.
 - `node tools/check-screens.js` runs axe-core's rules on the iPhone size when it is installed (`npm i --no-save axe-core@4.10.2`). 14 Dec: no violations on all 16 screens.
 - Copy uses the `…` character.
+- On the tilted table (a 3D scene), iPhone Safari can ignore z-index and draw a scrolling box over the labels on its edge. Keep backgrounds, borders and shadows off scrollers that have something on their edge; paint them on a layer that never scrolls (as the mats do with `.zonewrap::before`).
+- `fitMelds` fits exactly (`scrollHeight <= clientHeight`, no slack): 1 px of slack left mats that scrolled by 1 px.
