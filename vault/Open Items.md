@@ -21,3 +21,4 @@
 16. Store screenshots: make them from the demo build once the look is final (`docs/store/listing.md` lists the shots and sizes).
 17. Push notifications for invites when the app is closed (not in 1.0; invites only show while the app is open).
 21. **Forced dark mode on Android** (14 Dec): every page now says `<meta name="color-scheme" content="only light">`, which tells Chrome's "auto dark mode for web contents" and Samsung Internet's dark mode to leave the warm colours alone. Headless Chromium does not force dark, so check once on an Android phone with that setting on.
+22. **Mat label on iPhone** (14 Dec): check on Raghav's iPhone that the team name and the Extra deck tab now sit cleanly on the mat's edge (no line through them, not washed out) in the All view. Not reproducible here: headless Chrome always drew them right; the bug was Safari's.

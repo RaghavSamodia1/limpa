@@ -88,8 +88,9 @@ function cardHTML(c, cls, extra, inner) {
   cls = cls || '';
   const small = /\btc\b/.test(cls);
   const attrs = (extra || '') + ' data-cid="' + c.id + '"';
-  if (c.s === 'J') {
-    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
+  if (c.s === 'J') {   // drawn stars (a typed ★ comes from the phone's own font: on iPhone it was far bigger and covered JOKER)
+    const star = suitSvg('J');
+    return `<div class="card joker ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">${star}</span><span class="jl">JOKER</span><span class="cc">${star}</span>${inner || ''}</div>`;
   }
   const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
   const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${E.cardName(c)}"`;
@@ -738,7 +739,7 @@ function inset(side) {
 
 // One pass of layout maths: hand rows and fan, dock height, and how deep the table plane
 // must be so that its far edge lands just under the avatars after perspective is applied.
-function metrics(n, showHand) {
+function metrics(n, showHand, over) {
   const W = Math.min(app.clientWidth || window.innerWidth, 480), H = app.clientHeight || window.innerHeight;
   const hw = Math.max(58, Math.min(104, W * .215)), hh = hw * 1.42;
   const avail = W - 20 - hw;
@@ -749,7 +750,7 @@ function metrics(n, showHand) {
   const step = per > 1 ? Math.min(maxStep, avail / (per - 1)) : 0;
   const rowStep = hh * .5, R = hh * 4.5;
   const actH = 50, guideH = 46, safeB = inset('bottom'), safeT = inset('top');
-  const handH = (showHand ? hh * .95 + (rows - 1) * rowStep : hh * .62) + safeB * .35;
+  const handH = over && !n ? Math.max(14, safeB) : (showHand ? hh * .95 + (rows - 1) * rowStep : hh * .62) + safeB * .35;   // the final table, hand empty: the table takes its room
   const dockH = guideH + actH + handH;
   const c = Math.cos(UI.tilt * Math.PI / 180), s = Math.sin(UI.tilt * Math.PI / 180);
   const yb = H - (dockH - 30);                 // near edge of the table top, just under the dock edge
@@ -971,7 +972,7 @@ function fitMelds() {
     if (hit && hit.sig === sig) { melds.style.setProperty('--mw', hit.mw); worst = Math.min(worst, hit.ratio); return; }
     const done = (mw, ratio) => { melds.style.setProperty('--mw', mw); FIT_CACHE.set(ck, { sig, mw, ratio }); worst = Math.min(worst, ratio); };
     const mw0 = Math.min(first.offsetWidth, MELD_MAX), lo0 = all ? MELD_MIN_ALL : MELD_MIN;
-    const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight + 1; };
+    const fits = (mw) => { melds.style.setProperty('--mw', mw.toFixed(1) + 'px'); return zone.scrollHeight <= zone.clientHeight; };   // exact: 1 px of slack left mats that scrolled by 1 px
     let lo, hi;
     if (fits(mw0)) {                                           // room to spare: grow into it, up to the cap
       const top = Math.min(MELD_MAX, mw0 * 1.3);
@@ -985,7 +986,7 @@ function fitMelds() {
     done(lo.toFixed(1) + 'px', Math.min(1, lo / mw0));
   });
   // a mat that still scrolls takes keyboard focus, so arrow keys can scroll it
-  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight + 1) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
+  app.querySelectorAll('.zone').forEach((z) => { if (z.offsetParent && z.scrollHeight > z.clientHeight) z.tabIndex = 0; else z.removeAttribute('tabindex'); });
   return worst;
 }
 const FIT_CACHE = new Map();
@@ -1245,7 +1246,7 @@ function renderGame() {
   const showHand = !!UI.net || humans().length <= 1 || G.turn === viewer || G.phase === 'over';
   const playPhase = myTurn && G.phase === 'play';
   const cards = handOf(viewer);
-  const M = UI.M = metrics(cards.length, showHand);
+  const M = UI.M = metrics(cards.length, showHand, G.phase === 'over');
   setVars(M);
 
   const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}"><span class="tn">${esc(G.teams[t].name)}</span><span class="n">${E.teamScore(G.teams[t])}</span></span>`;
@@ -1312,7 +1313,7 @@ function renderGame() {
     `<button class="vchip ${viewNow === v ? 'on' : ''}" data-act="peek" data-v="${v}" aria-pressed="${viewNow === v}">${t}</button>`).join('')}</div>`;
 
   const mid = `<div class="mid" id="piles" data-drop="discard">
-      <svg class="dir" viewBox="0 0 64 38" aria-hidden="true"><path d="M7 34C12 10 50 4 57 26" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="M63 24 55 37 47 25z" fill="currentColor"/></svg>
+      <svg class="dir" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 25C6 9 25 4 32 15" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M37.1 11.8 36.8 22.6 26.9 18.2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       <div class="stackwrap">${G.stack.length
         ? `<div class="back stackcard ${canDraw ? 'can' : ''} ${hintOn && H.target === 'stack' ? 'hintg' : ''}" style="--th:${stackEdge(G.stack.length)}" ${canDraw ? 'data-act="draw" role="button" aria-label="Draw from centre"' : ''}></div>`
         : '<div class="slot">Empty</div>'}${G.stack.length ? `<span class="count" aria-label="${G.stack.length} cards left">${G.stack.length}</span>` : ''}</div>
@@ -1342,6 +1343,7 @@ function renderGame() {
       ${returnBtn ? `<button class="btn" data-act="returnPile" aria-label="Return the pile and draw instead">↩ Return</button>` : ''}
       <button class="btn ${newValid ? 'green place' : ''}" data-act="newMeld" id="newBtn" ${on && selCards.length >= 3 ? '' : 'disabled'}>${newValid ? 'Place ✓' : 'New meld'}</button>
       ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
+  else if (G.phase === 'over') ctl = `<span class="ctl"><button class="btn" data-act="results">Back to results</button></span>`;   // "View table" (Raghav, 14 Dec 2026: add a back button)
   else if (stage === 'watch' && UI.net && G.phase !== 'over' && !who.bot && !who.away && G.turn !== viewer) ctl = `<span class="ctl"><button class="btn" data-act="buzz" aria-label="Ring ${esc(who.name)}">🔔 Ring ${esc(who.name)}</button></span>`;
   else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? `<span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;lost connection</span></span>` : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${avaArt(who.avatar)}</span><span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span></span>`}</span></span>`;
   else ctl = '<span class="ctl"></span>';
@@ -1385,7 +1387,7 @@ function renderGame() {
       ${zone(myTeam, true)}
     </div></div>
     <div class="hud">
-      <button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>
+      ${G.phase === 'over' ? `<button class="iconbtn" data-act="results" aria-label="Back to results">${ic('back')}</button>` : '<button class="iconbtn" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>'}
       <div class="scorebar">${scoreChip(myTeam)}${G.ranked ? `<span class="vs rk" role="img" aria-label="Ranked game" title="Ranked game">${ic('trophy')}</span>` : '<span class="vs" aria-hidden="true">vs</span>'}${scoreChip(oppTeam)}</div>
       <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
     </div>
@@ -1732,6 +1734,7 @@ app.addEventListener('click', (e) => {
       broadcastLobby(); render(); break;
     }
     case 'menu': UI.modal = { type:'menu' }; render(); break;
+    case 'results': UI.modal = { type: 'results', seen: true }; render(); break;   // back from the final table (seen: the ending doesn't play again)
     case 'seatBot': {
       const i = +el.dataset.seat; G.seats[i].bot = !G.seats[i].bot; UI.lobby.seats[i].bot = G.seats[i].bot;
       if (G.ranked) { G.ranked = false; toast('Players changed, so this is now a practice game'); }   // else the computer could play your seat for you
@@ -1935,13 +1938,13 @@ window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, schedu
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;
-// in a game it opens the game menu, and only on the main menu does it leave the app.
+// in a game it opens the game menu (on the final table, the results), and only on the main menu does it leave the app.
 { const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (CapApp && CapApp.addListener) CapApp.addListener('backButton', () => {
     const app = document.getElementById('app');
     const tap = (sel) => { const el = app && app.querySelector(sel); if (el) { el.click(); return true; } return false; };
     if (UI.modal) { tap('.ov [data-act="close"]'); return; }
-    if (UI.screen === 'game') { UI.modal = { type: 'menu' }; render(); return; }
+    if (UI.screen === 'game') { UI.modal = UI.G && UI.G.phase === 'over' ? { type: 'results', seen: true } : { type: 'menu' }; render(); return; }
     if (tap('.topbar .iconbtn[data-act]') || tap('.roomback') || tap('.screen.join [data-act="home"]')) return;   // a screen's own back button
     if (UI.screen === 'menu') CapApp.exitApp();
   });

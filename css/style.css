@@ -197,10 +197,12 @@ a.btn{text-decoration:none}
 .card .face b{font-family:var(--font-display);font-weight:600;font-size:2.15em;line-height:1;font-style:italic}
 .card .face i{font-style:normal;font-size:.9em}
 .card.joker{background:radial-gradient(circle at 70% 70%,rgba(167,139,250,.30),rgba(167,139,250,0) 55%),linear-gradient(170deg,#fff 0,#F1E9FF 100%);color:var(--wild)}
-.card.joker .cr{font-size:1.15em;top:.12em}
-.card .jl{position:absolute;top:2.1em;left:0;width:var(--sw);display:flex;justify-content:center;font-size:.36em;font-weight:700;letter-spacing:.06em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
-.hc .jl{top:2.6em;font-size:.4em}
-.jk{position:absolute;right:.12em;bottom:.04em;font-size:2.3em;line-height:1;background:linear-gradient(135deg,#9B6BFF,#5A3BB0);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* the Joker keeps the other cards' layout: a star where the rank goes, JOKER where the suit goes, a big star in the middle.
+   Sizes in the card's em (top is in .jl's own em: 3.73 x .3 = 1.12, where .cs starts), ending above the "=6" tag. In vertical writing the cross axis is across, so align-items centres the letters under the star */
+.card.joker .cr{top:.16em}
+.card.joker .cr .sg{margin:0 auto;width:min(.86em,84%)}
+.card .jl{position:absolute;top:3.73em;left:0;width:var(--sw);display:flex;align-items:center;font-size:.3em;font-weight:800;letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
+.hc .jl{top:3.8em;font-size:.32em}
 .card.wild{background:linear-gradient(180deg,#fff 40%,var(--wild-soft) 100%)}
 .card .rep{position:absolute;left:2px;bottom:3px;font-size:.5em;background:var(--wild);color:#fff;padding:2px 4px;border-radius:5px;font-weight:700;letter-spacing:0}
 .card .xd{position:absolute;bottom:.3em;left:.3em;width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 0 .08em #fff}
@@ -250,7 +252,12 @@ a.btn{text-decoration:none}
 .game.show-opp .zonewrap.opp,.game.show-own .zonewrap.own{display:flex}
 .game.show-opp:not(.show-own) .zonewrap.opp{order:3}
 .game:not(.show-opp):not(.show-own) .plane{justify-content:center}
-.zone{flex:1;min-width:0;display:flex;gap:8px;border-radius:28px;padding:22px 10px 10px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;
+.zone{flex:1;min-width:0;display:flex;gap:8px;border-radius:28px;padding:22px 10px 10px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+/* The mat's colour and edge are a layer of the wrapper that never scrolls, under the team label and the extra-deck tab.
+   On the scrolling .zone, iPhone Safari drew them over the label and tab, so the mat's edge line ran through the team
+   name and washed it out (Raghav, 14 Dec 2026). The scroller is now clear: only its cards can be drawn. */
+.zonewrap{isolation:isolate}
+.zonewrap::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:28px;pointer-events:none;
   background:linear-gradient(165deg,rgba(var(--tcrgb),.20),rgba(var(--tcrgb),.07) 60%,rgba(255,255,255,.2)),rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 8px 22px rgba(var(--tcrgb),.14)}
 .zone::-webkit-scrollbar{display:none}
 .zlabel{position:absolute;left:50%;transform:translateX(-50%);top:-13px;z-index:3;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;
@@ -283,7 +290,7 @@ a.btn{text-decoration:none}
 .mid::before{content:"";position:absolute;left:50%;top:46%;width:calc(var(--mh)*3.4);height:calc(var(--mh)*3.4);transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;z-index:-1;
   background:radial-gradient(circle,rgba(255,236,190,.95) 0,rgba(255,196,140,.55) 38%,rgba(255,170,140,0) 70%)}
 .mid.hover{border-color:var(--accent);background:rgba(var(--accent-rgb),.10)}
-.dir{position:absolute;left:50%;top:-12px;width:calc(var(--mw)*1.7);height:auto;margin-left:calc(var(--mw)*-.85);color:rgba(194,33,79,.30);pointer-events:none}
+.dir{position:absolute;left:50%;top:calc(var(--mh)*.6 - var(--mw)*.36);width:calc(var(--mw)*.72);height:auto;margin-left:calc(var(--mw)*-.36);color:#EAA8A7;pointer-events:none}   /* deck to pile, in the gap between them: it reached over the empty slot, whose edge showed through it (Raghav, 14 Dec 2026). Solid, so nothing shows through */
 /* --pw is the pile card's width; its type and index strip scale with it, so the big Pile view is the same card, only larger */
 .stackwrap,.topwrap{--pw:calc(var(--mw)*1.2);position:relative;flex:none;width:var(--pw);height:calc(var(--mh)*1.2)}
 .stackcard,.topdis{position:absolute;left:0;top:0;width:100%;height:100%;font-size:calc(var(--pw)*.367);--sw:calc(var(--pw)*.417)}
@@ -312,9 +319,10 @@ a.btn{text-decoration:none}
 .game.show-own:not(.show-opp) .zonewrap.own .melds,.game.show-opp:not(.show-own) .zonewrap.opp .melds{--mw:clamp(56px,calc(var(--appw)*.18),72px)}
 .game.show-own:not(.show-opp) .mid,.game.show-opp:not(.show-own) .mid{--mw:clamp(30px,calc(var(--appw)*.085),42px);--mh:calc(var(--mw)*1.4);padding:0 12px 2px}
 .game.show-own:not(.show-opp) .mid .dir,.game.show-opp:not(.show-own) .mid .dir{display:none}
-.game.show-own.show-opp .mid{--mw:clamp(30px,calc(var(--appw)*.1),46px);--mh:calc(var(--mw)*1.4);padding-bottom:4px}
+.game.show-own.show-opp .mid{--mw:clamp(30px,calc(var(--appw)*.1),46px);--mh:calc(var(--mw)*1.4);padding-bottom:4px;gap:calc(var(--mw)*.9)}   /* room for the arrow */
 .game.show-own:not(.show-opp) .stackwrap .count,.game.show-opp:not(.show-own) .stackwrap .count{min-width:22px;height:22px;padding:0 5px;font-size:12px;right:-12px;bottom:-5px}
-.game.show-own.show-opp .zone{padding:18px 8px 6px;gap:6px}
+.game.show-own.show-opp .zone{padding:20px 8px 6px;gap:6px}   /* the first row's badges start below the team label */
+.game.show-own.show-opp .zonewrap:has(.xdeck) .zone{padding-top:26px}   /* and below the extra-deck tab */
 .game.show-own.show-opp .melds{gap:calc(var(--mw)*.2 + 10px) 8px}
 
 /* ---------- top bar and name pills ---------- */
@@ -324,6 +332,7 @@ a.btn{text-decoration:none}
 .iconbtn{width:44px;height:44px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
   background:rgba(255,255,255,.7);box-shadow:none;color:var(--ink);font-weight:700;font-size:20px}
 .iconbtn i{display:block;width:18px;height:2px;border-radius:2px;background:var(--ink)}
+.hud .iconbtn .ic{width:22px;height:22px;stroke-width:2.4}   /* the final table's back arrow, as bold as the menu's bars */
 .scorebar{flex:1;display:flex;justify-content:center;align-items:center;gap:4px;min-width:0}
 .vs{font-family:var(--font-display);font-style:italic;font-size:15px;color:var(--ink-3);padding:0 2px}
 .score{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:44px;min-width:86px;background:transparent;border-radius:999px;padding:3px 16px 3px 28px;white-space:nowrap;box-shadow:none;color:var(--ink)}

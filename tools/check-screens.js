@@ -10,7 +10,7 @@ let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core
 const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
+const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
@@ -34,13 +34,14 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
-        const steps = st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // full: play on until your team has 9 melds (a crowded mat)
+        const steps = st === 'table' ? 4000 : st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // table: play to the end, then "View table"   // full: play on until your team has 9 melds (a crowded mat)
         for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; if (st === 'full' && G.teams[0].melds.length >= 9) break; if (st === 'last' && G.finalTurn && G.turn === 0 && G.phase === 'draw') break; /* last: the stack is empty, your draw (the big piles and a hint) */ const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
-        if (st !== 'results' && st !== 'last') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
+        if (st !== 'results' && st !== 'last' && st !== 'table') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
         if (st === 'full') { G.teams[0].deckStatus = 'claimed'; G.teams[0].deckUsed = false; G.mustUse = G.seats[0].hand[0].id; }   // both hint lines under the switcher, which push it up into the mat
         G.seats[0].bot = false; UI.botDelay = 1e9;
         Object.assign(UI, { screen: 'game', viewer: 0, spinning: false, dealing: false, order: {}, peek: st === 'late' ? 'all' : null, deadline: st === 'draw' ? Date.now() + 42000 : null });
         if (st === 'results') UI.modal = { type: 'results', seen: true };
+        if (st === 'table') G.seats[0].hand.length = 0;   // you went out: no hand, the table takes its room (Raghav, 14 Dec 2026)
         if (st === 'menuSheet') UI.modal = { type: 'menu' };
         if (st === 'pass') { G.seats[1].bot = false; UI.cover = 1; }
         UI.sel.clear(); if (st === 'play') UI.sel.add(G.seats[0].hand[0].id);
@@ -60,8 +61,9 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
         // 4 overlaps between parts that must not touch
         const parts = [...document.querySelectorAll('.hud, .seat .nm, .zlabel, .xdeck, .stackwrap, .topwrap, .piles-big .history, .views, .actions .btn, .actions .status, .me, .guide')].filter(vis);
         for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) { const a = R(parts[i]), c = R(parts[j]); if (parts[i].contains(parts[j]) || parts[j].contains(parts[i])) continue; const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left), oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top); if (ox > 3 && oy > 3) out.push('overlap: ' + label(parts[i]) + ' / ' + label(parts[j])); }
-        // 5 small tap targets
-        document.querySelectorAll('.btn, .iconbtn, .vchip, .seg, .toggle').forEach((e) => { if (!vis(e)) return; const r = R(e); if (r.height < 36) out.push('small tap target: ' + label(e) + ' ' + Math.round(r.height) + 'px'); });
+        // 5 small tap targets (a control still animating in is skipped: the demo's invite banner arrives at a random moment, and a run caught its close button mid-animation)
+        const moving = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.getTiming().iterations !== Infinity).map((a) => a.effect.target);
+        document.querySelectorAll('.btn, .iconbtn, .vchip, .seg, .toggle').forEach((e) => { if (!vis(e) || moving.some((m) => m.contains(e))) return; const r = R(e); if (r.height < 36) out.push('small tap target: ' + label(e) + ' ' + Math.round(r.height) + 'px'); });
         // 7 text too faint to read (WCAG AA: 4.5:1, or 3:1 for large text) against the nearest solid background
         const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
         const lum = (c) => { const f = (v) => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); return .2126 * f(c.r) + .7152 * f(c.g) + .0722 * f(c.b); };
