@@ -984,6 +984,23 @@ function fitMelds() {
 }
 const FIT_CACHE = new Map();
 
+// The draw step's big piles: as big as the room between the seat names and the view switcher allows, from 2.5 card
+// heights down to 1.2 (the normal size); the gaps and the row of pile cards shrink with them. A hint line under the
+// switcher pushes it up, and on 4- and 4.7-inch phones the piles then ran under the names and the switcher.
+function fitPiles() {
+  app.style.removeProperty('--pbig');
+  const mid = app.querySelector('.game.piles-big .mid'), views = app.querySelector('.cta .views');
+  const chips = [...app.querySelectorAll('.game .seat')].filter((e) => e.offsetParent);
+  if (!mid || !views || !chips.length) return;
+  const top = Math.max(...chips.map((e) => e.getBoundingClientRect().bottom)) + 4, bot = views.getBoundingClientRect().top - 4;
+  const fits = () => { const rs = [...mid.querySelectorAll('.stackwrap, .topwrap, .history .tc')].map((e) => e.getBoundingClientRect()).filter((r) => r.height);   // the cards, not the box's padding
+    return Math.min(...rs.map((r) => r.top)) >= top - .5 && Math.max(...rs.map((r) => r.bottom)) <= bot + .5; };
+  if (fits()) return;
+  let lo = 1.2, hi = 2.5;
+  for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; app.style.setProperty('--pbig', m.toFixed(3)); if (fits()) lo = m; else hi = m; }
+  app.style.setProperty('--pbig', lo.toFixed(3));
+}
+
 /* ---------------- render ---------------- */
 function render(carry) {
   const before = carry ? carry.before : snapshot();
@@ -1041,6 +1058,7 @@ function render(carry) {
   }
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
   if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing }); return; }
+  if (UI.screen === 'game') fitPiles();
   if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
   if (UI.sheetFocus) { UI.sheetFocus = false; const m = app.querySelector(':scope > .ov > .modal'); if (m) m.focus({ preventScroll: true }); }
   UI.drawnViewer = UI.viewer;

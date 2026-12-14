@@ -48,5 +48,6 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Headings go down one level at a time: a screen's h1, then h2 section titles; a sheet's h2, then h3. The app sits in `<main id="app">`. Cards in flight are `aria-hidden` (the real card is already in place).
 - Scroll areas a keyboard can reach: How to play's pages take focus. The game's meld areas scroll by touch only (a focusable area inside the tilted table could scroll it on focus).
 - Check a crowded table with every hint line showing (`full` in the screen check): hints under the view switcher push it up over the mat, and check 14 fails if any meld stays under it after scrolling.
+- The big Pile view (every draw step) is sized by `fitPiles()` in js/app.js: `--pbig` from 2.5 card heights down to 1.2, gaps and the pile row scale with it. Check the `last` screen (empty stack, "Last turn" hint) at 320 px.
 - `node tools/check-screens.js` runs axe-core's rules on the iPhone size when it is installed (`npm i --no-save axe-core@4.10.2`). 14 Dec: no violations on all 16 screens.
 - Copy uses the `…` character.
