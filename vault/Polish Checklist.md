@@ -11,7 +11,7 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - **One lead at a time.** When a move sends a card somewhere and also changes the view, the card lands first, then the table changes (the view hold in `renderGame`). Two leads at once read as "everything moving".
 - **Nothing pops.** Things that stay glide (FLIP); things that leave fade out where they were (`fadeLeavingMats`); things that arrive fade in a beat after the glide starts (no double exposure).
 - **Easing.** Enter or exit: strong ease-out `cubic-bezier(.23,1,.32,1)`. Moving on screen: the flight curve `cubic-bezier(.3,.2,.2,1)`. Never `ease-in` on UI. Never `transition: all`.
-- **Durations.** Presses 100–160 ms; UI 150–300 ms; card flights 400 ms; sheets up to 500 ms. Scale 0.94–0.97 on `:active`, never from `scale(0)`.
+- **Durations.** Presses 100–160 ms; UI 150–300 ms; card flights 400 ms; sheets up to 500 ms. Scale 0.94–0.97 on `:active`, never from `scale(0)`. Every tappable element has an `:active` look (the tap highlight is off everywhere): rows tint to `--paper-2`, `.link` and friend rows fade to .6.
 - **Only `transform`/`translate`/`scale`/`opacity` move.** Never width, height, top, left.
 - **Loops on one clock.** A redraw must not restart a pulse: use the `--sync12/14/16` negative delays.
 - **Computers wait for the table to settle** before they move (`UI.viewSettle`), so a redraw doesn't cut a glide.

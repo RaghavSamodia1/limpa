@@ -634,7 +634,7 @@
       }
       case 'timeout': {
         if (state.phase !== 'draw') return fail('Timer only applies to the draw step.');
-        log(state, events, me.name + ' ran out of time: auto draw & discard.', 'warn');
+        log(state, events, me.name + ' ran out of time: a card was drawn and thrown for them.', 'warn');
         if (state.finalTurn || !state.stack.length) { finish(state, events, 'stack'); return { ok: true, events }; }
         const c = state.stack.pop(); me.hand.push(c); state.phase = 'play'; state.drewFrom = 'stack';
         checkStackEmpty(state, events);

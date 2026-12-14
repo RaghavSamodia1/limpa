@@ -116,7 +116,9 @@
     const p = a.profile;
     const rows = !list ? '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'
       : list.error ? `<p class="formmsg">${esc(list.error)}</p>`
-      : !list.length ? `<p class="empty">${duo ? 'No rated duos yet. Play online with a friend as your partner, both signed in.' : S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`
+      : !list.length ? (S.tab === 'friends' && !(a.inbox && a.inbox.friends && a.inbox.friends.length)
+        ? `<div class="empty">Add friends to see how your ratings compare.<button class="btn sm ghost" data-act="goFriends">${ic('users')}Add friends</button></div>`   // no friends at all: say what to do, not "no games"
+        : `<p class="empty">${duo ? 'No rated duos yet. Play online with a friend as your partner, both signed in.' : S.tab === 'friends' ? 'No rated games among your friends yet.' : 'No rated games yet. Be the first.'}</p>`)
       : duo ? list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span>${pair(r.a.avatar, r.b.avatar)}
           <span class="ln"><b>${esc(r.a.username)} &amp; ${esc(r.b.username)}</b><small>${rankChip(r.rating, r.games)} · ${r.games} games</small></span><span class="lrt">${r.rating}</span></div>`).join('')
       : list.map((r, i) => `<div class="lrow ${r.me ? 'mine' : ''} ${i < 3 ? 'podium p' + i : ''}"><span class="lr">${i < 3 ? ['🥇', '🥈', '🥉'][i] : r.rank}</span><span class="ava">${ava(r.avatar)}</span>
@@ -304,7 +306,7 @@
     const p = A().profile; if (!p) return;
     const text = `Add me on Limpa's Breakfast: my name is ${p.username}, friend code ${p.friend_code}.`;
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { return; }
-    try { await navigator.clipboard.writeText(text); H().toast('Copied'); } catch (e) { H().toast('Friend code ' + p.friend_code); }
+    try { await navigator.clipboard.writeText(text); H().toast('Friend code copied'); } catch (e) { H().toast('Friend code ' + p.friend_code); }
   }
   const RESULT = { requested: 'Request sent', accepted: 'You are now friends', pending: 'Already asked, waiting for them', already: 'Already friends', self: "That's you", not_found: 'No one by that name or code', slow_down: 'Too many requests today' };
 
@@ -366,7 +368,7 @@
       case 'exportData': busy(async () => { try { const d = await a.exportData(); UI.modal = { type: 'export', text: JSON.stringify(d, null, 2) }; } catch (e) { L.toast(a.say(e)); } }); return true;
       case 'exportShare': { const t = UI.modal && UI.modal.text; if (!t) return true;
         (async () => { try { if (navigator.share) { await navigator.share({ title: 'My Limpa data', text: t }); return; } } catch (e) { return; }
-          try { await navigator.clipboard.writeText(t); L.toast('Copied'); } catch (e) { L.toast('Select the text to copy it'); } })(); return true; }
+          try { await navigator.clipboard.writeText(t); L.toast('Your data is copied'); } catch (e) { L.toast('Select the text to copy it'); } })(); return true; }
       case 'deleteAsk': UI.modal = { type: 'deleteAsk' }; render(); return true;
       case 'deleteDo': busy(async () => { try { await a.deleteAccount(); UI.modal = null; UI.screen = 'menu'; L.toast('Your account is deleted'); } catch (e) { UI.modal = { type: 'deleteAsk', msg: a.say(e) }; } }); return true;
     }

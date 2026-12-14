@@ -53,3 +53,5 @@ Portrait vs landscape; screen-reader description of the 3D table; 3-player mode 
 | The results table leaves out rows where both teams have 0 (impure melds, Timpas, going-out bonus, penalties); pure melds, meld points and the total always show | Audit 14 Dec: on 375 x 667 the total, the number that matters, sat under Play again |
 | "Connection lost" is a red pill over the score, not a bar across the top | Audit 14 Dec: the bar covered the menu button, which a guest needs to leave |
 | Sets are named in words: "Set of aces", "set of kings" | Audit 14 Dec: "Set of As" read as the word "as" |
+| An empty list says what to do next, with the button for it ("Add friends to see how your ratings compare" + Add friends), not just "nothing here" | Audit 14 Dec: a new player's Friends leaderboard said "No rated games among your friends yet" when they had no friends at all |
+| Every tappable thing reacts to a press: buttons and chips press in (scale .94–.97), list rows tint, text links fade | Audit 14 Dec: the tap highlight is off app-wide, so rows and links gave no sign a tap landed |

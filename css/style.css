@@ -49,7 +49,7 @@
 html{-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--paper-2);color:var(--ink);font-family:var(--font);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-h1,h2,h3,.joinmsg{text-wrap:balance} p,li,.lede,.note,.waitnote,.muted{text-wrap:pretty}   /* no word left alone on a last line */
+h1,h2,h3,.joinmsg,.empty{text-wrap:balance} p,li,.lede,.note,.waitnote,.muted{text-wrap:pretty}   /* no word left alone on a last line */
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ht-page:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:12px}   /* a How to play page takes focus so a keyboard can scroll it */
 .modal:focus{outline:none}   /* a sheet takes focus when it opens, for screen readers; no ring */
@@ -84,8 +84,11 @@ a.btn{text-decoration:none}
 .tag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--glass);color:var(--ink-2);white-space:nowrap}
 .tag.ok{background:var(--good-soft);border-color:transparent;color:var(--good)}
 .you{font-style:normal;font-size:12px;font-weight:700;background:var(--accent-soft);color:#7A3A06;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
-.iconbtn,.seg,.toggle,.row,.vchip,.link{transition:transform 120ms var(--ease-out)}
+.iconbtn,.seg,.toggle,.row,.vchip,.link{transition:transform 120ms var(--ease-out),background-color 120ms,opacity 120ms}
 .iconbtn:active,.seg:active,.toggle:active,.vchip:active{transform:scale(.95)}
+/* the rest get feedback too (the tap highlight is off everywhere): list rows tint, text links and friend rows fade, chips and pictures press in */
+.row:active{background:var(--paper-2)} .link:active,.fopen:active{opacity:.6} .mechip:active,button.ava:active{transform:scale(.95)}
+.fopen,.mechip,button.ava{transition:transform 120ms var(--ease-out),opacity 120ms}
 /* settings: list rows with a real switch */
 .rows{display:flex;flex-direction:column;border-radius:var(--r-l);overflow:hidden;background:var(--surface);box-shadow:var(--e1)}
 .row{display:flex;align-items:center;gap:12px;min-height:54px;padding:10px 14px;text-align:left;font-size:16px;font-weight:700;color:var(--ink);background:var(--surface);width:100%}
@@ -427,8 +430,10 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 /* ---------- turn your phone upright ---------- */
 .rotate{display:none}
 @media (orientation:landscape) and (max-height:520px){
-  .rotate{display:flex;position:fixed;inset:0;z-index:200;background:var(--paper);color:var(--ink);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:12px;font-size:17px}
-  .rotate .ph{font-size:52px;transform:rotate(-90deg);animation:rot 1.8s infinite}
+  .rotate{display:flex;position:fixed;inset:0;z-index:200;background:var(--paper) var(--sky);color:var(--ink);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:12px;font-size:17px}
+  /* a drawn phone with the card back on its screen (the emoji looked different on every phone) */
+  .rotate .ph{display:flex;align-items:center;justify-content:center;width:56px;height:94px;margin-bottom:6px;border:4px solid var(--ink);border-radius:13px;background:var(--surface);box-shadow:0 8px 18px -8px rgba(var(--ink-rgb),.4);transform:rotate(-90deg);animation:rot 1.8s infinite}
+  .rotate .ph .back{width:34px;height:52px;font-size:15px}
 }
 @keyframes rot{0%,30%{transform:rotate(-90deg)}60%,100%{transform:rotate(0)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}   /* ::before/::after too, and a loop runs once instead of every frame */
@@ -834,6 +839,7 @@ button.rated .ic{display:inline-block;vertical-align:-4px;margin-right:6px}
 .ava2 .ava:last-child{left:22px;box-shadow:-2px 0 0 2px rgba(255,255,255,.9)}
 .rated.duo{margin-top:0}
 .empty.sm{font-size:14px;padding:12px 14px}
+.empty .btn{display:flex;width:fit-content;margin:12px auto 0}
 
 /* A solid strip behind the status bar. iOS 26 blurs the top of a home-screen web app (it blurred the menu's name chip
    and the New game title in Raghav's screenshots, 13 Dec); a pinned bar along the top edge is what iOS looks for to

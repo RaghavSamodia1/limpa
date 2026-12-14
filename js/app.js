@@ -337,7 +337,7 @@ setInterval(() => {
   if (ring) ring.style.setProperty('--ringbg', ringBg(ms / (E.CFG.drawSeconds * 1000), left <= 10));
   if (left <= 0) {
     UI.deadline = null;
-    toast("Time's up: auto draw & discard.", 'err');
+    toast("Time's up: a card was drawn and thrown for you.", 'err');
     if (isGuest()) { guestSend({ t:'act', action:{ type:'timeout' } }); return; }
     const seat = G.turn; const r = E.apply(G, seat, { type:'timeout' });
     after(r, seat, -1, 'timeout');
