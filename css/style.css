@@ -819,10 +819,10 @@ button.rated .ic{display:inline-block;vertical-align:-4px;margin-right:6px}
 /* Ranked or Practice: the match picker on New game and in rooms, the trophy between the scores, the line guests see */
 .segs .seg{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .segs .seg .ic{width:17px;height:17px}
-.matchline{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:15px;color:var(--ink-2)}
+.matchline{margin:0;text-align:center;text-wrap:balance;font-size:15px;color:var(--ink-2)}   /* plain centred text (a flex row wrapped its words as a separate block with a hanging indent) */
 .matchline b{color:var(--ink)}
 .matchline.rk b{color:var(--accent)}
-.matchline .ic{width:18px;height:18px;color:var(--accent)}
+.matchline .ic{display:inline-block;width:18px;height:18px;margin-right:5px;vertical-align:-3px;color:var(--accent)}
 /* Room foot, pinned like the New game Play bar: Start for the host, the wait note for a guest; back is top left */
 .room-screen{padding-bottom:0}
 .room-screen>.roomback{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top))}
