@@ -50,5 +50,6 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Check a crowded table with every hint line showing (`full` in the screen check): hints under the view switcher push it up over the mat, and check 14 fails if any meld stays under it after scrolling.
 - The big Pile view (every draw step) is sized by `fitPiles()` in js/app.js: `--pbig` from 2.5 card heights down to 1.2, gaps and the pile row scale with it. Check the `last` screen (empty stack, "Last turn" hint) at 320 px.
 - A new text field gets `enterkeyhint` and either `data-enter="<button act>"`, `data-next="<field id>"` or nothing (Enter closes the keyboard); names get `autocorrect="off" spellcheck="false"`.
+- Online screens in tests and tools set `UI.net.role` (`host` or `guest`); `host: true` does nothing, so a fixture with it shows the guest's view.
 - `node tools/check-screens.js` runs axe-core's rules on the iPhone size when it is installed (`npm i --no-save axe-core@4.10.2`). 14 Dec: no violations on all 16 screens.
 - Copy uses the `…` character.

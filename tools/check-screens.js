@@ -10,7 +10,7 @@ let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core
 const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
+const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
@@ -29,7 +29,8 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
-        if (st === 'room') { UI.net = { code: '482913', status: 'ready', mySeat: 0, host: true, tokens: [] }; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
+        if (st === 'room' || st === 'guestRoom') { const host = st === 'room'; UI.net = { role: host ? 'host' : 'guest', code: '482913', status: 'ready', mySeat: host ? 0 : 1, tokens: [] };   // role, not host: the app reads UI.net.role (until 14 Dec this showed the guest's room)
+          UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
@@ -95,7 +96,10 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         //    Sample points inside each translucent plate; if the first thing behind it changes from point to point, an edge shows through.
         const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(pe);
         const ids = new Map(), id = (u) => (u ? (ids.has(u) || ids.set(u, ids.size), ids.get(u)) : -1);
-        const solid = (u) => { const uc = getComputedStyle(u), ub = rgb(uc.backgroundColor); return uc.backgroundImage !== 'none' || (ub && ub.a > .97); };
+        const solid = (u) => { const uc = getComputedStyle(u), ub = rgb(uc.backgroundColor), bi = uc.backgroundImage;
+          // a gradient counts as solid only when every colour in it is opaque (a footer that fades in from clear is not: 14 Dec, the room's Waiting button)
+          const clearStop = /gradient\(/.test(bi) && [...bi.matchAll(/rgba\([^)]*,\s*([\d.]+)\)|transparent/g)].some((m) => m[0] === 'transparent' || +m[1] < .97);
+          return (bi !== 'none' && !clearStop) || (ub && ub.a > .97); };
         const len = (v, of) => (v.endsWith('%') ? of * parseFloat(v) / 100 : parseFloat(v) || 0);
         const inside = (s, x, y) => { if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) return false; if (!s.rx || !s.ry) return true;
           const dx = x - Math.min(Math.max(x, s.x0 + s.rx), s.x1 - s.rx), dy = y - Math.min(Math.max(y, s.y0 + s.ry), s.y1 - s.ry); return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1; };
