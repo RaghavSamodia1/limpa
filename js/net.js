@@ -87,5 +87,19 @@ function join(code, h) {
   };
 }
 
-window.LimpaNet = { host, join, available };
+// PeerJS (90 KB, half a second of work on a slow phone) loads when a room opens, not with the page.
+// The service worker keeps a copy, so from the home-screen app it loads at once.
+let loading = null;
+function load() {
+  if (available()) return Promise.resolve();
+  if (!loading) loading = new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'js/vendor/peerjs.min.js';
+    s.onload = () => (available() ? ok() : no(new Error('PeerJS did not start')));
+    s.onerror = () => { loading = null; s.remove(); no(new Error('PeerJS did not load')); };
+    document.head.appendChild(s);
+  });
+  return loading;
+}
+
+window.LimpaNet = { host, join, available, load };
 })();

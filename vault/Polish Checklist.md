@@ -33,6 +33,10 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Tap targets at least 44 px; inputs at least 16 px (or iOS zooms); `touch-action: manipulation`.
 - Respect safe areas; `#sbar` paints the status-bar band on every screen.
 
+## Speed
+- Code that only some players need loads on first use: PeerJS when a room is created or joined, the computer players' threads with their first move. A failed load says so and a second tap retries.
+- Lighthouse, mobile, served compressed like GitHub Pages (14 Dec 2026): performance 93 (first paint 2.3 s on its slow phone and network, blocking time 10 ms); accessibility, best practices and SEO 100. Over an uncompressed local server it reads lower (about 78); that is the server, not the app.
+
 ## Accessibility
 - Contrast: `node tools/check-screens.js` walks every visible text against its nearest solid ground (4.5:1, 3:1 for large text; icons need 3:1). 13 Dec: clean after the How to play team chips became drawn icons and the extra-deck count badge moved to #CC4318.
 - Every button has a name; icon-only buttons have `aria-label`. Cards without one get `role="img"` and the card's name.

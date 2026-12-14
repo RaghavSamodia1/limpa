@@ -211,23 +211,26 @@ function armTimer() {
 const BOT_THINK_MS = 1200;     // per whole-turn plan; the pile-or-draw choice gets 60% of this
 const BOT_THREADS = Math.max(1, Math.min(4, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2) - 1));
 const Brain = (() => {
-  let pool = [], seq = 0; const waiting = new Map();
+  let pool = [], seq = 0, started = false; const waiting = new Map();
   const fail = () => { pool = []; const cbs = [...waiting.values()]; waiting.clear(); cbs.forEach((cb) => cb(null)); };
-  try {
-    if (typeof Worker === 'function' && /^https?:$/.test(location.protocol)) {
-      for (let i = 0; i < BOT_THREADS; i++) {
-        const w = new Worker('js/bot-worker.js');
-        w.onmessage = (e) => { const cb = waiting.get(e.data.id); waiting.delete(e.data.id); if (cb) cb(e.data); };
-        w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail(); };
-        pool.push(w);
+  const start = () => { if (started) return; started = true;   // the threads start with the first computer move, not with the page
+    try {
+      if (typeof Worker === 'function' && /^https?:$/.test(location.protocol)) {
+        for (let i = 0; i < BOT_THREADS; i++) {
+          const w = new Worker('js/bot-worker.js');
+          w.onmessage = (e) => { const cb = waiting.get(e.data.id); waiting.delete(e.data.id); if (cb) cb(e.data); };
+          w.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); fail(); };
+          pool.push(w);
+        }
       }
-    }
-  } catch (e) { pool = []; }
+    } catch (e) { pool = []; }
+  };
   const ask = (w, msg, cb) => { const id = ++seq; waiting.set(id, cb); try { w.postMessage(Object.assign({ id, thinkMs: BOT_THINK_MS }, msg)); } catch (e) { waiting.delete(id); cb(null); } };
   const local = (G, seat, done) => { let action = null; try { action = E.botNextAction(G, seat); } catch (e) {} done({ action, plan: G.finishPlan }); };
   return {
-    threads: () => pool.length,
+    threads: () => (start(), pool.length),
     think(G, seat, done) {
+      start();
       if (!pool.length) return local(G, seat, done);
       if (pool.length === 1) return ask(pool[0], { op: 'think', state: G, seat }, (r) => done(r && !r.failed ? r : null));
       ask(pool[0], { op: 'prepare', state: G, seat }, (r) => {
@@ -379,9 +382,15 @@ function persistHost() {
   store.set('host', JSON.stringify({ code: N.code, G: UI.G, lobby: UI.lobby, tokens: N.tokens, at: Date.now() }));
 }
 
+// the online code loads on first use (see js/net.js); a second tap while it loads does nothing
+function loadNet(then, failed) {
+  if (UI.netLoading) return; UI.netLoading = true;
+  LimpaNet.load().then(() => { UI.netLoading = false; then(); }, () => { UI.netLoading = false; failed(); });
+}
 /* ----- host ----- */
 function createRoom(resume) {
-  if (!window.LimpaNet || !LimpaNet.available()) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
+  if (!window.LimpaNet) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
+  if (!LimpaNet.available()) return loadNet(() => createRoom(resume), () => toast('Online rooms could not load. Check your connection and try again.', 'err'));
   const pf = profile();
   const L = resume ? resume.lobby : {
     gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
@@ -522,7 +531,8 @@ function startOnlineGame() {
 
 /* ----- guest ----- */
 function joinRoom(code) {
-  if (!window.LimpaNet || !LimpaNet.available()) { UI.joinMsg = 'Online rooms could not load. Reload the page and try again.'; render(); return; }
+  if (!window.LimpaNet) { UI.joinMsg = 'Online rooms could not load. Reload the page and try again.'; render(); return; }
+  if (!LimpaNet.available()) return loadNet(() => joinRoom(code), () => { UI.joinMsg = 'Online rooms could not load. Check your connection and try again.'; render(); });
   const sess = readJSON('session');
   const N = UI.net = { role: 'guest', code, status: 'connecting', error: '', token: sess && sess.code === code ? sess.token : null, mySeat: sess && sess.code === code ? sess.seat : null, tries: 0, joined: false };
   UI.G = null; UI.screen = 'room'; UI.joinMsg = ''; UI.lobby = null; render();
