@@ -332,7 +332,7 @@ a.btn{text-decoration:none}
 .seat.l{left:17%;top:calc(var(--sat,0px) + 68px)}
 .seat.r{left:83%;top:calc(var(--sat,0px) + 68px)}
 .nm{font-size:14px;font-weight:700;line-height:1.15;color:var(--ink);background:var(--surface);border-radius:999px;padding:6px 12px 6px 10px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:var(--e1);background:var(--glass)}
-.seat .nm{display:flex;align-items:center;gap:7px;max-width:31vw;padding:3px 12px 3px 3px}
+.seat .nm{display:flex;align-items:center;gap:7px;max-width:31vw;padding:3px 12px 3px 3px;background:#FFF8F1}   /* solid: the table's top edge runs behind the top pills */
 .seat .snm{overflow:hidden;text-overflow:ellipsis}
 .sava{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;
   background:#fff;box-shadow:0 0 0 2px rgb(var(--tcrgb))}
@@ -515,7 +515,7 @@ table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;
 }
 /* the extra deck: a tab on the mat's top edge (right), opposite the team label, so the mat holds only melds */
 .xdeck{position:absolute;top:-15px;right:16px;z-index:4;display:flex;align-items:center;gap:7px;padding:3px 11px 3px 5px;border-radius:999px;
-  background:rgba(255,255,255,.85);box-shadow:var(--e1);font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;pointer-events:auto}
+  background:#FFFAF5;box-shadow:var(--e1);font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap;pointer-events:auto}   /* solid: it sits on the mat's edge */
 .xdeck .dstack{width:17px;height:calc(17px*1.4);font-size:6px;border-radius:3px;transform:rotate(-6deg);
   box-shadow:1.5px 1.5px 0 var(--back-2),3px 3px 0 #fff,4.5px 4.5px 0 var(--back-2),0 3px 6px rgba(120,40,10,.2)}
 .xdeck .dstack::after{display:none}
@@ -883,7 +883,7 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
 .ht-seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-50%)}
 .ht-seat span{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff;fill:#fff;box-shadow:0 0 0 3px #fff,var(--e1)}
 .ht-seat.t0 span{background:var(--t0)} .ht-seat.t1 span{background:var(--t1)}
-.ht-seat b{font-size:12px;font-weight:800;color:var(--ink);background:rgba(255,255,255,.85);padding:1px 7px;border-radius:99px}
+.ht-seat b{font-size:12px;font-weight:800;color:var(--ink);background:#FFFAF5;padding:1px 7px;border-radius:99px}
 .ht-seat.top{left:50%;top:22px} .ht-seat.bottom{left:50%;top:148px} .ht-seat.left{left:22px;top:85px} .ht-seat.right{left:228px;top:85px}
 .ht-vs{position:absolute;left:50%;top:85px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;line-height:1.05;font-family:var(--font-display)}
 .ht-vs b{font-size:17px;font-weight:600} .ht-vs b.t0{color:var(--t0-text)} .ht-vs b.t1{color:var(--t1-text)} .ht-vs i{font-size:12px;color:var(--ink-3)}

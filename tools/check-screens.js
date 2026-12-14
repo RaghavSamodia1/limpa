@@ -1,6 +1,7 @@
 // Opens every screen at five phone sizes (320 to 430 px wide) and reports layout problems: decorations spilling out of
-// cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint to read,
-// screens that can't scroll to their end, and the menu or New game scrolling at all.
+// cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
+// to read, see-through labels with an edge under them, screens that can't scroll to their end, and the menu or New game
+// scrolling at all.
 // node tools/check-screens.js [screenshotFolder]
 const { chromium } = require('playwright');
 const OUT = process.argv[2];
@@ -73,6 +74,37 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'draw', 'play', 'watch', 'late'
         const tw2 = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
         while (tw2.nextNode()) { const el = tw2.currentNode.parentElement; if (!tw2.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back')) continue;
           const px = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1); if (px < 11) out.push('tiny text: ' + label(el) + ' ' + px.toFixed(1) + 'px'); }
+        // 11 a see-through label with an edge running under it (Raghav, 13 Dec: "you could see the line under the text banner due to opacity").
+        //    Sample points inside each translucent plate; if the first thing behind it changes from point to point, an edge shows through.
+        const pe = document.createElement('style'); pe.textContent = '*{pointer-events:auto!important}'; document.head.appendChild(pe);
+        const ids = new Map(), id = (u) => (u ? (ids.has(u) || ids.set(u, ids.size), ids.get(u)) : -1);
+        const solid = (u) => { const uc = getComputedStyle(u), ub = rgb(uc.backgroundColor); return uc.backgroundImage !== 'none' || (ub && ub.a > .97); };
+        const len = (v, of) => (v.endsWith('%') ? of * parseFloat(v) / 100 : parseFloat(v) || 0);
+        const inside = (s, x, y) => { if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) return false; if (!s.rx || !s.ry) return true;
+          const dx = x - Math.min(Math.max(x, s.x0 + s.rx), s.x1 - s.rx), dy = y - Math.min(Math.max(y, s.y0 + s.ry), s.y1 - s.ry); return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1; };
+        document.querySelectorAll('#app *').forEach((el) => {
+          const cs = getComputedStyle(el), c = rgb(cs.backgroundColor);
+          if (!c || c.a < .05 || c.a > .97 || cs.backgroundImage !== 'none' || (cs.backdropFilter && cs.backdropFilter !== 'none') || !vis(el) || !(el.textContent.trim() || el.value) || el.closest('.card, .ghost')) return;
+          const r = R(el); if (r.bottom < 0 || r.top > vh || r.width * r.height > vw * vh * .25) return;
+          // shapes drawn by the parents' ::before/::after (like the How to play table) are edges too, but hit-testing can't see them
+          const shapes = [];
+          for (let a = el.parentElement; a && a.id !== 'app'; a = a.parentElement) {
+            for (const ps of ['::before', '::after']) { const p = getComputedStyle(a, ps), pb = rgb(p.backgroundColor);
+              if (p.content === 'none' || p.content === 'normal' || p.position !== 'absolute' || (p.backgroundImage === 'none' && !(pb && pb.a > .05) && p.boxShadow === 'none')) continue;
+              const ar = R(a), ac = getComputedStyle(a), x0 = ar.left + (parseFloat(ac.borderLeftWidth) || 0) + parseFloat(p.left), y0 = ar.top + (parseFloat(ac.borderTopWidth) || 0) + parseFloat(p.top), w = parseFloat(p.width), h = parseFloat(p.height);
+              if (!(w > 0 && h > 0) || isNaN(x0) || isNaN(y0)) continue; const rd = p.borderTopLeftRadius.split(' ');
+              shapes.push({ x0, y0, x1: x0 + w, y1: y0 + h, rx: Math.min(w / 2, len(rd[0], w)), ry: Math.min(h / 2, len(rd[1] || rd[0], h)) }); }
+            if (solid(a)) break;
+          }
+          const behind = new Set();
+          for (const fx of [.15, .3, .5, .7, .85]) for (const fy of [.3, .7]) {
+            const x = r.left + r.width * fx, y = r.top + r.height * fy, st = document.elementsFromPoint(x, y), i = st.indexOf(el); if (i < 0 || st.slice(0, i).some((u) => !el.contains(u))) continue;   // hidden here by something on top
+            let hit = null; for (const u of st.slice(i + 1)) if (!u.contains(el) || solid(u)) { hit = u; break; }   // a solid parent hides what lies further back
+            behind.add(id(hit) + ':' + shapes.map((s) => +inside(s, x, y)).join(''));
+          }
+          if (behind.size > 1) out.push('see-through label over an edge: ' + label(el));
+        });
+        pe.remove();
         // 6 the page scrolls sideways
         if (document.documentElement.scrollWidth > vw + 1) out.push('page wider than the screen');
         return [...new Set(out)];

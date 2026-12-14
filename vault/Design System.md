@@ -114,4 +114,4 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - `--ink-3` (fine print, captions) is #805C47: at least 4.8:1 on every light ground (it was #9A735C, 3.5:1 on the peach).
 - Layers: screens < invite banner (45) < sheets (50) < toasts (60) < offline bar (80).
 - Suit masks for CSS decorations: `--mS`, `--mH`, `--mD`, `--mC` on `:root` (same paths as the sprite). Colour a box and mask it: `background:<colour>; mask:var(--mD) center/contain no-repeat` (add `-webkit-mask`). `--suits4` is a ♠♥♣♦ strip in ink and red for the thinking dots and the room code.
-- `tools/check-screens.js` also reports text under WCAG AA contrast (4.5:1, large text 3:1) against its nearest solid background.
+- `tools/check-screens.js` also reports text under WCAG AA contrast (4.5:1, large text 3:1) against its nearest solid background, and any see-through label with an edge running under it (it samples points inside the label and compares what lies behind each, including shapes drawn by a parent's `::before`/`::after`).
