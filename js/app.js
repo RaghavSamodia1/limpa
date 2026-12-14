@@ -1103,9 +1103,9 @@ function renderJoin() {
     <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">${suitSvg('C')}</span> Join a game</h1>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
-      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
+      <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="next" data-next="gidIn" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
       <label for="gidIn" class="muted jl">Room code (from your friend's invite)</label>
-      <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${esc(UI.joinCode || '')}" />
+      <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="go" data-enter="doJoin" value="${esc(UI.joinCode || '')}" />
       <button class="btn big" data-act="doJoin">Join</button>
       <div class="joinmsg">${esc(UI.joinMsg)}</div>
       <button class="btn ghost sm" data-act="home" style="align-self:center">${ic('back')}Back</button>
@@ -1126,7 +1126,7 @@ function renderRoom() {
   const seatRow = (i) => {
     const sp = L.seats[i], mine = i === (host ? 0 : N.mySeat);
     let right = '', left = `<span class="ava">${avaArt(sp.avatar)}</span><span class="rname">${esc(sp.name)}${mine ? ' <i class="you">you</i>' : ''}</span>`;
-    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
+    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
     if (sp.bot) right = host ? `<button class="toggle on" data-act="roomSeat" data-seat="${i}" data-mode="open">Computer</button>` : `<span class="tag">Computer</span>`;
     else if (i === 0) right = `<span class="tag">Host</span>`;
     else if (sp.joined) right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="kick">Remove</button>` : `<span class="tag ok">Here ✓</span>`;
@@ -1134,7 +1134,7 @@ function renderRoom() {
     const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Open seat</span>' : '';
     return `<div class="seat-row ${!sp.bot && !sp.joined && i > 0 ? 'open' : ''}">${wait ? `<span class="ava dim">${ic('user')}</span>${wait}` : left}${right}</div>`;
   };
-  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
+  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
   const share = shareRow(N.code);
   let foot;
@@ -1190,13 +1190,13 @@ function matchPicker(L, online, edit) {
     <div class="segs two">${rank}<button class="seg ${on ? '' : 'on'}" data-act="ranked" data-v="off" aria-pressed="${!on}">Practice</button></div>
     <p class="sknote">${esc(note)}</p></div>`;
 }
-const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
+const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
 function renderLobby() {
   const L = UI.lobby;
   const seat = (i) => {
     const sp = L.seats[i];
     return `<button class="ava big" data-act="avaPick" data-seat="${i}" aria-label="Change ${esc(sp.name || 'this player')}'s picture">${avaArt(sp.avatar)}</button>
-      <input class="sname" data-seatname="${i}" value="${esc(sp.name)}" maxlength="14" aria-label="Seat ${i + 1} name" />
+      <input class="sname" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="${i}" value="${esc(sp.name)}" maxlength="14" aria-label="Seat ${i + 1} name" />
       <button class="mode ${sp.bot ? 'cpu' : ''}" data-act="botToggle" data-seat="${i}" aria-pressed="${sp.bot}" aria-label="${sp.bot ? 'Computer player, tap for a person' : 'Person, tap for a computer player'}">${ic(sp.bot ? 'cpu' : 'user')}${sp.bot ? 'Computer' : 'Person'}</button>`;
   };
   const ready = L.seats.every((s) => s.name.trim());
@@ -1805,7 +1805,13 @@ app.addEventListener('input', (e) => {
     if (btn) btn.disabled = !UI.lobby.seats.every((s)=>s.name.trim());
   }
 });
-app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'gidIn') app.querySelector('[data-act="doJoin"]').click(); });
+// Enter (the phone keyboard's Go / Send / Done key): a field with data-enter presses its button; a name field just closes the keyboard
+app.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing || !e.target.matches('input')) return;
+  const go = e.target.dataset.enter, btn = go && app.querySelector(`[data-act="${go}"]`);
+  const next = e.target.dataset.next && document.getElementById(e.target.dataset.next);
+  if (btn) { e.preventDefault(); btn.click(); } else if (next) { e.preventDefault(); next.focus(); } else if (e.target.type !== 'checkbox') e.target.blur();
+});
 document.addEventListener('keydown', (e) => {   // Escape closes a sheet, like Android's back button
   if (e.key !== 'Escape' || !UI.modal) return; const b = app.querySelector(':scope > .ov [data-act="close"]'); if (b) { e.preventDefault(); b.click(); } });
 document.addEventListener('keydown', (e) => { if (UI.modal && UI.modal.type === 'rules' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) howPage((UI.modal.page | 0) + (e.key === 'ArrowRight' ? 1 : -1), true); });

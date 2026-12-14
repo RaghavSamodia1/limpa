@@ -42,14 +42,14 @@
       <h2 class="ttl">Sign in or create an account</h2>
       <p class="lede">For your rating, the leaderboard and friends. Playing on this phone never needs an account.</p>
       <label class="fl" for="acEmail">Email</label>
-      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" value="${esc(a.pendingEmail || '')}" />
+      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" data-enter="acctSend" placeholder="you@example.com" value="${esc(a.pendingEmail || '')}" />
       ${msg}<button class="btn big" data-act="acctSend" ${busy}>${S.busy ? 'Sending…' : 'Email me a code'}</button>
       <p class="fine">No password. We send a 6-digit code to this address.</p>`;
     else if (st.step === 'code') body = `
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Check your email</h2>
       <p class="lede">We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.</p>
-      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
+      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" data-enter="acctVerify" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
       <div class="links"><button class="link" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
     else {
@@ -59,7 +59,7 @@
       <p class="lede">Friends find you by it, and it shows on the leaderboard.</p>
       <div class="avarow">${H().AVATARS.map((x) => `<button class="avaopt ${x === pick ? 'on' : ''}" data-act="acctAva" data-a="${x}" aria-pressed="${x === pick}" aria-label="${esc(root.LimpaAvatars ? LimpaAvatars.name(x) : x)}">${ava(x)}</button>`).join('')}</div>
       <label class="fl" for="acName">Name</label>
-      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" spellcheck="false" placeholder="e.g. Raghav" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
+      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="acctClaim" placeholder="e.g. Raghav" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
       <p class="fine">3 to 16 letters, numbers or _.</p>
       <label class="check"><input type="checkbox" id="acAge" ${st.age ? 'checked' : ''} /><span>I am 18 or older</span></label>
       <label class="check"><input type="checkbox" id="acAgree" ${st.agree ? 'checked' : ''} /><span>I agree to the <button class="link inl" data-act="legal" data-doc="terms">Terms</button> and the <button class="link inl" data-act="legal" data-doc="privacy">Privacy policy</button></span></label>
@@ -151,7 +151,7 @@
     }).join('');
     const p = a.profile;
     return screen('friends', `${top('Friends')}
-      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
+      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
       ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
       ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
@@ -218,7 +218,7 @@
   function modal(M) {
     if (M.type === 'friend') return friendSheet();
     if (M.type === 'rename') return `<div class="ov"><div class="modal sheet"><h2>Change your name</h2>
-      <input id="rnIn" class="textin" maxlength="16" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
+      <input id="rnIn" class="textin" maxlength="16" enterkeyhint="done" data-enter="renameDo" autocorrect="off" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
       ${M.msg ? `<p class="formmsg">${esc(M.msg)}</p>` : '<p class="fine">3 to 16 letters, numbers or _.</p>'}
       <div class="bigrow"><button class="btn" data-act="renameDo">Save</button><button class="btn ghost" data-act="close">Cancel</button></div></div></div>`;
     if (M.type === 'deleteAsk') return `<div class="ov"><div class="modal sheet center"><div class="hero-ic danger">${ic('trash')}</div><h2>Delete your account?</h2>
