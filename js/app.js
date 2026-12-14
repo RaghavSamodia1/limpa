@@ -88,8 +88,9 @@ function cardHTML(c, cls, extra, inner) {
   cls = cls || '';
   const small = /\btc\b/.test(cls);
   const attrs = (extra || '') + ' data-cid="' + c.id + '"';
-  if (c.s === 'J') {
-    return `<div class="card joker ${small ? '' : 'pipped'} ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">★</span><span class="jl">JOKER</span>${small ? '' : '<span class="jk">★</span>'}${inner || ''}</div>`;
+  if (c.s === 'J') {   // drawn stars (a typed ★ comes from the phone's own font: on iPhone it was far bigger and covered JOKER)
+    const star = suitSvg('J');
+    return `<div class="card joker ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">${star}</span><span class="jl">JOKER</span><span class="cc">${star}</span>${inner || ''}</div>`;
   }
   const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
   const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${E.cardName(c)}"`;

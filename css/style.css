@@ -197,10 +197,12 @@ a.btn{text-decoration:none}
 .card .face b{font-family:var(--font-display);font-weight:600;font-size:2.15em;line-height:1;font-style:italic}
 .card .face i{font-style:normal;font-size:.9em}
 .card.joker{background:radial-gradient(circle at 70% 70%,rgba(167,139,250,.30),rgba(167,139,250,0) 55%),linear-gradient(170deg,#fff 0,#F1E9FF 100%);color:var(--wild)}
-.card.joker .cr{font-size:1.15em;top:.12em}
-.card .jl{position:absolute;top:2.1em;left:0;width:var(--sw);display:flex;justify-content:center;font-size:.36em;font-weight:700;letter-spacing:.06em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
-.hc .jl{top:2.6em;font-size:.4em}
-.jk{position:absolute;right:.12em;bottom:.04em;font-size:2.3em;line-height:1;background:linear-gradient(135deg,#9B6BFF,#5A3BB0);-webkit-background-clip:text;background-clip:text;color:transparent}
+/* the Joker keeps the other cards' layout: a star where the rank goes, JOKER where the suit goes, a big star in the middle.
+   Sizes in the card's em (top is in .jl's own em: 3.73 x .3 = 1.12, where .cs starts), ending above the "=6" tag. In vertical writing the cross axis is across, so align-items centres the letters under the star */
+.card.joker .cr{top:.16em}
+.card.joker .cr .sg{margin:0 auto;width:min(.86em,84%)}
+.card .jl{position:absolute;top:3.73em;left:0;width:var(--sw);display:flex;align-items:center;font-size:.3em;font-weight:800;letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
+.hc .jl{top:3.8em;font-size:.32em}
 .card.wild{background:linear-gradient(180deg,#fff 40%,var(--wild-soft) 100%)}
 .card .rep{position:absolute;left:2px;bottom:3px;font-size:.5em;background:var(--wild);color:#fff;padding:2px 4px;border-radius:5px;font-weight:700;letter-spacing:0}
 .card .xd{position:absolute;bottom:.3em;left:.3em;width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 0 .08em #fff}

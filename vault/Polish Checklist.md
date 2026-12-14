@@ -55,3 +55,4 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Copy uses the `…` character.
 - On the tilted table (a 3D scene), iPhone Safari can ignore z-index and draw a scrolling box over the labels on its edge. Keep backgrounds, borders and shadows off scrollers that have something on their edge; paint them on a layer that never scrolls (as the mats do with `.zonewrap::before`).
 - `fitMelds` fits exactly (`scrollHeight <= clientHeight`, no slack): 1 px of slack left mats that scrolled by 1 px.
+- No typed symbols on cards (♠ ♥ ♦ ♣ ★): the app font has none, so each phone draws them its own size. Use the drawn sprites (`suitSvg('S'|'H'|'D'|'C'|'J')`).
