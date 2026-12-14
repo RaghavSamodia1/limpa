@@ -20,3 +20,4 @@
 19. Duo ratings in online games where the host is signed out still work (each phone reports for itself), but the host's own phone cannot report. Consider nudging hosts to sign in when Ranked is on.
 16. Store screenshots: make them from the demo build once the look is final (`docs/store/listing.md` lists the shots and sizes).
 17. Push notifications for invites when the app is closed (not in 1.0; invites only show while the app is open).
+21. **Forced dark mode on Android** (14 Dec): every page now says `<meta name="color-scheme" content="only light">`, which tells Chrome's "auto dark mode for web contents" and Samsung Internet's dark mode to leave the warm colours alone. Headless Chromium does not force dark, so check once on an Android phone with that setting on.
