@@ -895,7 +895,7 @@
     addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
-    pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
+    pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, stopZ: 0, stopMin: 12, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
   };
   // Settings for one seat. Asked for many times a move, so kept per seat settings, level and think time (never edited by callers).
   const PCACHE = new WeakMap(), NOPARAMS = {};
@@ -1389,13 +1389,28 @@
     if (stats) { stats.tot = tot; stats.cnt = cnt; }
     let alive = [...Array(n).keys()], step = P.planStep, deals = 0;
     const mean = (i) => (cnt[i] ? tot[i] / cnt[i] : -1);
+    const vals = P.stopZ ? Array.from({ length: n }, () => new Float64Array(P.planMaxDeals).fill(NaN)) : null;   // each option's result on each deal
     while (alive.length > 1 && deals < P.planMaxDeals && (deals < P.planMinDeals || Date.now() - t0 < ms)) {
       const base = determinize(state, seat, B);
-      for (const i of alive) { const R = run(base, i); if (R) { tot[i] += outcome(R, team, P); cnt[i]++; } }
+      for (const i of alive) { const R = run(base, i); if (R) { const v = outcome(R, team, P); tot[i] += v; cnt[i]++; if (vals) vals[i][deals] = v; } }
       deals++;
       if (deals >= step && alive.length > 2) { alive.sort((a, b) => mean(b) - mean(a)); alive = alive.slice(0, Math.ceil(alive.length / 2)); step *= 2; }
+      if (vals && deals >= P.stopMin && settled(vals, alive, mean, deals, P)) break;
     }
     return alive.reduce((b, i) => (mean(i) > mean(b) ? i : b), alive[0]);
+  }
+  // Stop thinking early: the leader beats the runner-up on the same deals by more than chance would (a paired test), or
+  // the two always come out the same. Most decisions are clear long before the time is up (Open Items 9).
+  function settled(vals, alive, mean, deals, P) {
+    let a = alive[0], b = -1;
+    for (const i of alive) if (mean(i) > mean(a)) a = i;
+    for (const i of alive) if (i !== a && (b < 0 || mean(i) > mean(b))) b = i;
+    if (b < 0) return true;
+    let k = 0, s = 0, s2 = 0;
+    for (let d = 0; d < deals; d++) { const x = vals[a][d] - vals[b][d]; if (x === x) { k++; s += x; s2 += x * x; } }
+    if (k < P.stopMin) return false;
+    const m = s / k, v = Math.max(0, s2 / k - m * m) * k / (k - 1);
+    return v === 0 || m > P.stopZ * Math.sqrt(v / k);
   }
   // Several threads can think about one decision: one lists the options (prepare), every thread plays them out on its own
   // deals (runLines), and the totals are pooled (pickLine). Inside a thread a search request is passed out by throwing.

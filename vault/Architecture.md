@@ -9,6 +9,7 @@ Accounts and store: `js/config.js` (version, Supabase URL and publishable key, s
 - Views (chips): Your melds / Their melds / Pile / All. Defaults: draw = Pile, play = Your melds, watch = All. `UI.peek` holds an explicit choice and resets when the stage changes.
 - No instruction panel. Only exceptions show a line: suggestion (if New player help is on), must-use card, last turn, lost connection, extra-deck reminder.
 - Settings live in localStorage `limpa.*`. Hints are off by default (setting "New player help").
+- A game on this phone (not online) is saved after every move in `limpa.local` (`{G, lobby, viewer, at}`, about 14 KB) and picked up again on open (`resumeLocal`; not when the app was opened by a room or sign-in link: then the menu shows "Resume your game"). `dropLocal` ends it for good when another local game starts, or on open when it is over 24 h old; a ranked one is reported as a loss (`Social.forfeit(G, viewer, why)`). Quit and game over clear it. Online hosts have their own resume (`limpa.host`).
 - Install: menu button "Add to home screen" (`beforeinstallprompt` or iOS steps).
 
 ## Service worker
