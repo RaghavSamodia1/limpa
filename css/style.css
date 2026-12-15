@@ -699,6 +699,8 @@ table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;
 .formcol .lede{text-align:center}
 .fl{font-size:14px;font-weight:800;color:var(--ink-2);padding-left:4px;margin-top:4px}
 .textin.code{text-align:center;font-size:28px;letter-spacing:.3em;font-weight:800}
+.orline{display:flex;align-items:center;gap:12px;margin:2px 0 -2px;color:var(--ink-2);font-size:14px;font-weight:700}
+.orline::before,.orline::after{content:"";flex:1;height:1px;background:rgba(var(--ink-rgb),.18)}
 .formmsg{margin:0;padding:10px 12px;border-radius:12px;background:rgba(215,50,43,.08);color:#A0151F;font-size:14px;font-weight:700}
 .check{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.35;color:var(--ink);padding:4px 2px}
 .check input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent)}

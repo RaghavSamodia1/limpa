@@ -1,6 +1,6 @@
 # Store privacy answers (App Store "App Privacy" and Google Play "Data safety")
 
-Matches `privacy.html` version 2 (16 Dec 2026: anonymous usage counts, `js/metrics.js`). If the app starts collecting anything new, change the policy and these answers in the same PR.
+Matches `privacy.html` version 2 (16 Dec 2026: anonymous usage counts, `js/metrics.js`, and sign-in by phone number). If the app starts collecting anything new, change the policy and these answers in the same PR.
 
 Privacy policy URL (both stores): `https://raghavsamodia1.github.io/limpa/privacy.html`
 Account deletion URL (Google Play): `https://raghavsamodia1.github.io/limpa/privacy.html#delete`
@@ -12,9 +12,12 @@ Purchases are handled by Apple and Google; the app stores the "Supporter" flag o
 
 **Do you or your third-party partners collect data from this app?** Yes.
 
+Phone number is declared from the first upload even while phone sign-in is switched off on the server: switching it on later needs no app update, so the forms must already cover it.
+
 | Apple data type | Collected | Linked to the user | Used for tracking | Purposes |
 |---|---|---|---|---|
 | Contact Info > Email Address | Yes | Yes | No | App Functionality (sign-in codes, account) |
+| Contact Info > Phone Number | Yes | Yes | No | App Functionality (sign-in codes by text or WhatsApp, account) |
 | Identifiers > User ID (username, friend code, account id) | Yes | Yes | No | App Functionality |
 | User Content > Gameplay Content (rated game results, rating, friends, invites) | Yes | Yes | No | App Functionality |
 | User Content > Other User Content (reports about a player's name) | Yes | Yes | No | App Functionality |
@@ -30,20 +33,21 @@ Purchases are handled by Apple and Google; the app stores the "Supporter" flag o
 
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only).
-- **Which of the following methods of account creation does your app support?** Username and other authentication (one-time code by email). Accounts are optional.
+- **Which of the following methods of account creation does your app support?** Username and other authentication (one-time code by email, or by text or WhatsApp to a phone number). Accounts are optional.
 - **Do you provide a way for users to request that their data is deleted?** Yes: in the app (Settings > Delete my account) and the web link above.
 - **Is your app independently validated against a global security standard?** No.
 
 | Play data type | Collected | Shared | Optional? | Processed ephemerally? | Purposes |
 |---|---|---|---|---|---|
 | Personal info > Email address | Yes | No | Optional (only with an account) | No | App functionality, Account management |
+| Personal info > Phone number | Yes | No | Optional (only if you sign in with a phone) | No | App functionality, Account management |
 | Personal info > User IDs | Yes | No | Optional | No | App functionality, Account management |
 | App activity > Other actions (game results, ratings, friends, invites, blocks, reports, online status) | Yes | No | Optional | No | App functionality |
 | App activity > App interactions (daily totals: app opens, games, screens opened) | Yes | No | Optional (Settings > Share usage counts) | No | Analytics |
 | App info and performance > Diagnostics (daily count of app errors) | Yes | No | Optional | No | Analytics |
 | Everything else (location, financial, health, messages, photos, audio, files, calendar, contacts, web browsing, crash logs, device or other IDs) | No | | | | |
 
-"Shared" means given to another company for its own use. Supabase, the email sender and PeerJS act for us (service providers), which Google says is not sharing.
+"Shared" means given to another company for its own use. Supabase, the email sender, Twilio (and WhatsApp for codes sent there) and PeerJS act for us (service providers), which Google says is not sharing.
 
 ## Age and audience
 

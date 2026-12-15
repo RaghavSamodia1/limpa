@@ -172,6 +172,7 @@ select pg_temp.ok(report_game('devroom', 'online', '[{"uid":"00000000-0000-0000-
 -- ---------------------------------------------------------------- your data
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok(export_my_data()->'account'->>'email' = 'asha@example.com', 'export includes the email');
+select pg_temp.ok(export_my_data()->'account' ? 'phone', 'export has the phone number field (phone sign-in)');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'friends') = 2, 'export lists friends');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'rating_history') = 3, 'export lists rating history');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'duos') = 1 and jsonb_array_length(export_my_data()->'duos'->0->'history') = 1, 'export lists duos and their games');

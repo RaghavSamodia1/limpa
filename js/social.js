@@ -49,22 +49,42 @@
     const msg = st.msg ? `<p class="formmsg" role="alert">${esc(st.msg)}</p>` : '';
     const busy = S.busy ? 'disabled' : '';
     let body;
+    // phone codes show only once the server says they are on (Account.loadPhoneWays reads it once per launch)
+    if (a.phoneWays === null && !S.waysAsked) { S.waysAsked = true; a.loadPhoneWays().then(() => { if (H().UI.screen === 'acct') render(); }); }
+    const ways = a.phoneWays || [];
+    if (st.step === 'phone' && !ways.length) st.step = 'email';
+    const via = a.pendingVia || 'email', byPhone = via !== 'email' && a.pendingPhone;
     if (st.step === 'email') body = `
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Sign in or create an account</h2>
       <p class="lede">For your rating, the leaderboard and friends. Playing on this phone never needs an account.</p>
       <label class="fl" for="acEmail">Email</label>
-      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" data-enter="acctSend" placeholder="you@example.com" value="${esc(a.pendingEmail || '')}" />
+      <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" data-enter="acctSend" placeholder="you@example.com" value="${esc(st.email || a.pendingEmail || '')}" />
       ${msg}<button class="btn big" data-act="acctSend" ${busy}>${S.busy ? 'Sending…' : 'Email me a code'}</button>
-      <p class="fine">No password. We send a 6-digit code to this address.</p>`;
+      <p class="fine">No password. We send a 6-digit code to this address.</p>
+      ${ways.length ? `<div class="orline" aria-hidden="true"><span>or</span></div><button class="btn ghost big" data-act="acctPhone" ${busy}>${ic('phone')}Use my phone number</button>` : ''}`;
+    else if (st.step === 'phone') {
+      const sms = ways.includes('sms'), wa = ways.includes('whatsapp');
+      body = `
+      <div class="hero-ic">${ic('phone')}</div>
+      <h2 class="ttl">Sign in with your phone</h2>
+      <p class="lede">We send a 6-digit code to this number${wa && sms ? ' by text or WhatsApp' : wa ? ' on WhatsApp' : ' by text'}. No password.</p>
+      <label class="fl" for="acPhone">Mobile number</label>
+      <input id="acPhone" class="textin" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="send" data-enter="${sms ? 'acctSms' : 'acctWa'}" placeholder="+91 98765 43210" value="${esc(st.phone || a.showPhone(a.pendingPhone) || '+91 ')}" />
+      ${msg}${sms ? `<button class="btn big" data-act="acctSms" ${busy}>${S.busy && S.via === 'sms' ? 'Sending…' : 'Text me a code'}</button>` : ''}
+      ${wa ? `<button class="btn big ${sms ? 'ghost' : ''}" data-act="acctWa" ${busy}>${S.busy && S.via === 'whatsapp' ? 'Sending…' : 'WhatsApp me a code'}</button>` : ''}
+      <p class="fine">A phone number makes its own account, separate from one made with an email. Your mobile company may charge for texts.</p>
+      <div class="links"><button class="link" data-act="acctEmail">Use my email instead</button></div>`;
+    }
     else if (st.step === 'code') body = `
-      <div class="hero-ic">${ic('mail')}</div>
-      <h2 class="ttl">Check your email</h2>
-      <p class="lede">We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.</p>
-      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" data-enter="acctVerify" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
+      <div class="hero-ic">${ic(byPhone ? 'phone' : 'mail')}</div>
+      <h2 class="ttl">${!byPhone ? 'Check your email' : via === 'whatsapp' ? 'Check WhatsApp' : 'Check your messages'}</h2>
+      <p class="lede">${!byPhone ? `We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.`
+        : `We sent a 6-digit code ${via === 'whatsapp' ? 'on WhatsApp' : 'by text'} to <b>${esc(a.showPhone(a.pendingPhone))}</b>. Type it here.`}</p>
+      <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" data-enter="acctVerify" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the ${byPhone ? 'message' : 'email'}" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
-      <p class="fine">Not there after a minute? Look in Spam or Promotions. It comes from ${esc(cfgEmail() || 'the game')}.</p>
-      <div class="links"><button class="link" id="acResend" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>${coolText()}</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
+      <p class="fine">${byPhone ? 'Not there after a minute? Check the number is right, then send a new code.' : `Not there after a minute? Look in Spam or Promotions. It comes from ${esc(cfgEmail() || 'the game')}.`}</p>
+      <div class="links"><button class="link" id="acResend" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>${coolText()}</button><button class="link" data-act="${byPhone ? 'acctPhone' : 'acctEmail'}">${byPhone ? 'Use another number' : 'Use another email'}</button></div>`;
     else {
       const pick = st.ava || H().profile().avatar;
       body = `
@@ -188,7 +208,7 @@
     const a = A(), L = H(), cfg = root.LIMPA_CONFIG || {};
     const acctRows = !a || !a.configured ? '<p class="fine">Accounts are not switched on in this version.</p>'
       : a.state === 'in' ? `<div class="rows">
-          <button class="row" data-act="goMe"><span class="ava sm">${ava(a.profile.avatar)}</span><span class="rl">${esc(a.profile.username)}<small>${esc(a.session.email || '')}</small></span>${ic('chev', 'go')}</button>
+          <button class="row" data-act="goMe"><span class="ava sm">${ava(a.profile.avatar)}</span><span class="rl">${esc(a.profile.username)}<small>${esc(a.session.email || a.showPhone(a.session.phone) || '')}</small></span>${ic('chev', 'go')}</button>
           ${L.swRow('showOnline', '', a.profile.show_online !== false, 'users', 'Show friends when I am online', 'Off: you always look offline')}
           <button class="row" data-act="exportData">${ic('down')}<span class="rl">Download my data</span></button>
           <button class="row" data-act="signOut">${ic('out')}<span class="rl">Sign out</span></button>
@@ -342,8 +362,11 @@
       case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
       case 'legalBack': UI.screen = UI.legalFrom || 'settings'; render(); return true;
-      case 'acctSend': case 'acctResend': {
+      case 'acctResend': if (a.pendingVia !== 'email' && a.pendingPhone) return act(a.pendingVia === 'whatsapp' ? 'acctWa' : 'acctSms', { again: true });
+      // falls through: a new code to the same email
+      case 'acctSend': {
         const email = name === 'acctSend' ? val('acEmail').trim() : a.pendingEmail;
+        if (name === 'acctSend') UI.acct.email = email;   // kept through the redraw if sending fails
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { UI.acct.msg = 'That email address does not look right.'; render(); return true; }
         // the server takes one code request per address a minute: the resend link waits the same minute, counting down
         busy(async () => { try { await a.sendCode(email); UI.acct.step = 'code'; UI.acct.msg = name === 'acctResend' ? 'A new code is on its way.' : ''; S.cool = Date.now() + 60000; coolTick(); }
@@ -352,10 +375,23 @@
             UI.acct.msg = a.say(e); } });
         return true;
       }
+      case 'acctPhone': UI.acct.step = 'phone'; UI.acct.msg = ''; render(); return true;
+      case 'acctSms': case 'acctWa': {
+        const via = name === 'acctWa' ? 'whatsapp' : 'sms', again = !!(el && el.again);
+        if (!again) UI.acct.phone = val('acPhone');   // kept through the redraw if sending fails
+        const phone = again ? a.pendingPhone : a.cleanPhone(val('acPhone'));
+        if (!phone) { UI.acct.msg = 'That number does not look right. Put the country code first, like +91.'; render(); return true; }
+        S.via = via;
+        busy(async () => { try { await a.sendPhoneCode(phone, via); UI.acct.step = 'code'; UI.acct.msg = again ? 'A new code is on its way.' : ''; S.cool = Date.now() + 60000; coolTick(); }
+          catch (e) { const w = /security purposes.*?(\d+) seconds?/i.exec(String(e && e.message));
+            if (w && phone === a.pendingPhone && via === a.pendingVia) { UI.acct.step = 'code'; S.cool = Date.now() + (+w[1]) * 1000; coolTick(); }
+            UI.acct.msg = a.say(e); } });
+        return true;
+      }
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
-        if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the code from the email (6 digits).'; render(); return true; }   // Supabase can send 6 to 10 digits
-        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', st === 'in' ? 'returning' : 'new'); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the 6-digit code.'; render(); return true; }   // Supabase can send 6 to 10 digits
+        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + (a.pendingVia || 'email')); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctEmail': UI.acct.step = 'email'; UI.acct.msg = ''; render(); return true;

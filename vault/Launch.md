@@ -82,5 +82,17 @@ Raghav: codes arrive only at the game's own Gmail, at no other address. That is 
 5. Sign in from the app with a different address. Then `node test/live-server.js <email> <code>` checks the whole server.
 Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead of Gmail.
 
+## Codes by text or WhatsApp (built 15 Dec 2026, off until Raghav switches it on)
+The app (this PR on) shows "Use my phone number" on the sign-in screen only when Supabase has phone sign-in on, so this can be done any time after the upload, with no app update. About 30 minutes, needs his Twilio and Supabase logins:
+1. twilio.com: make an account and add money (a trial account only texts numbers you verify yourself).
+2. Twilio Console > Verify > Services > Create: name `Limpa's Breakfast` (the text says "Your Limpa's Breakfast verification code is …"), code length 6, channels **SMS** and **WhatsApp**. Twilio says Verify follows India's DLT rules for you (plain Twilio SMS would need your own DLT registration); check Twilio's India SMS guidelines page when you set it up. WhatsApp: follow the Verify service's WhatsApp page; if it asks for your own WhatsApp sender, Meta approves it in a day or two. Until WhatsApp works, the WhatsApp button says so and points to a text.
+3. Twilio Verify > Settings: keep **Fraud Guard** on, and Geo permissions: allow only India (and any country you expect players from). Fake sign-ups to costly foreign numbers ("SMS pumping") are the main way phone codes run up a bill.
+4. Copy the Account SID and Auth Token (Console home) and the Verify **Service SID** (starts VA).
+5. Supabase dashboard > Authentication > Sign In / Providers > **Phone**: Enable, SMS provider **Twilio Verify**, paste the three values, Save. Optional: "Test phone numbers and OTPs" (e.g. a number with a fixed code) gives store reviewers a sign-in that never sends a message.
+6. Authentication > Rate Limits: "Rate limit for sending SMS messages" about 30 an hour to start (every code costs money).
+7. SQL editor: run `supabase/migrations/20261215010000_phone_sign_in.sql` (Download my data then includes the number).
+8. Check on the website: Account > Use my phone number > your number > Text me a code, then WhatsApp me a code. To show only one of the two, set `phoneCodes: ['sms']` (or `['whatsapp']`) in `js/config.js`; that one needs a new app build.
+Costs: Twilio Verify charges per successful sign-in plus the message; WhatsApp is cheaper than a text in India. A signed-in phone stays signed in, so a player pays for a code only when signing in again.
+
 ## Usage counts (this PR, needs one SQL run)
 Run `supabase/migrations/20261215000000_usage_counts.sql` in the SQL editor once. Until then the app keeps its counts on the phone (a week at most) and nothing breaks. Read them in Table editor > `usage_by_day`. The App Store "App Privacy" and Play "Data safety" answers change with it (`docs/store/privacy-answers.md`: Product Interaction and Other Diagnostic Data, not linked, Analytics); update both forms when this version is uploaded.

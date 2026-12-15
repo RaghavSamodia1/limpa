@@ -252,6 +252,65 @@ const NATIVE = () => {
     await ctx.close();
   }
 
+  // ---- sign in with a phone number (codes by text or WhatsApp), against the demo server
+  {
+    const pg = await page('index.html?demo');
+    await pg.tap('[data-act="goAcct"]'); await pg.waitForTimeout(200);
+    ok(await pg.has('[data-act="acctPhone"]'), 'the sign-in screen offers a phone number when the server has phone codes on');
+    await pg.tap('[data-act="acctPhone"]');
+    ok(await pg.has('#acPhone') && await pg.has('[data-act="acctSms"]') && await pg.has('[data-act="acctWa"]'), 'the phone step offers a text and a WhatsApp code');
+    ok((await pg.evaluate(() => document.getElementById('acPhone').value)) === '+91 ', 'the number starts with +91');
+    await pg.fill('#acPhone', '12'); await pg.tap('[data-act="acctSms"]'); await pg.waitForTimeout(150);
+    ok(/country code/.test(await pg.text('.formmsg')), 'a number that is too short is refused with a message');
+    await pg.fill('#acPhone', '98765 43210'); await pg.tap('[data-act="acctWa"]'); await pg.waitForTimeout(250);
+    ok(await pg.has('#acCode') && /WhatsApp/.test(await pg.text('.ttl')) && /\+91 98765 43210/.test(await pg.text('.lede')), 'a bare Indian number gets +91 and the code step says WhatsApp and the number');
+    ok(await pg.has('[data-act="acctPhone"]') && /another number/.test(await pg.text('.links')), 'the code step offers another number, not another email');
+    await pg.fill('#acCode', '123456'); await pg.tap('[data-act="acctVerify"]'); await pg.waitForTimeout(400);
+    await pg.fill('#acName', 'Phoner'); await pg.check('#acAge'); await pg.check('#acAgree'); await pg.tap('[data-act="acctClaim"]'); await pg.waitForTimeout(600);
+    ok(await pg.evaluate(() => window.Account.state === 'in' && window.Account.session.phone === '+919876543210' && !window.Account.session.email), 'the phone account is made and remembers its number');
+    ok(await pg.evaluate(async () => (await window.Account.exportData()).account.phone === '919876543210'), 'Download my data includes the phone number');
+    await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'settings'; L.render(); });
+    ok(/\+91 98765 43210/.test(await pg.text('.row[data-act="goMe"]')), 'settings shows the number on the account row');
+    await pg.evaluate(() => { window.Account.signOut(); window.Account.useFake().S.phone = false; window.Account.phoneWays = null; const L = window.__limpa; L.UI.acct = null; L.UI.screen = 'acct'; L.render(); });
+    await pg.waitForTimeout(250);
+    ok(!(await pg.has('[data-act="acctPhone"]')), 'with phone codes off on the server, only email is offered');
+    ok(pg.errs.length === 0, 'no page errors in the phone flow ' + JSON.stringify(pg.errs));
+  }
+
+  // ---- phone codes against Supabase's real calls (faked): what is sent, and what a failed WhatsApp says
+  {
+    // no service worker: after a reload it would fetch the auth settings itself, past the fake server
+    const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+    const sent = []; let phoneOn = false;
+    await pg.route('**/*.supabase.co/**', (r) => { const u = r.request().url(), body = r.request().postData() || '';
+      if (/auth\/v1\/settings/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ external: { email: true, phone: phoneOn }, sms_provider: 'twilio_verify' }) });
+      if (/auth\/v1\/(otp|verify)/.test(u)) sent.push(u.replace(/^.*\/auth\/v1\//, '') + ' ' + body);
+      if (/auth\/v1\/otp/.test(u) && /whatsapp/.test(body)) return r.fulfill({ status: 500, contentType: 'application/json', body: '{"code":500,"error_code":"sms_send_failed","msg":"Error sending confirmation OTP to provider: Invalid parameter"}' });
+      if (/auth\/v1\/verify/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: 'x.y.z', refresh_token: 'rt', expires_in: 3600, user: { id: '11111111-2222-4333-8444-555555555555', email: '', phone: '919876543210' } }) });
+      r.fulfill({ status: 200, contentType: 'application/json', body: /my_profile/.test(u) ? 'null' : /heartbeat/.test(u) ? '{"friends":[],"requests":[],"sent":[],"invites":[]}' : '{}' }); });
+    pg.has = (sel) => pg.evaluate((q) => !!document.querySelector(q), sel); pg.text = (sel) => pg.evaluate((q) => (document.querySelector(q) || {}).textContent || '', sel);
+    await pg.goto(base + 'index.html'); await pg.waitForTimeout(900);
+    const configured = await pg.evaluate(() => window.Account.configured && /supabase\.co/.test((window.LIMPA_CONFIG || {}).supabaseUrl || ''));
+    if (configured) {
+      await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'acct'; L.render(); }); await pg.waitForTimeout(300);
+      ok(!(await pg.has('[data-act="acctPhone"]')), 'the live server has phone codes off, so the app shows email only');
+      phoneOn = true; await pg.reload(); await pg.waitForTimeout(900);
+      await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'acct'; L.render(); }); await pg.waitForTimeout(300);
+      ok(await pg.has('[data-act="acctPhone"]'), 'switching phone codes on in the dashboard shows them with no app update');
+      await pg.tap('[data-act="acctPhone"]'); await pg.fill('#acPhone', '+91 98765-43210'); await pg.tap('[data-act="acctWa"]'); await pg.waitForTimeout(400);
+      ok(/WhatsApp codes are not working/.test(await pg.text('.formmsg')) && await pg.has('#acPhone'), 'a WhatsApp code that cannot be sent says so and suggests a text');
+      ok((await pg.evaluate(() => document.getElementById('acPhone').value)) === '+91 98765-43210', 'the number typed is still there after the error');
+      await pg.tap('[data-act="acctSms"]'); await pg.waitForTimeout(400);
+      ok(sent.some((x) => x === 'otp {"phone":"+919876543210","channel":"sms","create_user":true}'), 'a text code asks Supabase with the number in +91 form and channel sms');
+      await pg.fill('#acCode', '654321'); await pg.tap('[data-act="acctVerify"]'); await pg.waitForTimeout(600);
+      ok(sent.some((x) => x === 'verify {"type":"sms","phone":"+919876543210","token":"654321"}'), 'the code is checked as a phone code');
+      ok(await pg.evaluate(() => window.Account.session && window.Account.session.phone === '+919876543210'), 'the session keeps the number with its +');
+    } else ok(true, 'no live server configured: real-call phone checks skipped');
+    ok(errs.length === 0, 'no page errors with phone codes ' + JSON.stringify(errs));
+    await ctx.close();
+  }
+
   // ---- the web pages
   {
     const pg = await page('privacy.html');

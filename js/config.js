@@ -9,4 +9,7 @@ window.LIMPA_CONFIG = {
   // Relay logins for online rooms (supabase/functions/turn). Until that function is deployed this answers with an
   // error, and rooms connect without a relay, as before. Empty = never ask.
   relayUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn',
+  // Sign-in codes by phone: shown only once phone sign-in is on in Supabase (vault/Launch.md "Codes by text or WhatsApp").
+  // Which of the two buttons to offer; WhatsApp also needs Twilio as the provider.
+  phoneCodes: ['sms', 'whatsapp'],
 };
