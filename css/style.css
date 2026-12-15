@@ -142,11 +142,10 @@ a.btn{text-decoration:none}
 .logo small{display:block;font-family:var(--font);font-size:.38em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-top:10px}
 .suits{display:none}
 .lobby,.room-screen{justify-content:flex-start;gap:14px}
-.lobby .team,.room-screen .team{width:100%;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--e1);border-top:0;border-radius:var(--r-l);background:rgba(255,255,255,.45)}
-.lobby .team.t0,.room-screen .team.t0{background:linear-gradient(160deg,rgba(var(--t0rgb),.16),rgba(var(--t0rgb),.05))} .lobby .team.t1,.room-screen .team.t1{background:linear-gradient(160deg,rgba(var(--t1rgb),.16),rgba(var(--t1rgb),.05))}
+.lobby .team{width:100%;padding:14px 14px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--e1);border-top:0;border-radius:var(--r-l);background:rgba(255,255,255,.45)}
+.lobby .team.t0{background:linear-gradient(160deg,rgba(var(--t0rgb),.16),rgba(var(--t0rgb),.05))} .lobby .team.t1{background:linear-gradient(160deg,rgba(var(--t1rgb),.16),rgba(var(--t1rgb),.05))}
 .team-name{background:transparent;border:0;border-bottom:1.5px solid rgba(var(--ink-rgb),.10);color:var(--ink);font-family:var(--font-display);font-weight:600;font-size:24px;width:100%;padding:2px 2px 6px}
 .team-name:focus{outline:none;border-bottom-color:var(--accent)}
-.room-screen .tname{font-size:19px;font-weight:700}
 .seat-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);border-radius:var(--r-m);padding:8px;min-height:56px}
 .seat-row input{flex:1;min-width:0;background:var(--surface);border:1.5px solid transparent;border-radius:10px;color:var(--ink);padding:9px 10px;font-size:16px;font-weight:700}
 .seat-row input:focus{outline:none;border-color:var(--accent)}
@@ -481,8 +480,8 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 @keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(var(--r))}85%{opacity:1}100%{opacity:0;transform:translateY(96dvh) translateX(24px) rotate(calc(var(--r) + 540deg))}}
 .ov .modal{position:relative;z-index:2}
 .zone.settling{overflow:visible}
-.lobby .team .ava,.room-screen .team .ava{box-shadow:0 0 0 2.5px var(--tc,var(--t0)),var(--e1)}
-.lobby .team.t1,.room-screen .team.t1{--tc:var(--t1)} .lobby .team.t0,.room-screen .team.t0{--tc:var(--t0)}
+.lobby .team .ava{box-shadow:0 0 0 2.5px var(--tc,var(--t0)),var(--e1)}
+.lobby .team.t1{--tc:var(--t1)} .lobby .team.t0{--tc:var(--t0)}
 .lobby .team .team-name{color:var(--tc)}
 .seat-row{box-shadow:var(--e1)}
 .toggle.on{box-shadow:0 4px 10px rgba(58,31,18,.25)}
@@ -519,7 +518,6 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 table.res th .tsuit{margin-right:2px}
 table.res th{white-space:nowrap}
 table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;color:var(--ink-2);margin-top:2px}   /* why a penalty: under the points (it was 10 px, in brackets, beside them) */
-.room-screen .tname b{font-family:var(--font-display);font-weight:600;font-size:22px;color:var(--tc)}
 /* the table and hand are 3D-transformed; keep them in their own layer so a sheet or menu always covers them
    (the hand could show through the menu sheet) */
 .game{isolation:isolate}
@@ -586,7 +584,7 @@ table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;
   .ntable .sname{font-size:14px;padding:2px 6px}
   .ntable .tname .team-name,.ntable .tname b{font-size:16px}
 }
-@container (max-height:260px){          /* 4-inch phones: the top seat's switch used to sit on the team plate */
+@container (max-height:290px){          /* 4-inch phones, and the online room on short phones: the top seat's switch used to sit on the team plate */
   .ntable .ava.big{width:36px;height:36px}
   .ntable .ava.big::after{width:15px;height:15px;background-size:9px}
   .ntable .nseat{gap:2px}
@@ -837,8 +835,27 @@ button.rated .ic{display:inline-block;vertical-align:-4px;margin-right:6px}
 .room-screen{padding-bottom:0}
 .room-screen>.roomback{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(20px,env(safe-area-inset-top))}
 .room-foot .waitnote{margin:0;text-align:center;font-size:16px;font-weight:700;color:var(--ink-2)}
-@media (max-width:340px){ .room-screen .team{padding-inline:8px} .room-screen .seat-row{gap:8px} .room-screen .seat-row .toggle{padding:0 10px;min-width:0;font-size:13px} }   /* 4-inch: "Open seat" fits beside "Use computer" */
-@media (max-height:880px){ .room-screen{gap:10px} .codebox{padding:10px 22px 12px} .codebox b{font-size:34px} .room-screen .team{padding:10px 12px;gap:6px} .room-screen .seat-row{min-height:50px;padding:5px 8px} }
+@media (max-height:880px){ .room-screen{gap:10px} .codebox{padding:10px 22px 12px} .codebox b{font-size:34px} }
+/* The room's seats (Open Items 14): the New game table, with chips that say who sits there instead of Person/Computer */
+.felt.sw .pline.v{color:var(--t1)} .felt.sw .pline.h{color:var(--t0)}
+.ava.big.ro::after{content:none}
+.ava.big.open{background:rgba(255,255,255,.55);box-shadow:0 0 0 3px rgba(255,255,255,.6),0 0 0 5.5px rgba(var(--tcrgb),.45);color:var(--ink-3)}
+.ava.big.open::after{content:none} .ava.big.open .ic{width:46%;height:46%}
+.sname.ro{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sname.wait{color:var(--ink-2);font-weight:700}
+.mode.host,.mode.wait,.mode.me{padding:0 11px}
+.mode.me{background:var(--accent-soft);color:#7A3A06}
+/* Short phones: the code box takes one line less (status beside the label), and the pickers are as tight as on New
+   game, so the table keeps its room. On 4-inch phones the room scrolls a little rather than squash the seats. */
+@media (max-height:760px){
+  .room-screen .codebox{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:8px;row-gap:0;padding:7px 18px 8px}
+  .room-screen .codebox small{grid-row:1;font-size:11px} .room-screen .codebox small::before,.room-screen .codebox small::after{content:none}
+  .room-screen .codebox .st{grid-row:1;font-size:12px;padding:2px 9px}
+  .room-screen .codebox b{grid-row:2;grid-column:1/-1;justify-self:center;font-size:30px;line-height:1.1}
+}
+@media (max-height:700px){ .room-screen{gap:8px} .room-screen .segs .seg{min-height:38px} .room-screen .sknote{font-size:13px;min-height:0} }
+.room-screen .ntable{min-height:268px} @media (max-height:600px){ .room-screen .ntable{min-height:246px} }
+.mode.ok{background:var(--good-soft);color:var(--good)}
 .scorebar .vs.rk{display:grid;place-items:center;padding:0 2px;color:var(--accent)}
 .scorebar .vs.rk .ic{width:17px;height:17px}
 .modal .note .ic{width:16px;height:16px;vertical-align:-3px;margin-right:4px;color:var(--accent)}

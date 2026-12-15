@@ -70,7 +70,8 @@ function encode(a) {                            // the short form the recorder w
   }
   return ['?'];
 }
-const card = (id) => E.cardById(id);
+let KINDS = null;   // the record's own ids (games since 14 Dec 2026 give their cards new ids); older records use buildCards' fixed ids
+const card = (id) => (KINDS && KINDS[id] ? (KINDS[id] === 'J' ? { id, s: 'J', r: 0 } : { id, s: KINDS[id][0], r: +KINDS[id].slice(1) }) : E.cardById(id));
 const name = (id) => E.cardName(card(id));
 const isWild = (id) => E.isWildType(card(id));
 function describe(a) {
@@ -86,6 +87,7 @@ function describe(a) {
 const ctype = (id) => { const c = card(id); return c.s === 'J' ? 'J' : c.s + c.r; };
 
 function startState(rec) {
+  KINDS = (rec.deal && rec.deal.kinds) || null;
   if (rec.deal) return E.fromDeal(rec.deal, { seats: rec.seats.map((s, i) => ({ name: 'P' + i, bot: !s.h, level: s.lv || 'smart' })) });
   return JSON.parse(JSON.stringify(rec.snap));
 }

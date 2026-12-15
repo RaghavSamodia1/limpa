@@ -9,6 +9,8 @@
 - Before a PR that touches the table, cards or a screen, run [[Polish Checklist]].
 - Always bump `sw.js` CACHE and tell Raghav to reload once after a deploy.
 - Run `node test/engine-smoke.js 20` and `node test/online-rooms.js` (about 3 min, run in background) before a PR. If accounts, settings or the shop changed: `node test/accounts-ui.js` (about 30 s) and `node test/server-sql.js` (needs Postgres 16 in the container; runs it as the postgres user on a throwaway folder). After a schema change is run on the live project: `node test/live-server.js <email> <code>` with a code sent to the game's Gmail (Raghav reads it out); it deletes its test account.
+- Store builds need **Node 24+** (Capacitor 9). Here, a Node 24 binary can come from npm (`npm i node-linux-x64@24` in the scratchpad) and the Android SDK from dl.google.com (`./gradlew bundleRelease` builds the unsigned bundle). Signing and uploading stay with Raghav.
+- Store kit: `npm run store:kit` (screenshots, icons, texts, `START HERE.html`); send `store-kit/Limpa store kit.zip` with SendUserFile.
 - New site files (js, css, fonts, pages) go in three lists: `sw.js` FILES, `.github/workflows/pages.yml` copy step, `tools/build-www.js` FILES.
 - `privacy.html` and `terms.html` are read inside the app (Settings > About) by taking their `<main>`; keep links between them as plain `privacy.html`/`terms.html` (the app turns them into in-app buttons) and keep the support email as the `data-support-email` span.
 - When the app starts collecting something new, change `privacy.html` (version and date), `docs/store/privacy-answers.md` and the store forms together.
