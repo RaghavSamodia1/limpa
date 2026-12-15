@@ -58,3 +58,18 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
     **Live server test passed** (12 Dec): real code sign in, 18+ gate, name filter, profile, heartbeat, hide online, friend lookups, a rated win (+28 to 1228), duplicate and too-short games, leaderboard (all and friends), rating history, export, tables and helpers closed, refresh, delete account (session dead, profile gone). Rerun with `node test/live-server.js <email> <code>`.
 14. Ranked / Practice and duo ratings (13 Dec PR): needs the second migration `supabase/migrations/20261213000000_ranked_duos.sql` run in the SQL editor.
 15. Waiting on Raghav: Site URL and Redirect URL, Apple and Google accounts and agreements, then the uploads.
+
+## Upload day (15 Dec 2026, Raghav uploads from 8 pm IST)
+Checked by Claude before the upload, on `main` after #34 (and this PR):
+- Site: live and current (`sw.js` cache v61 after this PR); the split Publish site workflow (upload in the test job, deploy alone) deployed #34 on the first try.
+- Server: the Supabase project is up (auth health 200), email sign-in on, sign-ups open; every function the app calls exists and refuses signed-out calls (both migrations live). The relay function `turn` is not deployed yet (404): rooms still work, connecting directly only.
+- Store-app files: `npm run test:store` built `www/` and played whole games against Expert and Smart computers on it with the real config: no errors, no missing files. iOS and Android projects: version 1.0.0 (build 1), Android target SDK 37, iOS 16+, `ITSAppUsesNonExemptEncryption` NO, Capacitor's own privacy manifests come with it.
+- Store kit remade: screenshots are the same as the 14 Dec kit; `START HERE.html` now has the relay step and the corrected privacy answer (Cloudflare STUN and relay, where the 14 Dec kit still said Twilio and Open Relay). **Use the 15 Dec zip.**
+
+Raghav's order tonight (all need his accounts or devices):
+1. On the Mac: `git pull`, `npm install` (Node 24+), then `START HERE.html` in the 15 Dec store kit, top to bottom.
+2. Before or after the upload, about 10 minutes: the relay (`docs/store/build.md` 0b) so friends on mobile data can join rooms.
+3. Google Play: if the developer account is new and personal, production needs the 14-day closed test with 12 testers first (see "Store rules" above).
+4. Optional: GitHub repo Settings > Pages > Source: **GitHub Actions** (stops a red "pages build and deployment" run on every merge; see [[Open Items]] 23).
+5. On his phones once the apps are in TestFlight / internal testing: [[Open Items]] 6, 7, 11, 14, 20, 21, 22.
+
