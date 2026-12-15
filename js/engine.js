@@ -1400,7 +1400,8 @@
     return alive.reduce((b, i) => (mean(i) > mean(b) ? i : b), alive[0]);
   }
   // Stop thinking early: the leader beats the runner-up on the same deals by more than chance would (a paired test), or
-  // the two always come out the same. Most decisions are clear long before the time is up (Open Items 9).
+  // the two always come out the same. Off (stopZ 0): tried 15 Dec 2026, only 10-25% quicker since most decisions are not
+  // clear before time is up, and no measurable gain (vault Computer Players, Open Items 9).
   function settled(vals, alive, mean, deals, P) {
     let a = alive[0], b = -1;
     for (const i of alive) if (mean(i) > mean(a)) a = i;
