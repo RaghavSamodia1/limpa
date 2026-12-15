@@ -253,28 +253,29 @@
 
   // ------------------------------------------------------------------ rated games
   const gameKey = (G) => (G.gameId || 'g') + '-' + (G.startedAt || 0);
-  function seatsOf(G) {
-    const UI = H().UI, L = UI.lobby, a = A();
+  function seatsOf(G, viewer) {
+    const UI = H().UI, L = UI.lobby, a = A(), me = viewer === undefined ? UI.viewer : viewer;
     return G.seats.map((s, i) => {
       if (s.bot) return { bot: true, level: s.level || (L && L.level) || 'expert' };
-      if (!UI.net) return i === UI.viewer ? { uid: a.session.uid } : {};
+      if (!UI.net) return i === me ? { uid: a.session.uid } : {};
       const uid = L && L.seats[i] && L.seats[i].uid; return uid ? { uid } : {};
     });
   }
-  const soloVsComputer = (G) => !H().UI.net && G.seats.filter((s) => !s.bot).length === 1 && !G.seats[H().UI.viewer].bot;
-  function rateable(G) {                     // practice games are never sent; ranked ones are online or one person against the computer
+  const soloVsComputer = (G, viewer) => !H().UI.net && G.seats.filter((s) => !s.bot).length === 1 && !G.seats[viewer === undefined ? H().UI.viewer : viewer].bot;
+  function rateable(G, viewer) {             // practice games are never sent; ranked ones are online or one person against the computer
     if (!G.startedAt || !G.ranked) return false;
-    return !!H().UI.net || soloVsComputer(G);
+    return !!H().UI.net || soloVsComputer(G, viewer);
   }
   const reported = new Set();
   // Leaving a ranked game against the computer before the end counts as a loss (the server still needs 8 turns and 2 minutes).
-  function forfeit(G) {
-    const UI = H().UI, a = A();
-    if (!G || !a || a.state !== 'in' || UI.net || G.phase === 'over' || !rateable(G)) return;
+  // viewer and why: a game saved on the phone that was never finished (js/app.js dropLocal), not the one on screen.
+  function forfeit(G, viewer, why) {
+    const UI = H().UI, a = A(), me = viewer === undefined ? UI.viewer : viewer;
+    if (!G || !a || a.state !== 'in' || UI.net || G.phase === 'over' || !G.seats[me] || !rateable(G, me)) return;
     const key = gameKey(G); if (reported.has(key)) return; reported.add(key);
-    const seats = seatsOf(G); if (!seats.some((s) => s.uid === a.session.uid)) return;
-    a.reportGame({ id: key, kind: 'computer', seats, winner: 1 - G.seats[UI.viewer].team, turns: G.turnNo || 0, secs: Math.round((Date.now() - G.startedAt) / 1000) })
-      .then((r) => { if (r && r.status === 'rated') H().toast('Left a ranked game: ' + r.delta + ' rating'); });
+    const seats = seatsOf(G, me); if (!seats.some((s) => s.uid === a.session.uid)) return;
+    a.reportGame({ id: key, kind: 'computer', seats, winner: 1 - G.seats[me].team, turns: G.turnNo || 0, secs: Math.round((Date.now() - G.startedAt) / 1000) })
+      .then((r) => { if (r && r.status === 'rated') H().toast((why || 'Left a ranked game') + ': ' + r.delta + ' rating'); });
   }
   // After signing in from the Ranked button on New game, go back there with Ranked picked.
   // From an online room, go back to it and tell the room who you are now, so the game counts for you.

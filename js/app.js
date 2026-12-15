@@ -157,10 +157,11 @@ function newLobby() {
 
 function startGame() {
   const L = UI.lobby;
-  stopBot();
+  stopBot(); dropLocal('Your unfinished ranked game counted as a loss');   // a game saved on this phone and never picked up again
   UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, seats:L.seats.map((s)=>({...s, level:L.level})) });
   UI.G.startedAt = Date.now();                 // with gameId: names this game for the rating server
   UI.G.ranked = isRanked(L, false);            // ranked: rated, no move help. Practice: neither
+  saveLocal();
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
@@ -168,6 +169,31 @@ function startGame() {
   render();
   setTimeout(() => { UI.dealing = false; }, 1600);
   const G = UI.G; setTimeout(() => runSpinner(G), 900);
+}
+
+/* A game on this phone outlives the app (Open Items 15). iOS and Android close a home-screen app that sits in the
+   background, and that used to end the game with nothing sent, so a ranked game you were losing could be dropped by
+   closing the app. Now it is saved after every move and opens again where it was (the same cards, so closing the app
+   can't re-deal either). It ends as if you had quit, a loss when ranked, only if another game is started on this
+   phone instead, or it is left for a day. */
+const LOCAL_MS = 24 * 3600 * 1000;
+function saveLocal() {
+  const G = UI.G; if (UI.net || !G) return;
+  store.set('local', G.phase === 'over' ? '' : JSON.stringify({ G, lobby: UI.lobby, viewer: UI.viewer, at: Date.now() }));
+}
+const savedLocal = () => { const s = readJSON('local'); return s && s.G && s.G.v === 1 && Array.isArray(s.G.seats) && s.G.seats.length === 4 && s.G.phase !== 'over' ? s : null; };
+const localFresh = (s) => Date.now() - (s.at || 0) < LOCAL_MS;
+function dropLocal(why) {                     // the saved game is over for good; a ranked one counts as a loss
+  const s = savedLocal(); store.set('local', '');
+  if (s && window.Social) Social.forfeit(s.G, s.viewer | 0, why);
+}
+function resumeLocal(s) {
+  stopBot();
+  UI.G = s.G; UI.lobby = s.lobby || UI.lobby; UI.viewer = s.viewer | 0;
+  UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
+  UI.deadline = null; UI.deadlineKey = null; UI.dealing = false; UI.spinning = false; resetDeckSeen();
+  if (humans().length > 1 && !UI.G.seats[UI.G.turn].bot) UI.cover = UI.G.turn;   // passing the phone: its next player taps in first
+  onTurnChange();
 }
 
 // Picks who starts. Stops if the game is left (Quit, New deal) while it runs: it used to carry on with no game and crash.
@@ -346,6 +372,7 @@ function after(r, seat, prevTurnNo, actType) {
 }
 function afterLocal(r, seat, prevTurnNo, actType) {
   const G = UI.G;
+  saveLocal();
   (r.events || []).forEach((e) => { if (e.kind === 'good' || e.kind === 'bad' || e.kind === 'warn') toast(e.text, e.kind === 'bad' ? 'err' : 'good'); });
   UI.actor = { seat, type: actType };
   tellMove(r.events, seat, actType);
@@ -1140,8 +1167,8 @@ function renderMenu() {
 }
 
 function resumeButtons() {
-  const h = readJSON('host'), g = readJSON('session');
-  let out = '';
+  const h = readJSON('host'), g = readJSON('session'), l = !UI.G && !UI.net && savedLocal();
+  let out = l ? `<button class="btn green big" data-act="resumeLocal">Resume your game</button>` : '';
   if (h && h.code && h.G && h.G.phase !== 'over' && fresh(h)) out += `<button class="btn green big" data-act="resumeHost">Resume your room ${esc(h.code)}</button>`;
   else if (h && h.code && !h.G && fresh(h)) out += `<button class="btn green big" data-act="resumeHost">Re-open your room ${esc(h.code)}</button>`;
   if (g && g.code && fresh(g)) out += `<button class="btn green big" data-act="rejoin">Rejoin room ${esc(g.code)}</button>`;
@@ -1718,7 +1745,7 @@ document.addEventListener('scroll', (e) => {          // a swipe: follow it with
 function redeal(G) { UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); }
 function quitGame(G) {
   if (UI.net) { leaveRoom(); return; }
-  if (window.Social) Social.forfeit(G); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render();
+  if (window.Social) Social.forfeit(G); store.set('local', ''); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render();
 }
 // The warning before leaving a game that is still going: what happens to the game, and to your rating if it is ranked
 function quitAskHTML(M) {
@@ -1789,6 +1816,7 @@ app.addEventListener('click', (e) => {
     case 'play': startGame(); break;
     case 'createRoom': createRoom(); break;
     case 'resumeHost': { const h = readJSON('host'); if (h) createRoom(h); break; }
+    case 'resumeLocal': { const l = !UI.net && savedLocal(); if (l) { resumeLocal(l); render(); } break; }
     case 'rejoin': { const g = readJSON('session'); if (g) joinRoom(g.code); break; }
     case 'startRoom': startOnlineGame(); break;
     case 'leaveRoom': leaveRoom(); break;
@@ -1811,7 +1839,7 @@ app.addEventListener('click', (e) => {
       const hs = humans(); if (!hs.includes(UI.viewer) && hs.length) UI.viewer = hs[0];
       if (UI.cover !== null && G.seats[UI.cover].bot) UI.cover = null;
       toast(G.seats[i].bot ? G.seats[i].name + ' handed to the computer' : G.seats[i].name + ' is back', 'good');
-      render(); onTurnChange(); render(); break;
+      saveLocal(); render(); onTurnChange(); render(); break;
     }
     // Quit, Leave room, Close room and New deal ask first while a game is still being played (Raghav, 13 Dec)
     case 'redeal': case 'quit': if (G && G.phase !== 'over') { UI.modal = { type: 'quitAsk', what: a }; render(); break; } (a === 'quit' ? quitGame : redeal)(G); break;
@@ -2034,7 +2062,15 @@ window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, schedu
   });
 }
 if (window.Shop && Shop.init) Shop.init();
-if (window.Social) Social.init();
+{ // a game left on this phone opens again where it was, unless the app was opened by a room link or a sign-in link;
+  // one left for over a day is over (a ranked one counts as a loss)
+  const signLink = /[#&](access_token|error_description)=/.test(location.hash || '');
+  if (window.Social) Social.init();
+  const l = savedLocal();
+  if (!l) store.set('local', '');
+  else if (!localFresh(l)) dropLocal('Your unfinished ranked game counted as a loss');
+  else if (UI.screen === 'menu' && !signLink) resumeLocal(l);
+}
 render();
 { // the loading screen stays long enough to be seen (not a flash), then fades into the menu
   const sp = document.getElementById('splash');

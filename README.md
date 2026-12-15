@@ -48,8 +48,8 @@ decks are blank on a guest's phone). The free public PeerJS broker only introduc
 - **Reconnecting:** phones in the background lose their connection (for example while sharing the link). Guests reconnect on their own and keep their seat.
   The host's game is saved on the host's phone, so after a reload the menu offers *Resume your room*.
 - **Away players:** if a player is gone for 3 minutes the computer plays their seat until they return (rules section 11).
-- **Limits:** the host's phone must stay open; if the host leaves, the room closes. Two phones behind strict networks may fail to connect directly; `js/net.js` lists the STUN/TURN
-  servers used (a free community TURN relay is included as a fallback, and you can put your own there). Online rooms need a normal web page, so they do not work inside the claude.ai artifact preview.
+- **Limits:** the host's phone must stay open; if the host leaves, the room closes. Two phones behind strict networks may fail to connect directly; `js/net.js` uses Cloudflare's
+  STUN and, as a fallback, its TURN relay with logins from `supabase/functions/turn` (setup: `docs/store/build.md` 0b). Online rooms need a normal web page, so they do not work inside the claude.ai artifact preview (`tools/build-preview.js` makes that preview, with rooms and accounts off).
 - `node test/online-rooms.js` runs a two-phone test against the real broker.
 
 ## The computer players
