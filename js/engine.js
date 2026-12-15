@@ -866,6 +866,14 @@
       const act = { type: 'newMeld', cardIds: g.map((c) => c.id) };
       if (checkNewMeld(g, sets).ok && tryOn(state, seat, act)) return act;
     }
+    // The extra deck (Open Items 3): on about half its turns Easy looks for melds that empty its hand and claim it,
+    // as Smart and Expert do on every turn. Which turns depends only on the turn number, so a plan isn't dropped midway.
+    // Measured (15 Dec 2026): decks never claimed 47 -> 24 per 100 team-games; new Easy beats old Easy 60.9% of decisive
+    // games (2400), and Smart's lead over Easy is unchanged (75.5% vs 75.9% before, 800 games), so Easy stays the easy one.
+    if (T.deckStatus === 'unclaimed' && !simulating && (state.turnNo + seat) % 2 === 0 && (me.params || NOPARAMS).claim !== 0) {
+      const steps = findGoOut(state, seat, CFG.smart, 'claim');
+      if (steps && steps.length && tryOn(state, seat, steps[0])) return steps[0];
+    }
     if (state.finalTurn) return { type: 'endGame' };
     const ordered = [discardChoice(state, seat)].concat(me.hand.map((c) => c.id));
     for (const id of ordered) {
@@ -905,7 +913,7 @@
       if (own.claim === undefined) P.claim = 1;
       if (own.plan === undefined) P.plan = 1;
       if (own.planDrawMs === undefined) P.planDrawMs = Math.round(P.rollMs * .6);   // take the pile or draw: searched too
-    }
+    } else if (state.seats[seat].level === 'smart' && (state.seats[seat].params || {}).claim === undefined) P.claim = 1;   // goes for the extra deck too (Open Items 3): 54.8% of decisive games vs without (1600), decks never claimed 31 -> 17 per 100
     return P;
   };
   const urgency = (state) => Math.max(0, Math.min(1, 1 - state.stack.length / 33));   // 0 at the start, 1 when the centre is empty

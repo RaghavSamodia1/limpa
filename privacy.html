@@ -45,8 +45,8 @@
 <ul>
   <li><b>Supabase</b> runs our database and sign in, on servers in Mumbai, India. It handles the data above only to run the service for us.</li>
   <li><b>An email delivery service</b> sends the sign-in codes. It sees your email address and the code.</li>
-  <li><b>PeerJS, Google and Twilio</b> run connection services that help phones find each other for an online room. They see your IP address while connecting; the game itself then goes straight between the phones.</li>
-  <li><b>Open Relay (Metered)</b>: when two phones cannot reach each other directly, the game passes through this free relay. It sees the IP addresses, but the game travels encrypted and it cannot read it.</li>
+  <li><b>PeerJS, Google and Cloudflare</b> run connection services that help phones find each other for an online room. They see your IP address while connecting; the game itself then goes straight between the phones.</li>
+  <li><b>Cloudflare</b> also runs our relay: when two phones cannot reach each other directly, the game passes through it. It sees the IP addresses, but the game travels encrypted and it cannot read it.</li>
   <li><b>Apple and Google</b> run the app stores and handle any purchase. We never see your card or bank details; the app only learns that a purchase went through.</li>
   <li><b>GitHub Pages</b> hosts the web version of the game and this page, and sees the IP address of anyone who opens them.</li>
 </ul>

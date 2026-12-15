@@ -13,7 +13,7 @@ Measured: smart/expert completed about 4 impure vs 1 pure meld per game; in stac
 - `findGoOut`: depth-first search for a meld sequence that empties a small hand.
 - Heavier run-building keep weights (`adjW 26, gapW 15, outsW 9`).
 - Result: 54% decisive win rate vs old smart (2000 games), going-out share about 51% to about 65% for the new side. Expert level with old Expert (160 games).
-- Still open: teams that never claim their extra deck (see [[Open Items]]).
+- Teams that never claim their extra deck: addressed for every level (Open Items 3, 15 Dec 2026).
 
 ## Team-aware Expert (Nov 2026, Raghav: "team player, remembers who picked what, gauges likely hands")
 - **Own memory per player** (`state.minds[seat]`, updated in `apply` via `witness`, copy-on-write so state copies share it; Raghav asked that each computer have its own memory). A computer reads only its own mind; phones in online games receive only their own. Contents: `known` = cards seen going into a hand with the face-up pile (dropped when melded/thrown), `passed` = top cards a player declined, `threw`, `took`, `lastPlay` (turn of each player's latest meld step). Melds carry `lt` (turn last changed). Only public information; `test/bot-memory.js` proves memory is exact and that hand reading never depends on hidden cards.
@@ -21,7 +21,7 @@ Measured: smart/expert completed about 4 impure vs 1 pure meld per game; in stac
 - **Throws** (`useChance`): chance the next player (always an opponent) can use the card to take the whole pile (fits their melds, or two of their likely cards make a meld with it), weighted by pile size, plus a penalty for finishing one of their 6-card melds. Weights `dangerUse 45, dangerPile .4, dangerDone 30`.
 - **Partner**: outs = copies not likely in an opponent's hand, plus cards the partner is known to hold (they can add them to team melds). Same for "wait for the natural card" decisions.
 - **Deck claim drive** (`findGoOut(...,'claim')`): while the extra deck is unclaimed, search for melds that empty the hand (never spoiling a pure meld).
-- Enabled for Expert by default (`team`, `claim` flags); Smart and Easy unchanged.
+- Enabled for Expert by default (`team`, `claim` flags). Since 15 Dec 2026 Smart has `claim` too (not `team`), and Easy runs the same claim search on about half its turns (`(turnNo + seat) % 2`, so a plan is never dropped midway; off with seat params `{claim: 0}`). Measured with `test/bot-eval.js` (now also prints "extra deck never claimed per 100 games"): Smart+claim vs Smart 54.8% decisive (1600 games), decks never claimed 31 to 17; new Easy vs old Easy 60.9% (2400), 47 to 24; Smart vs Easy 75.5% decisive, 75.9% before (800), so the levels keep their distance.
 - Results, smart heuristic with the flags vs without (2400 games): team+claim 55.1% decisive, +51 a game; team alone 52.8%; claim alone 52.5%. Throw caution tuned on 3200-game runs (flat optimum; less caution, `dangerUse 15`, loses 45%).
 - **New Expert vs today's Expert** (stand-in: same engine, no memory/team play, 2 imagined deals per throw), 480 games: **59.3% decisive, +79 a game.** New Expert vs Smart-with-team-play (160 games): 54%.
 - The old lookahead got only 1-2 imagined deals per throw in 300 ms (noise). Engine copies are now 4x faster, so 300 ms buys about 6-7 deals per throw on a fast machine.

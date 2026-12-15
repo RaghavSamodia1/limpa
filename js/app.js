@@ -84,6 +84,15 @@ const isRed = (c) => c.s === 'H' || c.s === 'D';
    Clean, large-index faces: rank over suit in the left strip (the part that shows when cards overlap) and a big suit
    at the bottom right; aces show one large suit, court cards a framed serif letter, jokers a violet star. Cards used as
    overlapped strips on the table ('tc') show only the index and a corner suit. */
+// Screen readers (Open Items 7): cards are read as words ("Queen of Hearts"), not as a letter and a suit symbol.
+const SUIT_WORD = { S: 'Spades', H: 'Hearts', D: 'Diamonds', C: 'Clubs' };
+const rankWord = (r) => ({ 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' }[r] || String(r));
+const sayCard = (c) => (c.s === 'J' ? 'Joker' : rankWord(c.r) + ' of ' + SUIT_WORD[c.s]);
+// the engine's messages name cards like 7♥: spoken as words too
+const spoken = (t) => String(t)
+  .replace(/(^|[^\w])(10|[2-9AJQK])([♠♥♦♣])/g, (_, b, r, x) => b + ({ A: 'Ace', J: 'Jack', Q: 'Queen', K: 'King' }[r] || r) + ' of ' + SUIT_WORD['SHDC'['♠♥♦♣'.indexOf(x)]])
+  .replace(/([♠♥♦♣]) sequence/g, (_, x) => SUIT_WORD['SHDC'['♠♥♦♣'.indexOf(x)]] + ' sequence')
+  .replace(/ → /g, ' to ').replace(/−/g, 'minus ');
 function cardHTML(c, cls, extra, inner) {
   cls = cls || '';
   const small = /\btc\b/.test(cls);
@@ -93,7 +102,7 @@ function cardHTML(c, cls, extra, inner) {
     return `<div class="card joker ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">${star}</span><span class="jl">JOKER</span><span class="cc">${star}</span>${inner || ''}</div>`;
   }
   const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
-  const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${E.cardName(c)}"`;
+  const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${sayCard(c)}"`;
   const body = small ? '' : c.r === 1 ? `<span class="ace">${sym}</span>` : c.r >= 11 ? `<span class="face"><b>${E.rankTxt(c.r)}</b><i>${sym}</i></span>` : '';
   return `<div class="card ${isRed(c) ? 'red' : ''} ${c.r === 10 ? 'ten' : ''} ${kind} ${cls}" ${attrs}${label}><span class="cr">${E.rankTxt(c.r)}</span><span class="cs">${sym}</span>${body}<span class="cc">${sym}</span>${inner || ''}</div>`;
 }
@@ -179,9 +188,27 @@ function runSpinner(G) {
   }, 110);
 }
 
+// The table, spoken (Open Items 7): each move and whose turn it is, read once by a screen reader. The live region sits
+// outside #app, so redraws never touch it; lines said in the same moment are read together. Toasts already read the
+// big news (a meld completed, someone went out), so only the plain moves come through here.
+const SR = { el: null, buf: [], t: null };
+function announce(text) {
+  if (!text) return;
+  if (!SR.el) { SR.el = document.createElement('div'); SR.el.className = 'sr-only'; SR.el.id = 'srsay'; SR.el.setAttribute('aria-live', 'polite'); SR.el.setAttribute('aria-atomic', 'true'); document.body.appendChild(SR.el); }
+  SR.buf.push(spoken(text)); clearTimeout(SR.t);
+  SR.t = setTimeout(() => { const say = SR.buf.join(' '); SR.buf = []; SR.el.textContent = ''; setTimeout(() => { SR.el.textContent = say; }, 30); }, 60);
+}
+function tellMove(events, seat, type) {
+  const G = UI.G; if (!G) return;
+  const quiet = seat !== UI.viewer;
+  const bits = (events || []).filter((e) => e.kind === 'info' && !(quiet && /picked up|returned the pile/.test(e.text)) && !(!quiet && type === 'draw')).map((e) => e.text);
+  if (!quiet && type === 'draw') { const c = G.lastDrawn && G.seats[UI.viewer].hand.find((x) => x.id === G.lastDrawn); bits.push(c ? 'You drew the ' + sayCard(c) + '.' : 'You drew a card.'); }
+  announce(bits.join(' '));
+}
 function onTurnChange() {
   const G = UI.G; if (!G) return;
   UI.sel.clear(); UI.step = 'meld'; UI.helpShown = false; UI.hintKey = '';
+  if (G.phase !== 'over') announce(G.turn === UI.viewer || (!UI.net && !G.seats[G.turn].bot && humans().length <= 1) ? 'Your turn: draw a card or take the pile.' : G.seats[G.turn].name + "'s turn.");
   if (UI.net) {                                   // online: everyone keeps their own seat, nobody passes a phone
     if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; return; }
     if (G.turn === UI.viewer) { Sound.play('turn'); if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} } }
@@ -321,6 +348,7 @@ function afterLocal(r, seat, prevTurnNo, actType) {
   const G = UI.G;
   (r.events || []).forEach((e) => { if (e.kind === 'good' || e.kind === 'bad' || e.kind === 'warn') toast(e.text, e.kind === 'bad' ? 'err' : 'good'); });
   UI.actor = { seat, type: actType };
+  tellMove(r.events, seat, actType);
   const quiet = seat !== UI.viewer;
   Sound.play(actType === 'draw' || actType === 'pickup' || actType === 'timeout' ? 'draw' : actType === 'discard' ? 'throw' : actType === 'newMeld' || actType === 'addToMeld' ? 'place' : '', quiet);
   (r.events || []).forEach((e) => { if (quiet && e.kind === 'info' && /picked up|returned the pile/.test(e.text)) toast(e.text); });
@@ -389,15 +417,22 @@ function persistHost() {
   store.set('host', JSON.stringify({ code: N.code, G: UI.G, lobby: UI.lobby, tokens: N.tokens, at: Date.now() }));
 }
 
-// the online code loads on first use (see js/net.js); a second tap while it loads does nothing
+// the Join screen gets the online code, the relay logins and a place on the room server ready while the code is typed
+// Settings shows how the last join went, so a slow join on a real phone can be reported with the reason
+function netNote() {
+  const j = readJSON('lastJoin'); if (!j || !(j.ms >= 0)) return '';
+  return `Last online join: ${(j.ms / 1000).toFixed(1)} s, ${j.via === 'relay' ? 'through the relay' : 'direct'}`;
+}
+function warmNet() { try { if (window.LimpaNet) LimpaNet.warm(); } catch (e) {} }
+// the online code loads on first use, with fresh relay logins (see js/net.js); a second tap while it loads does nothing
 function loadNet(then, failed) {
   if (UI.netLoading) return; UI.netLoading = true;
-  LimpaNet.load().then(() => { UI.netLoading = false; then(); }, () => { UI.netLoading = false; failed(); });
+  LimpaNet.prepare().then(() => { UI.netLoading = false; then(); }, () => { UI.netLoading = false; failed(); });
 }
 /* ----- host ----- */
-function createRoom(resume) {
+function createRoom(resume, ready) {
   if (!window.LimpaNet) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
-  if (!LimpaNet.available()) return loadNet(() => createRoom(resume), () => toast('Online rooms could not load. Check your connection and try again.', 'err'));
+  if (!ready) return loadNet(() => createRoom(resume, true), () => toast('Online rooms could not load. Check your connection and try again.', 'err'));
   const pf = profile();
   const L = resume ? resume.lobby : {
     gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
@@ -439,6 +474,7 @@ function hostMessage(key, msg) {
   if (msg.t === 'profile') {
     const nm = String(msg.name || '').slice(0, 14) || 'Player', av = String(msg.avatar || '').slice(0, 4) || '🥞';
     Object.assign(UI.lobby.seats[seat], { name: nm, avatar: av });
+    if ('uid' in msg && !UI.G) UI.lobby.seats[seat].uid = UID_RE.test(msg.uid || '') ? msg.uid : null;   // signed in (or out) while waiting
     if (UI.G) { UI.G.seats[seat].name = nm; UI.G.seats[seat].avatar = av; publishState({ seat: -1, type: 'presence' }, []); } else broadcastLobby();
     render(); return;
   }
@@ -537,9 +573,9 @@ function startOnlineGame() {
 }
 
 /* ----- guest ----- */
-function joinRoom(code) {
+function joinRoom(code, ready) {
   if (!window.LimpaNet) { UI.joinMsg = 'Online rooms could not load. Reload the page and try again.'; render(); return; }
-  if (!LimpaNet.available()) return loadNet(() => joinRoom(code), () => { UI.joinMsg = 'Online rooms could not load. Check your connection and try again.'; render(); });
+  if (!ready) return loadNet(() => joinRoom(code, true), () => { UI.joinMsg = 'Online rooms could not load. Check your connection and try again.'; render(); });
   const sess = readJSON('session');
   const N = UI.net = { role: 'guest', code, status: 'connecting', error: '', token: sess && sess.code === code ? sess.token : null, mySeat: sess && sess.code === code ? sess.seat : null, tries: 0, joined: false };
   UI.G = null; UI.screen = 'room'; UI.joinMsg = ''; UI.lobby = null; render();
@@ -561,13 +597,16 @@ function guestConnect() {
       const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token, uid: myUid() }); setTimeout(hello, 4000); } };
       hello();
     },
+    onRoute(via, ms) { if (N === UI.net && via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); } },
     onMessage: guestMessage,
     onClose() { if (N === UI.net) guestLost(); },
     onError(kind) {
       if (N !== UI.net) return;
       if (N.joined) { guestLost(); return; }
       if (kind === 'timeout' && (N.first = (N.first || 0) + 1) < 3) { N.stage = 'retry'; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 300); return; }
-      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, or ask the host to share it again.' : "Couldn't connect to the room. Check your internet connection and try again.", true);
+      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, or ask the host to share it again.'
+        : kind === 'timeout' && N.stage === 'dialing' ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
+        : "Couldn't connect to the room. Check your internet connection and try again.", true);
     },
   });
 }
@@ -612,6 +651,7 @@ function applyRemote(m) {
   if (first) { resetDeckSeen(); UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.dealing = true; UI.deadline = null; UI.deadlineKey = null; setTimeout(() => { UI.dealing = false; }, 1600); }
   else if (prevPhase === 'over' && G.phase !== 'over') { resetDeckSeen(); UI.modal = null; UI.sel.clear(); UI.order = {}; UI.dealing = true; UI.tilt = TILT0; UI.deadlineKey = null; setTimeout(() => { UI.dealing = false; }, 1600); }
   const a = m.actor || null; UI.actor = a;
+  if (a && a.seat >= 0 && !first) tellMove(m.events, a.seat, a.type);
   (m.events || []).forEach((e) => { if (e.kind === 'good' || e.kind === 'bad' || e.kind === 'warn') toast(e.text, e.kind === 'bad' ? 'err' : 'good'); });
   if (a && a.seat >= 0) {
     const quiet = a.seat !== me;
@@ -1030,9 +1070,12 @@ function render(carry) {
   const oldGame = carry ? carry.oldGame : before ? app.querySelector('.game') : null, oldStage = oldGame && oldGame.querySelector('.stage');
   const closing = carry ? carry.closing : UI.lastModalKey && !UI.modal ? app.querySelector(':scope > .ov') : null;
   if (closing && !carry) closing.__scroll = [...closing.querySelectorAll('*')].filter((e) => e.scrollLeft || e.scrollTop).map((e) => [e, e.scrollLeft, e.scrollTop]);
+  const fa = document.activeElement, fk = UI.refocus || (fa && fa !== app && app.contains(fa) && !fa.matches('input, textarea, select') ? focusKey(fa) : '');
+  UI.refocus = null;
   app.innerHTML = html;
   const sheetOpen = !!app.querySelector(':scope > .ov');         // while a sheet is open, what's behind it can't be tabbed to or read
   for (const c of app.children) if (!c.classList.contains('ov')) c.inert = sheetOpen;
+  if (fk && !sheetOpen) { const f = app.querySelector(fk); if (f && !f.disabled) f.focus({ preventScroll: true }); }   // keyboard focus survives the redraw
   if (toastEl) app.appendChild(toastEl);             // the same messages stay on screen through the redraw
   if (closing) { if (carry) app.appendChild(closing); else fadeOutSheet(closing); }   // (a second layout pass keeps the fading sheet)
   drawToasts();
@@ -1198,14 +1241,18 @@ const isRanked = (L, online) => !!(L && L.ranked && matchState(L, online).can);
 function matchPicker(L, online, edit) {
   const m = matchState(L, online); if (!m.show) return '';
   const on = !!(m.can && L.ranked);
-  if (!edit) return `<p class="matchline ${on ? 'rk' : ''}">${on ? ic('trophy') + '<b>Ranked</b> · counts for ratings, no move help' : '<b>Practice</b> · not rated'}</p>`;
+  // Online, each phone reports its own result, so a signed-out player's game counts for nobody on that phone:
+  // say so where Ranked is shown, with the way to fix it (Open Items 19).
+  const out = online && on && !acctIn();
+  const signIn = `<button class="link inl" data-act="goAcct" data-from="room">Sign in</button>`;
+  if (!edit) return `<p class="matchline ${on ? 'rk' : ''}">${on ? ic('trophy') + '<b>Ranked</b> · counts for ratings, no move help' : '<b>Practice</b> · not rated'}</p>${out ? `<p class="sknote outnote">Signed out: it won't count for you. ${signIn}</p>` : ''}`;
   const rank = m.signIn
     ? `<button class="seg" data-act="goAcct" data-from="ranked">${ic('trophy')}Ranked</button>`
     : `<button class="seg ${on ? 'on' : ''}" data-act="ranked" data-v="on" aria-pressed="${on}" ${m.can ? '' : 'disabled'}>${ic('trophy')}Ranked</button>`;
   const note = !m.can ? m.why : !on ? 'Just for fun: not rated, move help allowed.' : online ? 'Rated for everyone signed in. No move help.' : 'Counts for your rating. No move help.';
   return `<div class="skill match" role="group" aria-label="Ranked or practice">
     <div class="segs two">${rank}<button class="seg ${on ? '' : 'on'}" data-act="ranked" data-v="off" aria-pressed="${!on}">Practice</button></div>
-    <p class="sknote">${esc(note)}</p></div>`;
+    <p class="sknote">${out ? `Signed out: it won't count for you. ${signIn}` : esc(note)}</p></div>`;
 }
 const teamNameIn = (t, L, edit) => `<label class="tname t${t}">${teamSuit(t)}${edit ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</label>`;
 function renderLobby() {
@@ -1245,7 +1292,7 @@ const stackEdge = (n) => {
 function deckHTML(t) {
   const T = UI.G.teams[t];
   // a tab on the edge of the team's mat, not inside it: the mat is for melds (Raghav, 7 Dec 2026)
-  return T.deckStatus === 'unclaimed' ? `<div class="xdeck" title="${esc(T.name)}'s extra deck: claim it by emptying your hand"><div class="back dstack"></div><span>Extra deck</span></div>` : '';
+  return T.deckStatus === 'unclaimed' ? `<div class="xdeck" aria-hidden="true" title="${esc(T.name)}'s extra deck: claim it by emptying your hand"><div class="back dstack"></div><span>Extra deck</span></div>` : '';
 }
 
 function renderGame() {
@@ -1259,19 +1306,20 @@ function renderGame() {
   const M = UI.M = metrics(cards.length, showHand, G.phase === 'over');
   setVars(M);
 
-  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}"><span class="tn">${esc(G.teams[t].name)}</span><span class="n">${E.teamScore(G.teams[t])}</span></span>`;
+  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}" role="img" aria-label="${esc(G.teams[t].name)}${t === myTeam ? ', your team' : ''}: ${E.teamScore(G.teams[t])} points"><span class="tn">${esc(G.teams[t].name)}</span><span class="n">${E.teamScore(G.teams[t])}</span></span>`;
   const seatAt = (k) => (viewer + k) % 4;
   const seatChip = (seat, pos) => {
     const s = G.seats[seat];
     const on = G.turn === seat && G.phase !== 'over' && !UI.spinning;
-    return `<div class="seat ${pos} ${on ? 'turn' : ''}" data-seat="${seat}" style="--tcrgb:var(--t${s.team}rgb)">
+    const say = `${s.name}, ${s.team === myTeam ? 'your partner' : 'other team'}, ${s.hand.length} card${s.hand.length === 1 ? '' : 's'}${on ? ', playing now' : ''}${s.away ? ', lost connection' : ''}`;
+    return `<div class="seat ${pos} ${on ? 'turn' : ''}" data-seat="${seat}" style="--tcrgb:var(--t${s.team}rgb)" role="img" aria-label="${esc(say)}">
       <div class="nm"><span class="sava" aria-hidden="true">${avaArt(s.avatar)}</span><span class="snm">${esc(s.name)}${s.away ? ' ⚠' : ''}</span></div></div>`;
   };
   // Face-down hand with the player's real card count.
   const fan = (pos, seat) => {
     let h = ''; const N = Math.max(1, G.seats[seat].hand.length), st = Math.min(6, 50 / Math.max(1, N - 1));
     for (let i = 0; i < N; i++) h += `<i class="back" style="--a:${((i - (N - 1) / 2) * st).toFixed(1)}deg"></i>`;
-    return `<div class="fan fan-${pos}">${h}</div>`;
+    return `<div class="fan fan-${pos}" aria-hidden="true">${h}</div>`;
   };
 
   const zone = (t, own) => {
@@ -1279,15 +1327,17 @@ function renderGame() {
     const melds = T.melds.length
       ? T.melds.map((m) => meldHTML(m, own && playPhase, own && hintOn && H.meldId === m.id)).join('')
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
+    const say = `${T.name} melds, ${own ? 'your team' : 'other team'}${T.deckStatus === 'unclaimed' ? ', extra deck not claimed yet' : T.deckStatus === 'forfeited' ? ', extra deck lost' : ''}`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
-      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}" role="region" aria-label="${esc(T.name)} melds"><div class="melds">${melds}</div></div></div>`;
+      <span class="zlabel" aria-hidden="true">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
+      <div class="zone" id="${own ? 'ownArea' : 'oppArea'}" role="region" aria-label="${esc(say)}"><div class="melds">${melds}</div></div></div>`;
   };
 
   const canDraw = myTurn && G.phase === 'draw' && G.stack.length;
   const canPick = myTurn && G.phase === 'draw' && G.discard.length && !G.pileRefused;
   const top = G.discard[G.discard.length - 1];
   const hist = G.discard.slice(0, -1).reverse();
+  const pileSay = top ? `discard pile, ${G.discard.length} card${G.discard.length === 1 ? '' : 's'}: ${sayCard(top)} on top${hist.length ? ', then ' + hist.slice(0, 6).map(sayCard).join(', ') : ''}` : '';
 
   const stage = stageOf(G, myTurn);
   if (UI.peekStage !== stage) { UI.peek = null; UI.peekStage = stage; }
@@ -1325,12 +1375,12 @@ function renderGame() {
   const mid = `<div class="mid" id="piles" data-drop="discard">
       <svg class="dir" viewBox="0 0 40 30" aria-hidden="true"><path d="M4 25C6 9 25 4 32 15" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M37.1 11.8 36.8 22.6 26.9 18.2z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
       <div class="stackwrap">${G.stack.length
-        ? `<div class="back stackcard ${canDraw ? 'can' : ''} ${hintOn && H.target === 'stack' ? 'hintg' : ''}" style="--th:${stackEdge(G.stack.length)}" ${canDraw ? 'data-act="draw" role="button" aria-label="Draw from centre"' : ''}></div>`
-        : '<div class="slot">Empty</div>'}${G.stack.length ? `<span class="count" aria-label="${G.stack.length} cards left">${G.stack.length}</span>` : ''}</div>
+        ? `<div class="back stackcard ${canDraw ? 'can' : ''} ${hintOn && H.target === 'stack' ? 'hintg' : ''}" style="--th:${stackEdge(G.stack.length)}" ${canDraw ? `data-act="draw" role="button" tabindex="0" aria-label="Draw from centre, ${G.stack.length} cards left"` : `role="img" aria-label="Centre stack, ${G.stack.length} cards left"`}></div>`
+        : '<div class="slot">Empty</div>'}${G.stack.length ? `<span class="count" aria-hidden="true">${G.stack.length}</span>` : ''}</div>
       <div class="topwrap">${top
-        ? cardHTML(top, 'topdis ' + (canPick ? 'can' : '') + (hintOn && H.target === 'pile' ? ' hintg' : ''), canPick ? 'data-act="pickup" role="button" aria-label="Pick up the discard pile"' : '')
+        ? cardHTML(top, 'topdis ' + (canPick ? 'can' : '') + (hintOn && H.target === 'pile' ? ' hintg' : ''), canPick ? `data-act="pickup" role="button" tabindex="0" aria-label="Take the ${esc(pileSay)}"` : `role="img" aria-label="${esc(pileSay[0].toUpperCase() + pileSay.slice(1))}"`)
         : '<div class="slot">Drop to throw</div>'}</div>
-      <div class="history" id="history">${hist.map((c) => cardHTML(c, 'tc')).join('')}</div>
+      <div class="history" id="history" aria-hidden="true">${hist.map((c) => cardHTML(c, 'tc')).join('')}</div>
     </div>`;
 
   const selIds = [...UI.sel];
@@ -1352,7 +1402,7 @@ function renderGame() {
   else if (stage === 'play') ctl = `<span class="ctl">${helpSlot}
       ${returnBtn ? `<button class="btn" data-act="returnPile" aria-label="Return the pile and draw instead">↩ Return</button>` : ''}
       <button class="btn ${newValid ? 'green place' : ''}" data-act="newMeld" id="newBtn" ${on && selCards.length >= 3 ? '' : 'disabled'}>${newValid ? 'Place ✓' : 'New meld'}</button>
-      ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
+      ${returnBtn ? '' : endBtn ? `<button class="btn red" data-act="endGame">End game</button>` : `<button class="btn red" data-act="discard" id="throwBtn" ${selCards.length === 1 && !G.finalTurn ? '' : 'disabled'} ${thrower ? `aria-label="Throw the ${sayCard(selCards[0])}"` : ''}>${thrower ? 'Throw ' + esc(thrower) : 'Throw'}</button>`}</span>`;
   else if (G.phase === 'over') ctl = `<span class="ctl"><button class="btn" data-act="results">Back to results</button></span>`;   // "View table" (Raghav, 14 Dec 2026: add a back button)
   else if (stage === 'watch' && UI.net && G.phase !== 'over' && !who.bot && !who.away && G.turn !== viewer) ctl = `<span class="ctl"><button class="btn" data-act="buzz" aria-label="Ring ${esc(who.name)}">🔔 Ring ${esc(who.name)}</button></span>`;
   else if (stage === 'watch' && G.phase !== 'over' && !UI.spinning) ctl = `<span class="ctl"><span class="status">${who.away ? `<span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;lost connection</span></span>` : who.name === 'You' ? 'Your turn' : `<span class="sava" aria-hidden="true">${avaArt(who.avatar)}</span><span class="stx"><span class="stn">${esc(who.name)}</span><span class="stv">&nbsp;is ${who.bot ? 'thinking' : 'playing'}<span class="dots"></span></span></span>`}</span></span>`;
@@ -1368,7 +1418,7 @@ function renderGame() {
 
   let handHTML;
   if (showHand) {
-    handHTML = `<div class="hand" id="hand">` + cards.map((c, i) => {
+    handHTML = `<div class="hand" id="hand" role="group" aria-label="Your hand, ${cards.length} card${cards.length === 1 ? '' : 's'}">` + cards.map((c, i) => {
       const row = Math.floor(i / M.per), col = i % M.per;
       const inRow = Math.min(M.per, cards.length - row * M.per);
       const x = (col - (inRow - 1) / 2) * M.step;
@@ -1380,7 +1430,8 @@ function renderGame() {
       if (G.lastDrawn === c.id && G.turn === viewer && G.phase === 'play' && G.drewFrom === 'stack') cls.push('fresh');
       if (UI.dealing) cls.push('deal');
       const style = `style="--rot:${rot.toFixed(2)}deg;--org:50% ${(M.hh / 2 + M.R).toFixed(1)}px;top:${(row * M.rowStep).toFixed(1)}px;z-index:${i + 1};${UI.dealing ? `animation-delay:${i * 45}ms` : ''}"`;
-      return cardHTML(c, cls.join(' '), `data-act="sel" data-drag="hand" data-id="${c.id}" data-drop="hand:${c.id}" ${style} role="button" aria-pressed="${UI.sel.has(c.id)}" aria-label="${E.cardName(c)}"`,
+      const say = sayCard(c) + (G.mustUse === c.id ? ', must use' : '') + (c.x !== undefined ? ', extra-deck card' : '') + (cls.includes('fresh') ? ', just drawn' : '');
+      return cardHTML(c, cls.join(' '), `data-act="sel" data-drag="hand" data-id="${c.id}" data-drop="hand:${c.id}" ${style} role="button" tabindex="0" aria-pressed="${UI.sel.has(c.id)}" aria-label="${say}"`,
         c.x !== undefined ? '<i class="xd" title="Extra-deck card"></i>' : '');
     }).join('') + '</div>';
   } else {
@@ -1432,6 +1483,15 @@ function meldSummary(m) {
   return 'Completes at ' + E.CFG.completeAt + ' cards: ' + left + ' more to go';
 }
 
+// A meld in one sentence for screen readers: "Pure run of Spades, 4 cards: 9, 10, Jack, Queen. Completes at 7 cards: 3 more to go"
+function sayMeld(m) {
+  const cards = m.type === 'seq' ? m.slots : m.cards.map((c) => ({ c, r: m.rank }));
+  const list = cards.map((x) => (m.type === 'seq'
+    ? (E.isNaturalAt(x.c, x.r, m.suit) ? rankWord(x.r) : sayCard(x.c) + ' as ' + rankWord(x.r))
+    : x.c.s === 'J' ? 'Joker' : x.c.r !== m.rank ? sayCard(x.c) + ' (wild)' : SUIT_WORD[x.c.s])).join(', ');
+  const head = m.type === 'seq' ? (E.meldPure(m) ? 'Pure run of ' : 'Run of ') + SUIT_WORD[m.suit] : 'Set of ' + E.rankPlural(m.rank);
+  return `${head}, ${cards.length} cards: ${list}. ${meldSummary(m)}`;
+}
 function meldHTML(m, droppable, hinted) {
   const cards = m.type === 'seq' ? m.slots : m.cards.map((c)=>({ c, r:m.rank }));
   const st = meldStatus(m);
@@ -1439,10 +1499,10 @@ function meldHTML(m, droppable, hinted) {
   const items = cards.map((s)=>{
     const wild = m.type === 'seq' ? !E.isNaturalAt(s.c, s.r, m.suit) : (s.c.s === 'J' || s.c.r !== m.rank);
     const tag = wild && m.type === 'seq' ? `<span class="rep">=${E.rankTxt(s.r)}</span>` : '';
-    return cardHTML(s.c, 'tc' + (wild?' wild':''), m.type==='seq' ? `data-r="${s.r}"` : '', tag);
+    return cardHTML(s.c, 'tc' + (wild?' wild':''), (m.type==='seq' ? `data-r="${s.r}" ` : '') + 'aria-hidden="true"', tag);
   }).join('');
-  return `<div class="meld ${st.cls} ${canDrop?'dropok':''} ${hinted ? 'hintm' : ''}" data-act="openMeld" data-meld="${m.id}" ${canDrop?`data-drop="meld:${m.id}"`:''} id="meld-${m.id}">
-    ${st.cls ? `<span class="badge">${st.cls.includes('timpa') ? 'TIMPA' : '✓'}</span>` : ''}${items}</div>`;
+  return `<div class="meld ${st.cls} ${canDrop?'dropok':''} ${hinted ? 'hintm' : ''}" data-act="openMeld" data-meld="${m.id}" ${canDrop?`data-drop="meld:${m.id}"`:''} id="meld-${m.id}" role="button" tabindex="0" aria-label="${esc(sayMeld(m))}">
+    ${st.cls ? `<span class="badge" aria-hidden="true">${st.cls.includes('timpa') ? 'TIMPA' : '✓'}</span>` : ''}${items}</div>`;
 }
 
 function renderCover() {
@@ -1683,7 +1743,7 @@ app.addEventListener('click', (e) => {
   if (window.Social && Social.act(a, el)) return;
   switch (a) {
     case 'new': UI.lobby = newLobby(); UI.screen = 'lobby'; render(); break;
-    case 'join': UI.screen = 'join'; UI.joinMsg = ''; UI.joinCode = ''; render(); break;
+    case 'join': UI.screen = 'join'; UI.joinMsg = ''; UI.joinCode = ''; warmNet(); render(); break;
     case 'doJoin': {
       const nm = (document.getElementById('nameIn').value || '').trim().slice(0, 14) || 'Player';
       store.set('name', nm);
@@ -1831,6 +1891,20 @@ app.addEventListener('keydown', (e) => {
   const next = e.target.dataset.next && document.getElementById(e.target.dataset.next);
   if (btn) { e.preventDefault(); btn.click(); } else if (next) { e.preventDefault(); next.focus(); } else if (e.target.type !== 'checkbox') e.target.blur();
 });
+// Keyboard: cards, melds and the piles are drawn as divs with role="button"; Enter or Space taps them like a button.
+app.addEventListener('keydown', (e) => {
+  if ((e.key !== 'Enter' && e.key !== ' ') || e.isComposing || e.repeat) return;
+  const t = e.target;
+  if (!t.matches || !t.matches('[role="button"][tabindex]') || t.matches('button, input, a')) return;
+  e.preventDefault(); UI.refocus = focusKey(t); t.click();
+});
+// After a redraw put the keyboard focus back on the same card or control (the whole screen is rebuilt on every move).
+function focusKey(el) {   // (the tag too: the Draw card button and the stack card share data-act="draw")
+  if (el.dataset.id) return `[data-id="${el.dataset.id}"]`;
+  if (el.dataset.meld) return `[data-meld="${el.dataset.meld}"]`;
+  if (el.id && /^[\w-]+$/.test(el.id)) return '#' + el.id;
+  return el.dataset.act ? `${el.tagName.toLowerCase()}[data-act="${el.dataset.act}"]${el.dataset.v ? `[data-v="${el.dataset.v}"]` : ''}` : '';
+}
 document.addEventListener('keydown', (e) => {   // Escape closes a sheet, like Android's back button
   if (e.key !== 'Escape' || !UI.modal) return; const b = app.querySelector(':scope > .ov [data-act="close"]'); if (b) { e.preventDefault(); b.click(); } });
 document.addEventListener('keydown', (e) => { if (UI.modal && UI.modal.type === 'rules' && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) howPage((UI.modal.page | 0) + (e.key === 'ArrowRight' ? 1 : -1), true); });
@@ -1944,9 +2018,9 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound };
+  esc, ic, avaArt, toast, store, profile, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
-  if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
+  if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; warmNet(); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;
 // in a game it opens the game menu (on the final table, the results), and only on the main menu does it leave the app.
 { const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;

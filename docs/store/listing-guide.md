@@ -21,6 +21,9 @@ and the server settings in `js/config.js`.
 5. **The code:** in Terminal,
    `git clone https://github.com/RaghavSamodia1/limpa.git`, then `cd limpa`, then `npm install`.
    (Already cloned? `git pull` and `npm install`.)
+6. **The relay for online rooms** (about 10 minutes, any time before launch): a Cloudflare key and a small Supabase
+   function, so friends on mobile networks that block direct connections can still join a room.
+   Steps: `docs/store/build.md`, section 0b.
 
 # Part 1: App Store
 

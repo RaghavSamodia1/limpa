@@ -192,7 +192,7 @@
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
       </div>
-      <p class="fine center">Limpa's Breakfast ${esc(root.LIMPA_VERSION || '')}</p>`);
+      <p class="fine center">Limpa's Breakfast ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
   }
 
   // ------------------------------------------------------------------ privacy policy and terms, from privacy.html / terms.html
@@ -276,9 +276,15 @@
     a.reportGame({ id: key, kind: 'computer', seats, winner: 1 - G.seats[UI.viewer].team, turns: G.turnNo || 0, secs: Math.round((Date.now() - G.startedAt) / 1000) })
       .then((r) => { if (r && r.status === 'rated') H().toast('Left a ranked game: ' + r.delta + ' rating'); });
   }
-  // After signing in from the Ranked button on New game, go back there with Ranked picked
+  // After signing in from the Ranked button on New game, go back there with Ranked picked.
+  // From an online room, go back to it and tell the room who you are now, so the game counts for you.
   function landing(UI) {
     const back = S.ret; S.ret = null; S.hist = null; S.duos = null;
+    if (back === 'room' && UI.net) {
+      const L = H();
+      if (L.isHost()) L.broadcastLobby(); else L.guestSend({ t: 'profile', ...L.profile(), uid: L.myUid() });
+      return UI.G ? 'game' : 'room';
+    }
     if (back !== 'lobby' || !UI.lobby) return 'me';
     const a = A(), solo = UI.lobby.seats.filter((x) => !x.bot);
     if (solo.length === 1 && a.profile) { solo[0].name = a.profile.username.slice(0, 14); if (a.profile.avatar) solo[0].avatar = a.profile.avatar; }
@@ -313,7 +319,7 @@
   function act(name, el) {
     const a = A(), L = H(), UI = L.UI;
     switch (name) {
-      case 'goAcct': UI.acct = null; S.ret = UI.screen === 'lobby' && el && el.dataset.from === 'ranked' ? 'lobby' : null; go(a.state === 'in' ? 'me' : 'acct'); return true;
+      case 'goAcct': { const from = el && el.dataset.from; UI.acct = null; S.ret = UI.screen === 'lobby' && from === 'ranked' ? 'lobby' : UI.screen === 'room' && from === 'room' && UI.net ? 'room' : null; go(a.state === 'in' ? 'me' : 'acct'); return true; }
       case 'goMe': S.hist = null; S.duos = null; go(a.state === 'in' ? 'me' : 'acct'); return true;
       case 'goBoard': if (a.state !== 'in') { go('acct'); return true; } S.board = {}; go('board'); return true;
       case 'goFriends': if (a.state !== 'in') { go('acct'); return true; } a.beat().then(render); go('friends'); return true;
