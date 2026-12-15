@@ -82,6 +82,22 @@ Raghav: codes arrive only at the game's own Gmail, at no other address. That is 
 5. Sign in from the app with a different address. Then `node test/live-server.js <email> <code>` checks the whole server.
 Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead of Gmail.
 
+**Codes landing in Spam** (Raghav, 15 Dec 2026, upload night). Gmail's SMTP already signs the mail as gmail.com, so this is a new sender with no history plus Supabase's default wording (a bare "Log In" button pointing at a supabase.co address reads like phishing). Free fixes, in order:
+1. Authentication > Emails > Templates, both **Magic Link** and **Confirm signup**: subject `{{ .Token }} is your Limpa's Breakfast code`, body:
+   ```html
+   <p>Hi,</p>
+   <p>Your sign-in code for Limpa's Breakfast is:</p>
+   <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+   <p>Type it in the game. It works once and expires soon.</p>
+   <p>On the phone you play on? You can also <a href="{{ .ConfirmationURL }}">open the game from here</a>.</p>
+   <p>If you didn't ask for this code, ignore this email. Nobody can sign in without it.</p>
+   <p>Limpa's Breakfast</p>
+   ```
+2. SMTP Settings: sender name `Limpa's Breakfast` (not blank or "Supabase").
+3. Testers: "Not spam" and add the address to contacts; each one trains Gmail. Reply to one code email from the game Gmail's own inbox is not needed.
+4. Store review notes: add "(look in Spam if it is not in the inbox)" after "a 6-digit code arrives within a minute" when pasting, in App Review notes and Google's App access instructions.
+The lasting fix is the domain above: a domain with SPF, DKIM and DMARC records through Brevo (free, 300 emails a day) or Resend (free, 3,000 a month), sender like `codes@<domain>`. A third-party service sending as @gmail.com fails Gmail's own checks, so don't use Brevo or Resend with the Gmail address.
+
 ## Codes by text or WhatsApp (built 15 Dec 2026, off until Raghav switches it on)
 The app (this PR on) shows "Use my phone number" on the sign-in screen only when Supabase has phone sign-in on, so this can be done any time after the upload, with no app update. About 30 minutes, needs his Twilio and Supabase logins:
 1. twilio.com: make an account and add money (a trial account only texts numbers you verify yourself).
