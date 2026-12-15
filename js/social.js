@@ -13,6 +13,18 @@
   const top = (title, back) => `<header class="topbar"><button class="iconbtn" data-act="${back || 'socBack'}" aria-label="Back">${ic('back')}</button><h1>${title}</h1><span class="tb-sp"></span></header>`;
   // Class names here must not reuse game ones: 'me' (your seat in a game) once made the profile a non-scrolling page
   const screen = (cls, inner) => `<div class="screen soc ${cls}"><div class="room"></div>${inner}</div>`;
+  const cfgEmail = () => (root.LIMPA_CONFIG && root.LIMPA_CONFIG.supportEmail) || '';
+  // "Send a new code" waits out the server's minute between codes, counting down in place (no full redraw)
+  const coolText = () => { const s = Math.ceil((S.cool - Date.now()) / 1000); return s > 0 ? `Send a new code in ${s} s` : 'Send a new code'; };
+  let coolTimer = 0;
+  function coolTick() {
+    clearInterval(coolTimer);
+    coolTimer = setInterval(() => {
+      const b = document.getElementById('acResend');
+      if (b) { b.textContent = coolText(); b.disabled = Date.now() < S.cool; }
+      if (Date.now() >= S.cool) clearInterval(coolTimer);
+    }, 1000);
+  }
   const pair = (x, y) => `<span class="ava2" aria-hidden="true"><span class="ava">${ava(x)}</span><span class="ava">${ava(y)}</span></span>`;
   const rankChip = (r, games) => { const k = A().rankOf(r); return `<span class="rank r${k.tier}">${esc(k.title)}${games !== undefined && games < A().PLACEMENT ? ' <i>new</i>' : ''}</span>`; };
   const n = (x) => (x === null || x === undefined ? '–' : String(x));
@@ -51,7 +63,8 @@
       <p class="lede">We emailed <b>${esc(a.pendingEmail)}</b>. Type the 6-digit code from it here, or tap the link in the email on this phone.</p>
       <input id="acCode" class="textin code" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" data-enter="acctVerify" maxlength="10" pattern="[0-9]*" placeholder="123456" aria-label="Code from the email" />
       ${msg}<button class="btn big" data-act="acctVerify" ${busy}>${S.busy ? 'Checking…' : 'Continue'}</button>
-      <div class="links"><button class="link" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>Send a new code</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
+      <p class="fine">Not there after a minute? Look in Spam or Promotions. It comes from ${esc(cfgEmail() || 'the game')}.</p>
+      <div class="links"><button class="link" id="acResend" data-act="acctResend" ${Date.now() < S.cool ? 'disabled' : ''}>${coolText()}</button><button class="link" data-act="acctEmail">Use another email</button></div>`;
     else {
       const pick = st.ava || H().profile().avatar;
       body = `
@@ -190,6 +203,7 @@
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
+        ${root.Metrics && Metrics.usable ? L.swRow('metrics', '', Metrics.on(), 'shield', 'Share usage counts', 'Daily totals like games played, never who you are') : ''}
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
       </div>
       <p class="fine center">Limpa's Breakfast ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
@@ -331,13 +345,17 @@
       case 'acctSend': case 'acctResend': {
         const email = name === 'acctSend' ? val('acEmail').trim() : a.pendingEmail;
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { UI.acct.msg = 'That email address does not look right.'; render(); return true; }
-        busy(async () => { try { await a.sendCode(email); UI.acct.step = 'code'; UI.acct.msg = name === 'acctResend' ? 'A new code is on its way.' : ''; S.cool = Date.now() + 30000; } catch (e) { UI.acct.msg = a.say(e); } });
+        // the server takes one code request per address a minute: the resend link waits the same minute, counting down
+        busy(async () => { try { await a.sendCode(email); UI.acct.step = 'code'; UI.acct.msg = name === 'acctResend' ? 'A new code is on its way.' : ''; S.cool = Date.now() + 60000; coolTick(); }
+          catch (e) { const w = /security purposes.*?(\d+) seconds?/i.exec(String(e && e.message));
+            if (w && email === a.pendingEmail) { UI.acct.step = 'code'; S.cool = Date.now() + (+w[1]) * 1000; coolTick(); }   // a code to this address is already on its way
+            UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
         if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the code from the email (6 digits).'; render(); return true; }   // Supabase can send 6 to 10 digits
-        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', st === 'in' ? 'returning' : 'new'); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctEmail': UI.acct.step = 'email'; UI.acct.msg = ''; render(); return true;
@@ -347,7 +365,7 @@
         if (!st.age) { st.msg = 'Accounts are for people aged 18 or older. You can still play on this phone without one.'; render(); return true; }
         if (!st.agree) { st.msg = 'Please agree to the Terms and Privacy policy.'; render(); return true; }
         if (!/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name)) { st.msg = 'Names are 3 to 16 letters, numbers or _, starting with a letter.'; render(); return true; }
-        busy(async () => { try { await a.claim(name, st.ava || L.profile().avatar, true); L.store.set('name', name.slice(0, 14)); if (st.ava) L.store.set('avatar', st.ava); st.msg = ''; UI.screen = landing(UI); L.toast('Account created', 'good'); } catch (e) { st.msg = a.say(e); } });
+        busy(async () => { try { await a.claim(name, st.ava || L.profile().avatar, true); L.store.set('name', name.slice(0, 14)); if (st.ava) L.store.set('avatar', st.ava); st.msg = ''; if (root.Metrics) Metrics.count('signup', ''); UI.screen = landing(UI); L.toast('Account created', 'good'); } catch (e) { st.msg = a.say(e); } });
         return true;
       }
       case 'signOut': a.signOut(); UI.acct = null; UI.screen = 'menu'; L.toast('Signed out'); render(); return true;
@@ -371,6 +389,7 @@
       }
       case 'invJoin': { if (el.dataset.id) a.dismissInvite(+el.dataset.id).catch(() => {}); joinRoom(el.dataset.room); return true; }
       case 'invClose': UI.inviteNow = null; a.dismissInvite(+el.dataset.id).then(render).catch(() => {}); render(); return true;
+      case 'metrics': Metrics.setOn(!Metrics.on()); render(); return true;
       case 'showOnline': a.update({ showOnline: a.profile.show_online === false }).then(render).catch((e) => L.toast(a.say(e))); return true;
       case 'exportData': busy(async () => { try { const d = await a.exportData(); UI.modal = { type: 'export', text: JSON.stringify(d, null, 2) }; } catch (e) { L.toast(a.say(e)); } }); return true;
       case 'exportShare': { const t = UI.modal && UI.modal.text; if (!t) return true;

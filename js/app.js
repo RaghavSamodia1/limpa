@@ -97,9 +97,10 @@ function cardHTML(c, cls, extra, inner) {
   cls = cls || '';
   const small = /\btc\b/.test(cls);
   const attrs = (extra || '') + ' data-cid="' + c.id + '"';
-  if (c.s === 'J') {   // drawn stars (a typed ★ comes from the phone's own font: on iPhone it was far bigger and covered JOKER)
-    const star = suitSvg('J');
-    return `<div class="card joker ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">${star}</span><span class="jl">JOKER</span><span class="cc">${star}</span>${inner || ''}</div>`;
+  if (c.s === 'J') {   // a jester's hat (Raghav, 15 Dec 2026: "redesign the joker card"): one-colour hat and JOKER in the strip, the full-colour hat in a frame like the court cards
+    const hat = `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-JX"/></svg>`;
+    const mid = small ? `<span class="cc">${hat}</span>` : `<span class="jface"><svg class="jx" viewBox="0 0 100 160" aria-hidden="true"><use href="#s-JK"/></svg></span>`;
+    return `<div class="card joker ${cls}" ${attrs}${/aria-label=/.test(attrs) ? '' : ' role="img" aria-label="Joker"'}><span class="cr">${hat}</span><span class="jkl">JOKER</span>${mid}${inner || ''}</div>`;
   }
   const sym = suitSvg(c.s), kind = small ? '' : c.r === 1 ? 'has-ace' : c.r >= 11 ? 'court' : '';
   const label = /aria-label=/.test(attrs) ? '' : ` role="img" aria-label="${sayCard(c)}"`;
@@ -113,6 +114,18 @@ const suitSvg = (s) => `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"
 const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${suitSvg('DC'[t])}</span>`;
 function genId() { let s=''; for (let i=0;i<6;i++) s+=Math.floor(Math.random()*10); return s; }
 function humans() { return UI.G ? UI.G.seats.map((s,i)=>s.bot?null:i).filter((i)=>i!==null) : []; }
+// usage counts (js/metrics.js): what kind of game this is, and each game's end counted once
+const count = (name, key) => { if (window.Metrics) Metrics.count(name, key); };
+const gameMode = () => (UI.net ? (isHost() ? 'host' : 'guest') : humans().length > 1 ? 'pass' : 'computer');
+const counted = new Set();
+function countEnd(G) {
+  const k = (G.gameId || 'g') + '-' + (G.startedAt || 0); if (counted.has(k)) return; counted.add(k);
+  const lv = (UI.lobby && UI.lobby.level) || 'mixed', w = G.result && G.result.winner;
+  count('game_end', gameMode() + '.' + lv + '.' + (gameMode() === 'pass' ? 'done' : w === null || w === undefined ? 'draw' : w === E.teamOf(UI.viewer) ? 'win' : 'loss'));
+  const m = (Date.now() - (G.startedAt || Date.now())) / 60000;
+  if (G.startedAt) count('game_minutes', m < 5 ? '<5' : m < 10 ? '5-10' : m < 20 ? '10-20' : m < 30 ? '20-30' : m < 45 ? '30-45' : '45+');
+}
+const countStart = () => count('game_start', gameMode() + '.' + ((UI.lobby && UI.lobby.level) || 'mixed') + '.' + (UI.G && UI.G.ranked ? 'ranked' : 'practice'));
 function toast(text, kind) {
   const ms = Math.max(kind === 'err' ? 4000 : 2400, 1200 + String(text).length * 45);   // a longer message stays up longer
   const drop = (id) => { UI.toasts = UI.toasts.filter((t) => t.id !== id); drawToasts(); };
@@ -161,7 +174,7 @@ function startGame() {
   UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, seats:L.seats.map((s)=>({...s, level:L.level})) });
   UI.G.startedAt = Date.now();                 // with gameId: names this game for the rating server
   UI.G.ranked = isRanked(L, false);            // ranked: rated, no move help. Practice: neither
-  saveLocal();
+  saveLocal(); countStart();
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; resetDeckSeen();
   const hs = humans(); UI.viewer = hs.length ? hs[0] : 0;
@@ -193,7 +206,7 @@ function resumeLocal(s) {
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null;
   UI.deadline = null; UI.deadlineKey = null; UI.dealing = false; UI.spinning = false; resetDeckSeen();
   if (humans().length > 1 && !UI.G.seats[UI.G.turn].bot) UI.cover = UI.G.turn;   // passing the phone: its next player taps in first
-  onTurnChange();
+  count('game_resume', ''); onTurnChange();
 }
 
 // Picks who starts. Stops if the game is left (Quit, New deal) while it runs: it used to carry on with no game and crash.
@@ -236,13 +249,13 @@ function onTurnChange() {
   UI.sel.clear(); UI.step = 'meld'; UI.helpShown = false; UI.hintKey = '';
   if (G.phase !== 'over') announce(G.turn === UI.viewer || (!UI.net && !G.seats[G.turn].bot && humans().length <= 1) ? 'Your turn: draw a card or take the pile.' : G.seats[G.turn].name + "'s turn.");
   if (UI.net) {                                   // online: everyone keeps their own seat, nobody passes a phone
-    if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; return; }
+    if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; countEnd(G); return; }
     if (G.turn === UI.viewer) { Sound.play('turn'); if (navigator.vibrate) { try { navigator.vibrate(40); } catch (e) {} } }
     armTimer();
     if (isHost()) scheduleBot();
     return;
   }
-  if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; return; }
+  if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; countEnd(G); return; }
   const hs = humans(); const cur = G.turn;
   if (!G.seats[cur].bot) {
     if (hs.length > 1 && UI.viewer !== cur) UI.cover = cur;
@@ -379,7 +392,7 @@ function afterLocal(r, seat, prevTurnNo, actType) {
   const quiet = seat !== UI.viewer;
   Sound.play(actType === 'draw' || actType === 'pickup' || actType === 'timeout' ? 'draw' : actType === 'discard' ? 'throw' : actType === 'newMeld' || actType === 'addToMeld' ? 'place' : '', quiet);
   (r.events || []).forEach((e) => { if (quiet && e.kind === 'info' && /picked up|returned the pile/.test(e.text)) toast(e.text); });
-  if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; Sound.play(G.result.winner === E.teamOf(UI.viewer) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); render(); return; }
+  if (G.phase === 'over') { UI.modal = { type:'results' }; UI.deadline = null; countEnd(G); Sound.play(G.result.winner === E.teamOf(UI.viewer) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); render(); return; }
   checkDeckReminder(r.events);
   if (G.turn !== seat || G.turnNo !== (prevTurnNo || G.turnNo)) onTurnChange();
   else { armTimer(); scheduleBot(); }
@@ -461,6 +474,7 @@ function createRoom(resume, ready) {
   if (!window.LimpaNet) { toast('Online rooms could not load. Reload the page and try again.', 'err'); return; }
   if (!ready) return loadNet(() => createRoom(resume, true), () => toast('Online rooms could not load. Check your connection and try again.', 'err'));
   const pf = profile();
+  if (!resume) count('room_host', '');
   const L = resume ? resume.lobby : {
     gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
     seats: [
@@ -593,6 +607,7 @@ function startOnlineGame() {
   stopBot();
   UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
   UI.G.startedAt = Date.now(); UI.G.ranked = isRanked(L, true);    // guests get this flag with the game state
+  countStart();
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
   UI.viewer = 0; UI.spinning = false; UI.dealing = true; setTimeout(() => { UI.dealing = false; }, 1600); resetDeckSeen();
   onTurnChange(); toast(UI.G.seats[UI.G.turn].name + ' starts', 'good');
@@ -624,13 +639,14 @@ function guestConnect() {
       const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token, uid: myUid() }); setTimeout(hello, 4000); } };
       hello();
     },
-    onRoute(via, ms) { if (N === UI.net && via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); } },
+    onRoute(via, ms) { if (N === UI.net && via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); count('room_join', via); } },
     onMessage: guestMessage,
     onClose() { if (N === UI.net) guestLost(); },
     onError(kind) {
       if (N !== UI.net) return;
       if (N.joined) { guestLost(); return; }
       if (kind === 'timeout' && (N.first = (N.first || 0) + 1) < 3) { N.stage = 'retry'; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 300); return; }
+      count('room_join', 'failed');
       leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, or ask the host to share it again.'
         : kind === 'timeout' && N.stage === 'dialing' ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
         : "Couldn't connect to the room. Check your internet connection and try again.", true);
@@ -675,6 +691,7 @@ function applyRemote(m) {
   const prevTurn = UI.G ? UI.G.turnNo : -1, prevPhase = UI.G ? UI.G.phase : null;
   const G = inflate(m.state, me);
   UI.G = G; UI.viewer = me; N.mySeat = me; N.status = 'connected';
+  if (first || (prevPhase === 'over' && G.phase !== 'over')) countStart();
   if (first) { resetDeckSeen(); UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.dealing = true; UI.deadline = null; UI.deadlineKey = null; setTimeout(() => { UI.dealing = false; }, 1600); }
   else if (prevPhase === 'over' && G.phase !== 'over') { resetDeckSeen(); UI.modal = null; UI.sel.clear(); UI.order = {}; UI.dealing = true; UI.tilt = TILT0; UI.deadlineKey = null; setTimeout(() => { UI.dealing = false; }, 1600); }
   const a = m.actor || null; UI.actor = a;
@@ -1076,7 +1093,9 @@ function fitPiles() {
 }
 
 /* ---------------- render ---------------- */
+let lastScreen = '';
 function render(carry) {
+  if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); }   // which screens get used (js/metrics.js)
   const before = carry ? carry.before : snapshot();
   const keep = {};
   ['oppArea','ownArea','history'].forEach((id)=>{ const el=document.getElementById(id); if (el) keep[id]=[el.scrollLeft, el.scrollTop]; });
@@ -1742,8 +1761,9 @@ document.addEventListener('scroll', (e) => {          // a swipe: follow it with
   if (p !== (UI.modal.page | 0)) { UI.modal.page = p; howFoot(); }
 }, true);
 
-function redeal(G) { UI.modal = null; if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); }
+function redeal(G) { UI.modal = null; if (G && G.phase !== 'over') count('game_quit', gameMode()); if (!UI.net && window.Social) Social.forfeit(G); if (isHost()) startOnlineGame(); else startGame(); }
 function quitGame(G) {
+  if (G && G.phase !== 'over') count('game_quit', gameMode());
   if (UI.net) { leaveRoom(); return; }
   if (window.Social) Social.forfeit(G); store.set('local', ''); stopBot(); UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; render();
 }
@@ -1784,7 +1804,7 @@ app.addEventListener('click', (e) => {
       if (UI.installEvt) { const ev = UI.installEvt; UI.installEvt = null; try { ev.prompt(); } catch (e) {} break; }
       UI.modal = { type:'install' }; render(); break;
     }
-    case 'rules': UI.modal = { type:'rules', prev:UI.modal }; render(); break;
+    case 'rules': UI.modal = { type:'rules', prev:UI.modal }; count('howto', ''); render(); break;
     case 'close': UI.modal = (UI.modal && UI.modal.prev) || null; render(); break;
     case 'howNext': if ((UI.modal.page | 0) >= HOW_PAGES - 1) { UI.modal = UI.modal.prev || null; render(); } else howPage((UI.modal.page | 0) + 1, true); break;
     case 'howPrev': howPage((UI.modal.page | 0) - 1, true); break;
@@ -2065,6 +2085,7 @@ if (window.Shop && Shop.init) Shop.init();
 { // a game left on this phone opens again where it was, unless the app was opened by a room link or a sign-in link;
   // one left for over a day is over (a ranked one counts as a loss)
   const signLink = /[#&](access_token|error_description)=/.test(location.hash || '');
+  if (window.Metrics) Metrics.started();   // an app open, and the first of the day
   if (window.Social) Social.init();
   const l = savedLocal();
   if (!l) store.set('local', '');

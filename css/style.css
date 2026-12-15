@@ -197,13 +197,20 @@ a.btn{text-decoration:none}
 .card .face::after{content:"";position:absolute;inset:.12em;border-radius:.14em;box-shadow:inset 0 0 0 .04em currentColor;opacity:.18;pointer-events:none}
 .card .face b{font-family:var(--font-display);font-weight:600;font-size:2.15em;line-height:1;font-style:italic}
 .card .face i{font-style:normal;font-size:.9em}
-.card.joker{background:radial-gradient(circle at 70% 70%,rgba(167,139,250,.30),rgba(167,139,250,0) 55%),linear-gradient(170deg,#fff 0,#F1E9FF 100%);color:var(--wild)}
-/* the Joker keeps the other cards' layout: a star where the rank goes, JOKER where the suit goes, a big star in the middle.
-   Sizes in the card's em (top is in .jl's own em: 3.73 x .3 = 1.12, where .cs starts), ending above the "=6" tag. In vertical writing the cross axis is across, so align-items centres the letters under the star */
-.card.joker .cr{top:.16em}
-.card.joker .cr .sg{margin:0 auto;width:min(.86em,84%)}
-.card .jl{position:absolute;top:3.73em;left:0;width:var(--sw);display:flex;align-items:center;font-size:.3em;font-weight:800;letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;line-height:1}
-.hc .jl{top:3.8em;font-size:.32em}
+/* the Joker (redesign 15 Dec 2026): the deck's own white card; in the strip the jester's hat (s-JX) where the rank goes and
+   JOKER where the suit goes; in the middle a jester (s-JK: hat with drooping points and bells, face, ruffled collar) in a violet frame like the
+   court cards' (.face). Sizes in the card's em (.jkl's top is in its own em: 3.73 x .3 = 1.12, where .cs starts), ending above
+   the "=6" tag. In vertical writing the cross axis is across, so align-items centres the letters under the hat. Its class is
+   .jkl, not .jl: the Join screen's .jl label once turned these letters brown. */
+.card.joker{color:var(--wild)}
+.card.joker .cr{top:.2em}
+.card.joker .cr .sg{margin:0 auto;width:min(.92em,88%)}
+.card .jkl{position:absolute;top:3.73em;left:0;width:var(--sw);display:flex;align-items:center;font-size:.3em;font-weight:800;letter-spacing:.04em;writing-mode:vertical-rl;text-orientation:upright;line-height:1;color:var(--wild)}
+.hc .jkl{top:3.8em;font-size:.32em}
+.card .jface{position:absolute;left:calc(var(--sw) + .04em);right:.18em;top:.2em;bottom:.2em;border-radius:.2em;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(255,214,170,.6),rgba(255,214,170,0) 62%),linear-gradient(170deg,rgba(100,71,191,.16),rgba(100,71,191,.04))}
+.card .jface::after{content:"";position:absolute;inset:.12em;border-radius:.14em;box-shadow:inset 0 0 0 .04em var(--wild);opacity:.3;pointer-events:none}
+.card .jx{display:block;width:90%;max-height:92%;height:auto;aspect-ratio:100/160;flex:none}
 .card.wild{background:linear-gradient(180deg,#fff 40%,var(--wild-soft) 100%)}
 .card .rep{position:absolute;left:2px;bottom:3px;font-size:.5em;background:var(--wild);color:#fff;padding:2px 4px;border-radius:5px;font-weight:700;letter-spacing:0}
 .card .xd{position:absolute;bottom:.3em;left:.3em;width:.5em;height:.5em;border-radius:50%;background:var(--accent);box-shadow:0 0 0 .08em #fff}

@@ -1,6 +1,6 @@
 # Store privacy answers (App Store "App Privacy" and Google Play "Data safety")
 
-Matches `privacy.html` version 1. If the app starts collecting anything new, change the policy and these answers in the same PR.
+Matches `privacy.html` version 2 (16 Dec 2026: anonymous usage counts, `js/metrics.js`). If the app starts collecting anything new, change the policy and these answers in the same PR.
 
 Privacy policy URL (both stores): `https://raghavsamodia1.github.io/limpa/privacy.html`
 Account deletion URL (Google Play): `https://raghavsamodia1.github.io/limpa/privacy.html#delete`
@@ -19,9 +19,11 @@ Purchases are handled by Apple and Google; the app stores the "Supporter" flag o
 | User Content > Gameplay Content (rated game results, rating, friends, invites) | Yes | Yes | No | App Functionality |
 | User Content > Other User Content (reports about a player's name) | Yes | Yes | No | App Functionality |
 | Other Data > Other Data Types (online status: last seen, in a game, room number) | Yes | Yes | No | App Functionality |
-| Everything else (location, contacts, health, financial info, browsing, search, diagnostics, device ID, purchases, advertising data) | No | | | |
+| Usage Data > Product Interaction (daily totals: app opens, games started and finished, screens opened) | Yes | **No** | No | Analytics |
+| Diagnostics > Other Diagnostic Data (daily count of app errors by their first words) | Yes | **No** | No | Analytics |
+| Everything else (location, contacts, health, financial info, browsing, search, crash logs, performance data, device ID, purchases, advertising data) | No | | | |
 
-- **Tracking:** No. No ads, no ad networks, no data brokers, no analytics SDKs. Do not add an App Tracking Transparency prompt.
+- **Tracking:** No. No ads, no ad networks, no data brokers, no analytics SDKs. Usage counts go only to our own server, as daily totals with no identifier, so they are "not linked" and not tracking. Do not add an App Tracking Transparency prompt.
 - **Third-party SDKs:** none that collect data. PeerJS (with Google and Cloudflare STUN, and Cloudflare's TURN relay when phones cannot connect directly) only connects phones for online rooms; the game data is encrypted end to end and not stored. Supabase is our own backend.
 
 ## Google Play Console: Data safety
@@ -37,7 +39,9 @@ Purchases are handled by Apple and Google; the app stores the "Supporter" flag o
 | Personal info > Email address | Yes | No | Optional (only with an account) | No | App functionality, Account management |
 | Personal info > User IDs | Yes | No | Optional | No | App functionality, Account management |
 | App activity > Other actions (game results, ratings, friends, invites, blocks, reports, online status) | Yes | No | Optional | No | App functionality |
-| Everything else (location, financial, health, messages, photos, audio, files, calendar, contacts, web browsing, app info and performance, device or other IDs) | No | | | | |
+| App activity > App interactions (daily totals: app opens, games, screens opened) | Yes | No | Optional (Settings > Share usage counts) | No | Analytics |
+| App info and performance > Diagnostics (daily count of app errors) | Yes | No | Optional | No | Analytics |
+| Everything else (location, financial, health, messages, photos, audio, files, calendar, contacts, web browsing, crash logs, device or other IDs) | No | | | | |
 
 "Shared" means given to another company for its own use. Supabase, the email sender and PeerJS act for us (service providers), which Google says is not sharing.
 

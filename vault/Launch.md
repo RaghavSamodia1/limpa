@@ -73,3 +73,14 @@ Raghav's order tonight (all need his accounts or devices):
 4. Optional: GitHub repo Settings > Pages > Source: **GitHub Actions** (stops a red "pages build and deployment" run on every merge; see [[Open Items]] 23).
 5. On his phones once the apps are in TestFlight / internal testing: [[Open Items]] 6, 7, 11, 14, 20, 21, 22.
 
+## Sign-in email (15 Dec 2026, upload night)
+Raghav: codes arrive only at the game's own Gmail, at no other address. That is Supabase's built-in sender, which mails only the project's own team, so custom SMTP is off (or never saved) in the dashboard. Claude checked: the server took a code request for the game's Gmail and sent it (200 in 4.6 s); with custom SMTP on but a wrong password even that would fail. Claude can't see or change the dashboard. Raghav's fix, about 10 minutes:
+1. Google account of the game Gmail: Security > 2-Step Verification on, then App passwords > make one ("Supabase"), 16 letters. (Changing the Google password deletes old app passwords.)
+2. Supabase dashboard > Authentication > Emails > SMTP Settings: Enable custom SMTP. Host `smtp.gmail.com`, port `465`, username and sender email the game Gmail, password the app password, sender name `Limpa's Breakfast`. Save.
+3. Authentication > Rate Limits: "Rate limit for sending emails" from 30 to about 100 an hour (Gmail itself allows about 500 a day).
+4. Authentication > Emails > Templates: **Confirm signup** (new players) and **Magic Link** (returning players) both show `{{ .Token }}`.
+5. Sign in from the app with a different address. Then `node test/live-server.js <email> <code>` checks the whole server.
+Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead of Gmail.
+
+## Usage counts (this PR, needs one SQL run)
+Run `supabase/migrations/20261215000000_usage_counts.sql` in the SQL editor once. Until then the app keeps its counts on the phone (a week at most) and nothing breaks. Read them in Table editor > `usage_by_day`. The App Store "App Privacy" and Play "Data safety" answers change with it (`docs/store/privacy-answers.md`: Product Interaction and Other Diagnostic Data, not linked, Analytics); update both forms when this version is uploaded.

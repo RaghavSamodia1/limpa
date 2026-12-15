@@ -207,6 +207,13 @@
     if (/name not allowed/.test(m)) return 'Names are 3 to 16 letters, numbers or _, starting with a letter.';
     if (/18 or older/.test(m)) return 'Accounts are for people aged 18 or older.';
     if (/expired|invalid/i.test(m) && /token|otp/i.test(m)) return 'That code did not work. Check it, or send a new one.';
+    // sign-in emails (15 Dec 2026): the server sends one code per address a minute, and only so many emails an hour in all
+    const wait = /security purposes.*?(\d+) seconds?/i.exec(m);
+    if (wait) return `A code was sent less than a minute ago. Use that one, or ask again in ${wait[1]} s.`;
+    if (/email rate limit/i.test(m)) return 'Lots of people are signing in, so emails are paused for a few minutes. Try again soon.';
+    if (/error sending|sending .*email|smtp/i.test(m)) return 'The email could not be sent just now. Try again in a minute.';
+    // Supabase's built-in sender (no custom SMTP) only mails the project's own team and refuses everyone else
+    if (/not authori[sz]ed/i.test(m) && /email|address/i.test(m)) return 'We can\'t email codes to this address yet. Try again later.';
     if (/rate limit|too many|security purposes/i.test(m)) return 'Too many tries. Wait a minute and try again.';
     if (/email/i.test(m) && /invalid|validate/i.test(m)) return 'That email address does not look right.';
     if (/not signed in|JWT|401/i.test(m)) return 'Please sign in again.';
