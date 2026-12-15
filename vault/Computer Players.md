@@ -104,6 +104,7 @@ Screenshot: 7-6-5-4 of spades down, then a separate 3-2-A of spades. "Why would 
 - Also fixes the case the friend's report called forced: top 5 with 7-6 in hand beside 10-9-8 now makes 10-9-8-7-6-5.
 - `test/wild-rule.js`: A or 2 of spades on the pile, 7-6-5-4 down, the other two in hand: no second spades run at any level; Easy and Smart take the pile and make 7-6-5-4-3-2-A (the Expert may draw instead). The test fails without the change.
 - Self-play, with vs without (1600 games each): Smart 52.1% decisive, +15 a game; Easy 49.6% (no measurable change). It fixes what people see and costs nothing.
+- Habit audit (`tools/audit-bots.js`, Smart, 400 games each): a second run opened in a suit the team is building 4.52 -> 4.24 a game; two runs of one suit that touch or nearly touch at the end 3.02 -> 2.81. In the examples left, the new run uses second copies of cards already in the first run (two decks), or a wildcard run is kept apart from a pure one, or the runs are far apart.
 
 ## Rule hunt (Raghav, 4 Dec 2026: "this rule made it smarter, find more such rules")
 Built as switches (off) in `CFG.smart`, each measured Smart with team play vs current, 3200 games unless noted. None beat noise, so all stay off:
