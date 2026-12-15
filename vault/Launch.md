@@ -62,7 +62,7 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 ## Upload day (15 Dec 2026, Raghav uploads from 8 pm IST)
 Checked by Claude before the upload, on `main` after #34 (and this PR):
 - Site: live and current (`sw.js` cache v61 after this PR); the split Publish site workflow (upload in the test job, deploy alone) deployed #34 on the first try.
-- Server: the Supabase project is up (auth health 200), email sign-in on, sign-ups open; every function the app calls exists and refuses signed-out calls (both migrations live). The relay function `turn` is not deployed yet (404): rooms still work, connecting directly only.
+- Server: the Supabase project is up (auth health 200), email sign-in on, sign-ups open; every function the app calls exists and refuses signed-out calls (both migrations live). The relay function `turn` was not deployed yet (404) at that check; Raghav set it up later that night and it is live (see [[Open Items]] 4).
 - Store-app files: `npm run test:store` built `www/` and played whole games against Expert and Smart computers on it with the real config: no errors, no missing files. iOS and Android projects: version 1.0.0 (build 1), Android target SDK 37, iOS 16+, `ITSAppUsesNonExemptEncryption` NO, Capacitor's own privacy manifests come with it.
 - Store kit remade: screenshots are the same as the 14 Dec kit; `START HERE.html` now has the relay step and the corrected privacy answer (Cloudflare STUN and relay, where the 14 Dec kit still said Twilio and Open Relay). **Use the 15 Dec zip.**
 
