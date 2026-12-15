@@ -28,12 +28,16 @@ Two phones on some mobile networks cannot reach each other directly; then the ga
 The free Open Relay the app used to list was shut down, so without this step those players cannot join a room
 (everyone else still connects directly). Cloudflare runs the relay; a small Supabase function hands each phone a
 login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already asks it (`relayUrl` in `js/config.js`).
-1. dash.cloudflare.com: make a free account. **Realtime > TURN Server > Create**, name it `limpa`. Copy the **Key ID**
-   and the **secret** (shown once; if lost, make a new key). Cloudflare may ask for a payment method: the relay costs
-   $0.05 per GB it carries. A guest receives about 1.1 MB per game, so even 10,000 games through the relay is under $5,
+1. dash.cloudflare.com: make a free account. **Realtime > TURN Server > Create**, name it `limpa`. Copy the **Turn Token ID**
+   and the **API Token** (shown once; if lost, make a new key). Not **Serverless SFU**: its App ID looks the same but
+   Cloudflare answers the function with 404. Cloudflare may ask for a payment method: the relay costs
+   $0.05 per GB it carries, after a free 1,000 GB a month (Cloudflare's TURN FAQ, checked 15 Dec 2026; one Realtime page
+   says the free part needs their SFU, so watch the first bill). A guest receives about 1.1 MB per game, so the free part
+   covers roughly 900,000 relayed games a month, and even without it 10,000 games through the relay is under $5,
    and most games never use it.
-2. Supabase dashboard > **Edge Functions > Secrets**: add `CF_TURN_KEY_ID` (the Key ID) and `CF_TURN_KEY_SECRET` (the secret).
-3. **Edge Functions > Deploy a new function > Via Editor**: name `turn`, paste all of `supabase/functions/turn/index.ts`,
+2. Supabase dashboard > **Edge Functions > Secrets**: add `CF_TURN_KEY_ID` (the Turn Token ID) and `CF_TURN_KEY_SECRET` (the API Token).
+   After changing them, deploy the function again: it reads them when it starts.
+3. **Edge Functions > Deploy a new function > Via Editor**: set the name to `turn` before deploying (the editor makes up a name otherwise, and a function can't be renamed), paste all of `supabase/functions/turn/index.ts`,
    Deploy. Then in the function's settings turn **off** "Verify JWT" (guests join rooms without signing in).
    Or from the repo: `npx supabase login`, then `npx supabase functions deploy turn --no-verify-jwt --project-ref fwwbrbnlgivhpcsminkk`.
 4. Check: `curl -H "Origin: https://raghavsamodia1.github.io" https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn`

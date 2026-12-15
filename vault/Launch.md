@@ -62,7 +62,7 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 ## Upload day (15 Dec 2026, Raghav uploads from 8 pm IST)
 Checked by Claude before the upload, on `main` after #34 (and this PR):
 - Site: live and current (`sw.js` cache v61 after this PR); the split Publish site workflow (upload in the test job, deploy alone) deployed #34 on the first try.
-- Server: the Supabase project is up (auth health 200), email sign-in on, sign-ups open; every function the app calls exists and refuses signed-out calls (both migrations live). The relay function `turn` is not deployed yet (404): rooms still work, connecting directly only.
+- Server: the Supabase project is up (auth health 200), email sign-in on, sign-ups open; every function the app calls exists and refuses signed-out calls (both migrations live). The relay function `turn` was not deployed yet (404) at that check; Raghav set it up later that night and it is live (see [[Open Items]] 4).
 - Store-app files: `npm run test:store` built `www/` and played whole games against Expert and Smart computers on it with the real config: no errors, no missing files. iOS and Android projects: version 1.0.0 (build 1), Android target SDK 37, iOS 16+, `ITSAppUsesNonExemptEncryption` NO, Capacitor's own privacy manifests come with it.
 - Store kit remade: screenshots are the same as the 14 Dec kit; `START HERE.html` now has the relay step and the corrected privacy answer (Cloudflare STUN and relay, where the 14 Dec kit still said Twilio and Open Relay). **Use the 15 Dec zip.**
 
@@ -81,6 +81,22 @@ Raghav: codes arrive only at the game's own Gmail, at no other address. That is 
 4. Authentication > Emails > Templates: **Confirm signup** (new players) and **Magic Link** (returning players) both show `{{ .Token }}`.
 5. Sign in from the app with a different address. Then `node test/live-server.js <email> <code>` checks the whole server.
 Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead of Gmail.
+
+**Codes landing in Spam** (Raghav, 15 Dec 2026, upload night). Gmail's SMTP already signs the mail as gmail.com, so this is a new sender with no history plus Supabase's default wording (a bare "Log In" button pointing at a supabase.co address reads like phishing). Free fixes, in order:
+1. Authentication > Emails > Templates, both **Magic Link** and **Confirm signup**: subject `{{ .Token }} is your Limpa's Breakfast code`, body:
+   ```html
+   <p>Hi,</p>
+   <p>Your sign-in code for Limpa's Breakfast is:</p>
+   <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
+   <p>Type it in the game. It works once and expires soon.</p>
+   <p>On the phone you play on? You can also <a href="{{ .ConfirmationURL }}">open the game from here</a>.</p>
+   <p>If you didn't ask for this code, ignore this email. Nobody can sign in without it.</p>
+   <p>Limpa's Breakfast</p>
+   ```
+2. SMTP Settings: sender name `Limpa's Breakfast` (not blank or "Supabase").
+3. Testers: "Not spam" and add the address to contacts; each one trains Gmail.
+4. Store review notes: add "(look in Spam if it is not in the inbox)" after "a 6-digit code arrives within a minute" when pasting, in App Review notes and Google's App access instructions.
+The lasting fix is the domain above: a domain with SPF, DKIM and DMARC records through Brevo (free, 300 emails a day) or Resend (free, 3,000 a month), sender like `codes@<domain>`. A third-party service sending as @gmail.com fails Gmail's own checks, so don't use Brevo or Resend with the Gmail address.
 
 ## Codes by text or WhatsApp (built 15 Dec 2026, off until Raghav switches it on)
 The app (this PR on) shows "Use my phone number" on the sign-in screen only when Supabase has phone sign-in on, so this can be done any time after the upload, with no app update. About 30 minutes, needs his Twilio and Supabase logins:
