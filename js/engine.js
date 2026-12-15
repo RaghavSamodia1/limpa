@@ -722,6 +722,24 @@
       cands.push({ tier: two ? Math.min(TIER.breakPure, tier + 3) : tier, act });
     }
     const others = me.hand.filter((c) => c.id !== cardId), P0 = state.seats[seat] ? smartParams(state, seat) : CFG.smart;
+    // the top card together with cards from the hand, onto a run already down: with 7-6-5-4 of spades on the table and the
+    // 3 and 2 of spades in hand, the ace from the pile goes on as 3-2-A (a 7-card pure run) instead of opening a separate
+    // 3-2-A run beside it (Raghav's screenshot, 15 Dec 2026). The fewest cards that do it; the rest follow in the turn.
+    for (const m of T.melds) {
+      if (!P0.pileJoin || m.type !== 'seq' || isClosed(m) || card.s !== m.suit) continue;
+      const one = addOne(m, card), best = one.ok ? rankAdd(m, one) : Infinity;
+      const mine = me.hand.filter((c) => c.id !== cardId && c.s === m.suit);
+      let found = null;
+      for (let k = 1; k <= 3 && !found && best > TIER.addPureSeq; k++) {
+        for (const extra of combos(mine, k, 200)) {
+          const v = checkAdd(m, [card].concat(extra));
+          if (!v.ok) continue;
+          const tier = rankAdd(m, v);
+          if (tier < best && tier < TIER.breakPure && (!found || tier < found.tier)) found = { tier, act: { type: 'addToMeld', meldId: m.id, cardIds: [cardId].concat(extra.map((c) => c.id)) } };
+        }
+      }
+      if (found) cands.push(found);
+    }
     // cards that can make a meld with it: for a natural card, wildcards and close cards; for a wildcard (a Joker or 2 taken
     // from the pile), any two natural cards it can join (before, a wildcard was only paired with other wildcards, so the
     // computers almost never took a Joker from the pile)
@@ -892,7 +910,7 @@
     allSets: 0, wildNew: 1, wildAdd: 1, danger: 1, spendWild: 1, goOutCheck: 1,
     wildNewHand: 8, wildNewU: .3, wildAddLen: 4, wildAddU: .35, wildAddAny: .7,
     dangerW: 30, wildKeep: 70, wildBase: 15, sameRankW: 12, adjW: 26, gapW: 15, fitW: 60,
-    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
+    addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, pileJoin: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
     pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, stopZ: 0, stopMin: 12, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
