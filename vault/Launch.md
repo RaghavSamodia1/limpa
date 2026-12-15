@@ -94,7 +94,7 @@ Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead
    <p>Limpa's Breakfast</p>
    ```
 2. SMTP Settings: sender name `Limpa's Breakfast` (not blank or "Supabase").
-3. Testers: "Not spam" and add the address to contacts; each one trains Gmail. Reply to one code email from the game Gmail's own inbox is not needed.
+3. Testers: "Not spam" and add the address to contacts; each one trains Gmail.
 4. Store review notes: add "(look in Spam if it is not in the inbox)" after "a 6-digit code arrives within a minute" when pasting, in App Review notes and Google's App access instructions.
 The lasting fix is the domain above: a domain with SPF, DKIM and DMARC records through Brevo (free, 300 emails a day) or Resend (free, 3,000 a month), sender like `codes@<domain>`. A third-party service sending as @gmail.com fails Gmail's own checks, so don't use Brevo or Resend with the Gmail address.
 
