@@ -21,7 +21,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) { fails
   await pg.click('[data-act=play]');
   // wait for our first turn
   const until = async (fn, ms = 60000) => { try { await pg.waitForFunction(fn, null, { timeout: ms }); return true; } catch (e) { return false; } };
-  ok(await until(() => { const G = window.__limpa.UI.G; return G && G.turn === window.__limpa.UI.viewer && G.phase === 'draw' && !window.__limpa.UI.dealing; }), 'our turn comes');
+  ok(await until(() => { const G = window.__limpa.UI.G; return G && G.turn === window.__limpa.UI.viewer && G.phase === 'draw' && !window.__limpa.UI.dealing && !window.__limpa.UI.spinning; }), 'our turn comes');   // when we start, the who-starts spinner is still turning after the deal
   await pg.waitForTimeout(400);
   const said0 = await pg.evaluate(() => window.__said.join(' | '));
   ok(/Your turn: draw a card or take the pile\./.test(said0), 'announcer: says when it is your turn (' + said0.slice(-80) + ')');
