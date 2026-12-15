@@ -61,6 +61,12 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 1. `npm run cap:android` (copies and opens Android Studio).
 2. (Done in the repo: `versionCode 1`, `versionName "1.0.0"` in `android/app/build.gradle`, portrait in the manifest. Raise versionCode every upload.)
 3. Build > Generate Signed App Bundle > make an upload key (keep the .jks file and passwords safe, outside the repo) > release `.aab`.
+   Or from Terminal on the Mac (how the first bundle was made, 15 Dec 2026; macOS Terminal is zsh, so `read -s "P?…"`, not `read -p`):
+   ```
+   mkdir -p ~/Keys && "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" -genkeypair -keystore ~/Keys/limpa-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 9125 -dname "CN=Raghav Samodia, C=IN"
+   cd ~/limpa/android && export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" && read -s "P?Key password: " && echo && ./gradlew bundleRelease -Pandroid.injected.signing.store.file="$HOME/Keys/limpa-upload.jks" -Pandroid.injected.signing.store.password="$P" -Pandroid.injected.signing.key.alias=upload -Pandroid.injected.signing.key.password="$P"; unset P
+   ```
+   The first line only once (it makes the key). The bundle is then `android/app/build/outputs/bundle/release/app-release.aab`. For an update, raise `versionCode` in `android/app/build.gradle` first.
    The unsigned release bundle was built from this project on 14 Dec 2026 (`./gradlew bundleRelease`, Android SDK 37), so it compiles.
 
 ## 4. App Store Connect
