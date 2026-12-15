@@ -51,6 +51,16 @@ First release: ratings and a leaderboard, friends with an online dot, quick invi
 - Players see each other's usernames and pictures. There is no chat. Name filter, Block and Report are on every player card (1.2).
 - Export compliance: only standard HTTPS (`ITSAppUsesNonExemptEncryption` = NO).
 
+## In-app purchases
+Same ids, names and prices on both stores. Apple allows 30 characters for a name and 45 for a description.
+- **Supporter pack (45):** Unlocks every card back and table colour
+- **Chai tip (45):** A small thank-you to help pay for servers
+- **Breakfast tip (45):** A big thank-you to help pay for servers
+- **Review note:** Settings > Support the game. The Supporter pack unlocks the extra card backs and table colours under Settings > Looks; it never changes the game. Tips are thank-yous and unlock nothing. Restore purchases is in the same section.
+
+## App access (Google Play)
+Accounts are optional: the whole game, including play against the computer, works without one. To try ratings, the leaderboard and friends, tap Sign in on the main menu, enter any email address you can read, and type the 6-digit code that arrives.
+
 ## Screenshots
-Phone portrait. Needed: App Store 6.9" (1320 x 2868) and 6.5" (1284 x 2778); Play phone (1080 x 1920 or larger, 9:16).
-Shots, in order: the table mid-game, the New game table, the leaderboard, friends with online dots, the profile with the rating graph, the menu. Take them from the demo build (`index.html?demo`, which has sample players and friends) at those sizes once the look is final.
+`npm run store:kit` makes them, with a one-line caption over each, from the demo build (`index.html?demo`, which has sample players and friends): App Store 6.9" (1320 x 2868) and 6.5" (1284 x 2778), Google Play phone (1080 x 1920), the Google Play feature graphic (1024 x 500) and the in-app purchase review screenshot.
+In order: the table mid-game, the online room, the New game table, the leaderboard, friends with online dots, the profile with the rating graph. Captions are in `tools/store-kit.js`.

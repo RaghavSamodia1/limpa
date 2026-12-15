@@ -273,6 +273,9 @@
   function createGame(opts) {
     const o = opts || {};
     const deck = shuffle(buildCards());
+    // Each game gives its cards new ids, in an order of their own (not the deal's): an id says nothing about the card or
+    // where it lies, so an id that ever reached another phone could not name a hidden card (online play, Open Items 10)
+    const newIds = shuffle(deck.map((c) => c.id)); deck.forEach((c, i) => { c.id = newIds[i]; });
     const seats = [0, 1, 2, 3].map((i) => ({
       name: (o.seats && o.seats[i] && o.seats[i].name) || 'Player ' + (i + 1),
       avatar: (o.seats && o.seats[i] && o.seats[i].avatar) || '🥞',
@@ -299,14 +302,18 @@
     return state;
   }
 
-  /* A game's starting position as card ids (every card's id is fixed: 'c0'..'c107' in a set order), small enough to keep.
-     With the list of moves it replays the game exactly (tools/analyze-games.js replays the games in records/). */
+  /* A game's starting position as card ids, small enough to keep, with what each id is (a game's ids are its own since
+     14 Dec 2026; older records used the fixed 'c0'..'c107' of buildCards). With the list of moves it replays the game
+     exactly (tools/analyze-games.js replays the games in records/). */
   function dealOf(state) {
-    const ids = (a) => a.map((c) => c.id);
-    return { hands: state.seats.map((p) => ids(p.hand)), decks: state.teams.map((t) => ids(t.deck)), stack: ids(state.stack), discard: ids(state.discard), turn: state.turn };
+    const ids = (a) => a.map((c) => c.id), kinds = {};
+    const note = (a) => a.forEach((c) => { kinds[c.id] = ctype(c); });
+    state.seats.forEach((p) => note(p.hand)); state.teams.forEach((t) => note(t.deck)); note(state.stack); note(state.discard);
+    return { hands: state.seats.map((p) => ids(p.hand)), decks: state.teams.map((t) => ids(t.deck)), stack: ids(state.stack), discard: ids(state.discard), turn: state.turn, kinds };
   }
+  const fromKind = (id, k) => (k === 'J' ? { id, s: 'J', r: 0 } : { id, s: k[0], r: +k.slice(1) });
   function fromDeal(deal, opts) {
-    const byId = new Map(buildCards().map((c) => [c.id, c]));
+    const byId = deal.kinds ? new Map(Object.keys(deal.kinds).map((id) => [id, fromKind(id, deal.kinds[id])])) : new Map(buildCards().map((c) => [c.id, c]));
     const get = (id) => { const c = byId.get(id); if (!c) throw new Error('unknown card ' + id); return c; };
     const s = createGame(opts);
     s.seats.forEach((p, i) => { p.hand = deal.hands[i].map(get); });
@@ -655,7 +662,9 @@
     s.teams.forEach((t) => { t.deckCount = t.deck.length; t.deck = []; });
     delete s.finishPlan;                                  // a computer player's private plan (card ids of its hand)
     if (s.minds) s.minds = s.minds.map((m, i) => (i === seat ? m : null));   // each phone gets only its own player's memory
-    if (s.turn !== seat) delete s.lastDrawn;              // card ids name the card, so only the drawer may see this one
+    // only the phone holding the card learns which one it drew: lastDrawn stays set after the turn passes, so the next
+    // player's phone was told the previous player's draw (found by test/redact.js, 14 Dec 2026)
+    if (!state.seats[seat] || !state.seats[seat].hand.some((c) => c.id === s.lastDrawn)) delete s.lastDrawn;
     return s;
   }
 
@@ -950,7 +959,7 @@
       // hoarding: cards they took from the pile and still hold are being kept for something, so the cards that would
       // go with them (same suit next door, same rank) are more likely in that hand too
       if (P.infHold !== 1) for (const x of mem.known[p]) {
-        const c = cardById(x.id); if (!c || isWildType(c)) continue;
+        const c = fromKind(x.id, x.k); if (isWildType(c)) continue;   // the type it was seen as: ids are a game's own
         for (const [r2, d] of nbrs(c.r)) if (r2 !== 2) mul(b, c.s + r2, d === 1 ? P.infHold : (1 + P.infHold) / 2);
         for (const su of SUITS) if (su !== c.s) mul(b, su + c.r, (1 + P.infHold) / 2);
       }

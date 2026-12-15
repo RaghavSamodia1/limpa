@@ -1130,18 +1130,25 @@ function renderRoom() {
   const stCls = N.status === 'ready' || N.status === 'connected' ? 'ok' : N.status === 'error' || N.status === 'lost' ? 'bad' : '';
   const head = `<div class="codebox"><small>ROOM CODE</small><b>${esc(N.code)}</b><span class="st ${stCls}">${stText}</span></div>`;
   if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
-  const seatRow = (i) => {
-    const sp = L.seats[i], mine = i === (host ? 0 : N.mySeat);
-    let right = '', left = `<span class="ava">${avaArt(sp.avatar)}</span><span class="rname">${esc(sp.name)}${mine ? ' <i class="you">you</i>' : ''}</span>`;
-    if (host && i === 0) left = `<button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(sp.avatar)}</button><input class="textin sm" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`;
-    if (sp.bot) right = host ? `<button class="toggle on" data-act="roomSeat" data-seat="${i}" data-mode="open">Computer</button>` : `<span class="tag">Computer</span>`;
-    else if (i === 0) right = `<span class="tag">Host</span>`;
-    else if (sp.joined) right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="kick">Remove</button>` : `<span class="tag ok">Here ✓</span>`;
-    else right = host ? `<button class="toggle" data-act="roomSeat" data-seat="${i}" data-mode="cpu">Use computer</button>` : `<span class="tag">Waiting…</span>`;
-    const wait = !sp.bot && !sp.joined && i > 0 ? '<span class="rname wait">Open seat</span>' : '';
-    return `<div class="seat-row ${!sp.bot && !sp.joined && i > 0 ? 'open' : ''}">${wait ? `<span class="ava dim">${ic('user')}</span>${wait}` : left}${right}</div>`;
+  // The same table as New game (Raghav, 14 Dec 2026: Open Items 14): your seat at the bottom, your partner opposite.
+  // Under each seat a chip in the New game style says who sits there; on the host's phone it is the button that changes it.
+  const me = host || !(N.mySeat >= 0 && N.mySeat < 4) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
+  const seat = (i) => {
+    const sp = L.seats[i], mine = i === me, open = !sp.bot && !sp.joined && i > 0;
+    const ava = mine ? `<button class="ava big" data-act="avaPick" data-seat="me" aria-label="Change your picture">${avaArt(sp.avatar)}</button>`
+      : open ? `<span class="ava big open" aria-hidden="true">${ic('user')}</span>` : `<span class="ava big ro" aria-hidden="true">${avaArt(sp.avatar)}</span>`;
+    const name = host && i === 0
+      ? `<input class="sname" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-seatname="0" value="${esc(sp.name)}" maxlength="14" aria-label="Your name" />`
+      : `<span class="sname ro ${open ? 'wait' : ''}">${open ? 'Open seat' : esc(sp.name)}</span>`;
+    const nm = esc(sp.name);
+    let chip;
+    if (sp.bot) chip = host ? `<button class="mode cpu" data-act="roomSeat" data-seat="${i}" data-mode="open" aria-label="${nm} is a computer player. Tap to open the seat for a friend">${ic('cpu')}Computer</button>` : `<span class="mode cpu">${ic('cpu')}Computer</span>`;
+    else if (i === 0) chip = `<span class="mode host">Host</span>`;
+    else if (mine) chip = `<span class="mode me">You</span>`;
+    else if (sp.joined) chip = host ? `<button class="mode" data-act="roomSeat" data-seat="${i}" data-mode="kick" aria-label="Remove ${nm} from the room">${ic('x')}Remove</button>` : `<span class="mode ok">${ic('check')}Here</span>`;
+    else chip = host ? `<button class="mode" data-act="roomSeat" data-seat="${i}" data-mode="cpu" aria-label="Open seat. Tap to give it to a computer player">${ic('plus')}Computer</button>` : `<span class="mode wait">Waiting…</span>`;
+    return ava + name + chip;
   };
-  const team = (t) => `<div class="team panel t${t}"><div class="tname thead">${teamSuit(t)}${host ? `<input class="team-name" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="done" data-team="${t}" value="${esc(L.teamNames[t])}" maxlength="16" aria-label="Team ${t + 1} name" />` : `<b>${esc(L.teamNames[t])}</b>`}</div>${seatRow(t)}${seatRow(t + 2)}</div>`;
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
   const share = shareRow(N.code);
   let foot;
@@ -1152,17 +1159,20 @@ function renderRoom() {
   else foot = `${matchPicker(L, true, false)}<div class="lobby-foot room-foot"><p class="waitnote">Waiting for the host to start…</p></div>`;
   // Back sits top left as on New game, so Start gets the whole bottom bar; closing asks first once someone has joined
   const back = `<button class="iconbtn roomback" data-act="roomBack" aria-label="${host ? 'Close room' : 'Leave room'}">${ic('back')}</button>`;
-  return `<div class="screen room-screen"><div class="room"></div>${back}${head}${host ? share : ''}${team(0)}${team(1)}${foot}</div>`;
+  const table = seatTable(seat, `${teamNameIn(0, L, host)}<span class="vs">vs</span>${teamNameIn(1, L, host)}`, me);
+  return `<div class="screen room-screen"><div class="room"></div>${back}${head}${host ? share : ''}${table}${foot}</div>`;
 }
 
 // The four seats drawn around a small table: you at the bottom, your partner opposite, the other team left and right.
 // Lines in each team's colour join partners, so "teammates sit opposite" needs no sentence (Raghav, 12 Dec 2026).
 // seat(i) returns the inside of one seat; centre is what sits in the middle of the table.
 const SEAT_POS = ['b', 'l', 't', 'r'];
-function seatTable(seat, centre) {
-  return `<div class="ntable"><div class="felt" aria-hidden="true"><i class="pline v"></i><i class="pline h"></i></div>
+// me turns the table so that seat sits at the bottom (the online room on a guest's phone); the partner lines swap
+// colours with it, as the line from bottom to top then joins the other team.
+function seatTable(seat, centre, me = 0) {
+  return `<div class="ntable"><div class="felt ${me % 2 ? 'sw' : ''}" aria-hidden="true"><i class="pline v"></i><i class="pline h"></i></div>
     <div class="tcentre">${centre}</div>
-    ${[0, 1, 2, 3].map((i) => `<div class="nseat pos-${SEAT_POS[i]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
+    ${[0, 1, 2, 3].map((i) => `<div class="nseat pos-${SEAT_POS[(i - me + 4) % 4]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
 }
 const LEVEL_NOTE = { easy: 'relaxed, misses chances. Good to learn on.', smart: 'solid, builds melds, watches the pile.', expert: 'plans turns ahead. Hard to beat.' };
 // No heading over the two pickers: with Ranked/Practice added they did not fit above the Play bar on an iPhone.

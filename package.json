@@ -3,11 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "description": "Limpa's Breakfast: a 2v2 team card game.",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "test": "node test/engine-smoke.js 200 && node test/bot-memory.js",
+    "test": "node test/engine-smoke.js 200 && node test/bot-memory.js && node test/redact.js 10",
     "arena": "node test/bot-eval.js 1000 smart easy",
     "www": "node tools/build-www.js",
-    "store:assets": "node tools/make-icon.js && npx @capacitor/assets generate --iconBackgroundColor '#FFE3C4' --splashBackgroundColor '#FFE3C4'",
+    "store:assets": "node tools/make-icon.js && npx @capacitor/assets generate --ios --android --iconBackgroundColor '#FFE3C4' --splashBackgroundColor '#FFE3C4'",
+    "store:kit": "node tools/store-kit.js",
     "cap:sync": "node tools/build-www.js && npx cap sync",
     "cap:ios": "node tools/build-www.js && npx cap sync ios && npx cap open ios",
     "cap:android": "node tools/build-www.js && npx cap sync android && npx cap open android"

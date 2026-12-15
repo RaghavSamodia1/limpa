@@ -1,8 +1,10 @@
 # Building and launching the store apps
 
 The store apps are the same web game inside Capacitor (`capacitor.config.json`, app id `io.github.raghavsamodia1.limpa`).
-`www/` is built from the site files by `tools/build-www.js`; the native projects `ios/` and `android/` are made once with
-`npx cap add` and then committed. Purchases use `cordova-plugin-purchase` (see `js/shop.js`).
+`www/` is built from the site files by `tools/build-www.js`; the native projects `ios/` and `android/` were made with
+`npx cap add` and are committed (14 Dec 2026), already set up: portrait only, iPhone only, version 1.0.0 build 1,
+`ITSAppUsesNonExemptEncryption` = NO, icons and launch screens. Purchases use `cordova-plugin-purchase` (see `js/shop.js`).
+**Step by step for both stores, with every text to paste: `listing-guide.md`, or `START HERE.html` in the store kit (`npm run store:kit`).**
 
 ## 0. Once: the server (accounts, ratings, friends)
 1. supabase.com > New project. Region **Mumbai (ap-south-1)**. Free plan is enough to start.
@@ -22,23 +24,22 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
    The publishable key is safe in the app: the database rules decide what it can do. Never put the secret key in the app.
 
 ## 1. Once: the tools
-- Node 22 or newer, then `npm install` in the repo.
+- **Node 24 or newer** (Capacitor 9 refuses older), then `npm install` in the repo.
 - iOS: a Mac with the current Xcode, signed in with the Apple Developer account.
 - Android: Android Studio (any Mac, Windows or Linux).
-- First time only: `npx cap add ios` and `npx cap add android`, then `npm run store:assets` (icons and launch screens from `assets/`). Commit `ios/` and `android/`.
+- `ios/` and `android/` are in the repo already. After changing the icon art: `npm run store:assets` (icons and launch screens from `assets/`).
 
 ## 2. iOS build
 1. `npm run cap:ios` (copies the game into the app and opens Xcode).
 2. Target **App** > Signing & Capabilities: your team; add **In-App Purchase**.
-3. `ios/App/App/Info.plist`: add `ITSAppUsesNonExemptEncryption` = NO. Display name: Limpa's Breakfast. Only portrait orientations.
-4. General: version 1.0.0, build 1 (raise the build number every upload).
-5. Product > Archive > Distribute App > App Store Connect.
+3. (Done in the repo: export compliance, display name, portrait, iPhone only, version 1.0.0 build 1. Raise the build number every upload.)
+4. Device **Any iOS Device (arm64)**, then Product > Archive > Distribute App > App Store Connect.
 
 ## 3. Android build
 1. `npm run cap:android` (copies and opens Android Studio).
-2. `android/app/build.gradle`: `versionCode 1`, `versionName "1.0.0"` (raise versionCode every upload).
-3. `android/app/src/main/AndroidManifest.xml`: activity `android:screenOrientation="portrait"`.
-4. Build > Generate Signed App Bundle > make an upload key (keep the .jks file and passwords safe, outside the repo) > release `.aab`.
+2. (Done in the repo: `versionCode 1`, `versionName "1.0.0"` in `android/app/build.gradle`, portrait in the manifest. Raise versionCode every upload.)
+3. Build > Generate Signed App Bundle > make an upload key (keep the .jks file and passwords safe, outside the repo) > release `.aab`.
+   The unsigned release bundle was built from this project on 14 Dec 2026 (`./gradlew bundleRelease`, Android SDK 37), so it compiles.
 
 ## 4. App Store Connect
 1. Agreements, Tax and Banking: accept the **Paid Apps** agreement, add bank and tax details (needed for the Supporter pack and tips). Join the **App Store Small Business Program** (store fee 15% instead of 30%).
