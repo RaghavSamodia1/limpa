@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node test/engine-smoke.js 200 && node test/bot-memory.js && node test/redact.js 10",
     "test:online": "node test/online-rooms.js && node test/relay.js && node test/room-signin.js",
+    "test:store": "node test/store-build.js",
     "arena": "node test/bot-eval.js 1000 smart easy",
     "www": "node tools/build-www.js",
     "store:assets": "node tools/make-icon.js && npx @capacitor/assets generate --ios --android --iconBackgroundColor '#FFE3C4' --splashBackgroundColor '#FFE3C4'",

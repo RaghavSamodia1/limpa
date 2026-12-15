@@ -15,3 +15,11 @@
 - New site files (js, css, fonts, pages) go in three lists: `sw.js` FILES, `.github/workflows/pages.yml` copy step, `tools/build-www.js` FILES.
 - `privacy.html` and `terms.html` are read inside the app (Settings > About) by taking their `<main>`; keep links between them as plain `privacy.html`/`terms.html` (the app turns them into in-app buttons) and keep the support email as the `data-support-email` span.
 - When the app starts collecting something new, change `privacy.html` (version and date), `docs/store/privacy-answers.md` and the store forms together.
+
+## Release checklist (each store upload)
+1. `main` has everything: the last PR is merged and the site serves its `sw.js` CACHE (`curl https://raghavsamodia1.github.io/limpa/sw.js`).
+2. Tests: `npm test`, `node test/engine-smoke.js 20`, `npm run test:online`, `node test/local-resume.js`, `node test/accounts-ui.js`, and `npm run test:store` (builds `www/`, the folder the store apps are made from, and plays a game against Expert and one against Smart on it with the real config: no page errors, no missing files).
+3. Server: `curl <supabaseUrl>/auth/v1/health -H "apikey: <key>"` answers 200 (a free project pauses after a week with no traffic; wake it in the Supabase dashboard).
+4. Store kit: `npm run store:kit`, then send `store-kit/Limpa store kit.zip`; its `START HERE.html` is the upload guide.
+5. A later version (not the first upload): bump `LIMPA_VERSION` in `js/config.js`, `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in the Xcode project and `versionName`/`versionCode` in `android/app/build.gradle`.
+6. On the Mac: `git pull`, `npm install`, `npm run cap:ios` / `npm run cap:android` (they copy `www/` into the apps), then archive, upload, submit.
