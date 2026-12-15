@@ -30,7 +30,7 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
         if (st === 'room' || st === 'guestRoom') { const host = st === 'room'; UI.net = { role: host ? 'host' : 'guest', code: '482913', status: 'ready', mySeat: host ? 0 : 1, tokens: [] };   // role, not host: the app reads UI.net.role (until 14 Dec this showed the guest's room)
-          UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.screen = 'room'; return L.render(); }
+          UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.lobby.ranked = true; UI.screen = 'room'; return L.render(); }   // ranked and signed out: the longest notes
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });

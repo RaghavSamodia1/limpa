@@ -6,16 +6,40 @@
 'use strict';
 
 const PREFIX = 'limpa-bf-';
-// STUN finds a phone's public address. TURN relays when two phones cannot reach each other directly (some mobile
-// networks). The open relay below is a free community service: swap in your own TURN server here if you have one.
-const ICE = { iceServers: [
-  { urls: 'stun:stun.l.google.com:19302' },
-  { urls: 'stun:global.stun.twilio.com:3478' },
-  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
-] };
+/* STUN finds a phone's public address. A TURN relay carries the game when two phones cannot reach each other
+   directly (common on mobile networks that share one address between many phones). The relay logins are short-lived
+   and come from our relay service (LIMPA_CONFIG.relayUrl, a Supabase function that asks Cloudflare for them; see
+   supabase/functions/turn). Without it, rooms still work wherever the phones can connect directly.
+   The free Open Relay we used to list here was shut down (its name now points at a dead address). */
+const STUN = { urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] };
+const relay = { servers: [], fresh: 0, until: 0, asking: null };
+function relayServers() {
+  const url = (window.LIMPA_CONFIG || {}).relayUrl, now = Date.now();
+  if (!url || typeof fetch !== 'function') return Promise.resolve([]);
+  if (now < relay.fresh) return Promise.resolve(relay.servers);
+  if (!relay.asking) relay.asking = new Promise((done) => {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    let over = false;
+    const finish = (list, ttl) => {
+      if (over) return; over = true; clearTimeout(stop); relay.asking = null;
+      if (list) { relay.servers = list; relay.until = Date.now() + Math.max(600, ttl - 1800) * 1000; relay.fresh = Date.now() + Math.min(3600, ttl / 2) * 1000; }
+      else relay.fresh = Date.now() + 60000;                 // failed: try again in a minute, keep any older logins meanwhile
+      done(Date.now() < relay.until ? relay.servers : []);
+    };
+    const stop = setTimeout(() => { if (ctl) ctl.abort(); finish(null); }, 3000);   // never hold a room up for the relay
+    fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const list = (Array.isArray(j) ? j : j && j.iceServers || []).filter((x) => x && x.urls && (x.username || ![].concat(x.urls).some((u) => /^turns?:/.test(u))));
+        finish(list.length ? list : null, +(j && j.ttl) || 3600);
+      }, () => finish(null));
+  });
+  return relay.asking;
+}
+const ICE = () => ({ iceServers: [STUN].concat(Date.now() < relay.until ? relay.servers : []) });
 const idFor = (code) => PREFIX + String(code).toLowerCase().replace(/[^a-z0-9]/g, '');
 const available = () => typeof window.Peer === 'function';
-const newPeer = (id) => new window.Peer(id, { config: ICE, debug: 0, pingInterval: 5000 });
+const newPeer = (id) => { if (Date.now() >= relay.fresh) relayServers(); return new window.Peer(id, { config: ICE(), debug: 0, pingInterval: 5000 }); };
 
 /* Host: opens a room with a fixed id and accepts guests.
    handlers: onOpen(), onPeer(key), onMessage(key, msg), onGone(key), onError(kind, err), onLost() */
@@ -61,30 +85,77 @@ function host(code, h) {
 }
 
 /* Guest: connects to a room.
-   handlers: onOpen(), onMessage(msg), onClose(), onError(kind, err) */
+   handlers: onStage(stage), onOpen(), onRoute(via, ms), onMessage(msg), onClose(), onError(kind, err)
+   Errors: 'timeout' (stage tells which step: 'broker' = no room server, 'dialing' = the host's phone did not answer),
+   'not-found' (no room with that code), or a PeerJS error type. */
 function join(code, h) {
-  let peer = null, conn = null, closed = false, opened = false;
-  peer = newPeer();
+  let conn = null, closed = false, opened = false, brokerTimer = null, dialTimer = null;
+  const t0 = Date.now();
   const fail = (kind, err) => { if (!closed) h.onError && h.onError(kind, err); };
-  h.onStage && h.onStage('broker');
-  const brokerTimer = setTimeout(() => { if (!peer.open) fail('timeout'); }, 10000);
-  peer.on('open', () => {
+  const spare = takeSpare();
+  const peer = spare || newPeer();
+  const dial = () => {
     clearTimeout(brokerTimer);
+    if (closed) return;
     h.onStage && h.onStage('dialing');
     conn = peer.connect(idFor(code), { reliable: true, serialization: 'json' });
-    const timer = setTimeout(() => { if (!opened) fail('timeout'); }, 10000);
-    conn.on('open', () => { opened = true; clearTimeout(timer); h.onOpen && h.onOpen(); });
+    dialTimer = setTimeout(() => { if (!opened) fail('timeout'); }, 10000);
+    conn.on('open', () => {
+      opened = true; clearTimeout(dialTimer); h.onOpen && h.onOpen();
+      const ms = Date.now() - t0;
+      routeOf(conn).then((via) => { if (!closed) h.onRoute && h.onRoute(via, ms); });
+    });
     conn.on('data', (m) => { h.onMessage && h.onMessage(m); });
-    conn.on('close', () => { clearTimeout(timer); if (!closed) h.onClose && h.onClose(); });
+    conn.on('close', () => { clearTimeout(dialTimer); if (!closed) h.onClose && h.onClose(); });
     conn.on('error', () => {});
-  });
+  };
   peer.on('error', (err) => { fail(err.type === 'peer-unavailable' ? 'not-found' : err.type, err); });
   peer.on('disconnected', () => { /* the data connection can stay up without the broker */ });
+  if (peer.open) dial();
+  else {
+    h.onStage && h.onStage('broker');
+    brokerTimer = setTimeout(() => { if (!peer.open) fail('timeout'); }, 10000);
+    peer.on('open', dial);
+  }
   return {
     send(msg) { if (conn && conn.open) { try { conn.send(msg); return true; } catch (e) {} } return false; },
     get open() { return !!(conn && conn.open); },
-    close() { closed = true; clearTimeout(brokerTimer); try { if (conn) conn.close(); } catch (e) {} try { peer.destroy(); } catch (e) {} },
+    close() { closed = true; clearTimeout(brokerTimer); clearTimeout(dialTimer); try { if (conn) conn.close(); } catch (e) {} try { peer.destroy(); } catch (e) {} },
   };
+}
+
+// Did the connection go straight between the phones, or through the relay? ('' if the browser won't say)
+function routeOf(conn) {
+  const pc = conn && conn.peerConnection;
+  if (!pc || typeof pc.getStats !== 'function') return Promise.resolve('');
+  return pc.getStats().then((st) => {
+    let pair = null;
+    st.forEach((r) => { if (!pair && r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+    if (!pair) st.forEach((r) => { if (!pair && r.type === 'candidate-pair' && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r; });
+    if (!pair) return '';
+    const lc = st.get(pair.localCandidateId), rc = st.get(pair.remoteCandidateId);
+    return (lc && lc.candidateType === 'relay') || (rc && rc.candidateType === 'relay') ? 'relay' : 'direct';
+  }).catch(() => '');
+}
+
+/* Warming up: the Join screen calls warm() as it opens, so the code, the relay logins and the guest's place on the
+   room server are ready by the time Join is tapped (each is a round trip on a slow phone network). */
+let spare = null, spareTimer = null;
+function warm() {
+  prepare().then(() => {
+    if (!available() || (spare && !spare.destroyed)) return;
+    const p = spare = newPeer();
+    p.on('error', () => { if (spare === p) spare = null; try { p.destroy(); } catch (e) {} });
+    p.on('disconnected', () => { if (spare === p) spare = null; try { p.destroy(); } catch (e) {} });
+    clearTimeout(spareTimer);
+    spareTimer = setTimeout(() => { if (spare === p) { spare = null; try { p.destroy(); } catch (e) {} } }, 120000);
+  }, () => {});
+}
+function takeSpare() {
+  const p = spare; spare = null; clearTimeout(spareTimer);
+  if (p && !p.disconnected && !p.destroyed) { p.removeAllListeners('error'); p.removeAllListeners('disconnected'); return p; }   // open, or about to be
+  if (p) { try { p.destroy(); } catch (e) {} }
+  return null;
 }
 
 // PeerJS (90 KB, half a second of work on a slow phone) loads when a room opens, not with the page.
@@ -101,5 +172,8 @@ function load() {
   return loading;
 }
 
-window.LimpaNet = { host, join, available, load };
+// Everything a room needs before it opens: the PeerJS code and, when a relay service is set up, fresh relay logins.
+function prepare() { return Promise.all([load(), relayServers()]); }
+
+window.LimpaNet = { host, join, available, load, prepare, warm, relayServers };
 })();

@@ -6,4 +6,7 @@ window.LIMPA_CONFIG = {
   supabaseUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co',
   supabaseKey: 'sb_publishable_sE1VUC-__FGkgbJXFAqIsA_e9OPDXln',
   supportEmail: 'ferretchaapgames@gmail.com',
+  // Relay logins for online rooms (supabase/functions/turn). Until that function is deployed this answers with an
+  // error, and rooms connect without a relay, as before. Empty = never ask.
+  relayUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn',
 };

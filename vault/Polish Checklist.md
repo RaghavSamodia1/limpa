@@ -59,3 +59,4 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - `tools/check-screens.js` has a `table` screen (the finished game after "View table", hand empty): 20 screens at 5 sizes.
 - The room screen and New game share `seatTable`: change one, look at both (`tools/check-screens.js` covers lobby, room and guestRoom).
 - After a visible change, remake the store screenshots (`npm run store:kit`) so the listing matches the app.
+- Anything new on the table gets a spoken name: cards via `sayCard`, engine text via `spoken()`, moves through `announce()`. Decorations (card backs, fans, counts shown in a label) are `aria-hidden`. `test/a11y-table.js` checks the tree has no suit symbols.

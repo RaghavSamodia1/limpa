@@ -163,7 +163,7 @@
       sendCode: async (email) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err('Unable to validate email address: invalid format', 'validation_failed'); return {}; },
       verify: async (email, token) => {
         if (String(token).trim() !== '123456') throw Object.assign(err('Token has expired or is invalid', 'otp_expired'), { status: 403 });
-        let id = S.byEmail[email]; if (!id) { id = 'u' + Math.random().toString(16).slice(2, 10); S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
+        let id = S.byEmail[email]; if (!id) { id = '00000000-0000-4000-8000-' + (Math.random().toString(16).slice(2) + '000000000000').slice(0, 12); /* shaped like a real account id, so rooms accept it */ S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
         session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email } };
       },
       refresh: async (rt) => { const id = String(rt).slice(2); if (!S.users[id]) throw Object.assign(err('Invalid Refresh Token'), { status: 400 }); session = id; return { access_token: 'fake.' + id, refresh_token: rt, expires_in: 3600, user: { id, email: S.users[id].email } }; },

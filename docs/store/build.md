@@ -23,6 +23,24 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
 6. Project Settings > API Keys: copy the **Project URL** and the **publishable key** (`sb_publishable_...`) into `js/config.js`, with the support email.
    The publishable key is safe in the app: the database rules decide what it can do. Never put the secret key in the app.
 
+## 0b. Once: the relay for online rooms
+Two phones on some mobile networks cannot reach each other directly; then the game must pass through a TURN relay.
+The free Open Relay the app used to list was shut down, so without this step those players cannot join a room
+(everyone else still connects directly). Cloudflare runs the relay; a small Supabase function hands each phone a
+login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already asks it (`relayUrl` in `js/config.js`).
+1. dash.cloudflare.com: make a free account. **Realtime > TURN Server > Create**, name it `limpa`. Copy the **Key ID**
+   and the **secret** (shown once; if lost, make a new key). Cloudflare may ask for a payment method: the relay costs
+   $0.05 per GB it carries. A guest receives about 1.1 MB per game, so even 10,000 games through the relay is under $5,
+   and most games never use it.
+2. Supabase dashboard > **Edge Functions > Secrets**: add `CF_TURN_KEY_ID` (the Key ID) and `CF_TURN_KEY_SECRET` (the secret).
+3. **Edge Functions > Deploy a new function > Via Editor**: name `turn`, paste all of `supabase/functions/turn/index.ts`,
+   Deploy. Then in the function's settings turn **off** "Verify JWT" (guests join rooms without signing in).
+   Or from the repo: `npx supabase login`, then `npx supabase functions deploy turn --no-verify-jwt --project-ref fwwbrbnlgivhpcsminkk`.
+4. Check: `curl -H "Origin: https://raghavsamodia1.github.io" https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn`
+   prints `{"iceServers":[...` with `turn.cloudflare.com` in it. (Opening the address in a browser says "Not from the
+   game": it only answers the game.) "Relay not set up" means the secrets are missing.
+5. In the game: join a room from a phone, then Settings shows *Last online join: 1.2 s, direct* (or *through the relay*).
+
 ## 1. Once: the tools
 - **Node 24 or newer** (Capacitor 9 refuses older), then `npm install` in the repo.
 - iOS: a Mac with the current Xcode, signed in with the Apple Developer account.

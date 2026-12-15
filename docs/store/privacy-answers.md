@@ -22,7 +22,7 @@ Purchases are handled by Apple and Google; the app stores the "Supporter" flag o
 | Everything else (location, contacts, health, financial info, browsing, search, diagnostics, device ID, purchases, advertising data) | No | | | |
 
 - **Tracking:** No. No ads, no ad networks, no data brokers, no analytics SDKs. Do not add an App Tracking Transparency prompt.
-- **Third-party SDKs:** none that collect data. PeerJS (with Google and Twilio STUN, and the Open Relay TURN relay when phones cannot connect directly) only connects phones for online rooms; the game data is encrypted end to end and not stored. Supabase is our own backend.
+- **Third-party SDKs:** none that collect data. PeerJS (with Google and Cloudflare STUN, and Cloudflare's TURN relay when phones cannot connect directly) only connects phones for online rooms; the game data is encrypted end to end and not stored. Supabase is our own backend.
 
 ## Google Play Console: Data safety
 
