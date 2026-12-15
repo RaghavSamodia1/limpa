@@ -172,6 +172,7 @@ select pg_temp.ok(report_game('devroom', 'online', '[{"uid":"00000000-0000-0000-
 -- ---------------------------------------------------------------- your data
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.ok(export_my_data()->'account'->>'email' = 'asha@example.com', 'export includes the email');
+select pg_temp.ok(export_my_data()->'account' ? 'phone', 'export has the phone number field (phone sign-in)');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'friends') = 2, 'export lists friends');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'rating_history') = 3, 'export lists rating history');
 select pg_temp.ok(jsonb_array_length(export_my_data()->'duos') = 1 and jsonb_array_length(export_my_data()->'duos'->0->'history') = 1, 'export lists duos and their games');
@@ -184,4 +185,17 @@ select pg_temp.ok(not exists (select 1 from game_reports where seats::text like 
 select pg_temp.ok(not exists (select 1 from rating_history where user_id = '00000000-0000-0000-0000-00000000000a'), 'rating history gone');
 select pg_temp.ok(not exists (select 1 from duos where a = '00000000-0000-0000-0000-00000000000a' or b = '00000000-0000-0000-0000-00000000000a')
                   and not exists (select 1 from duo_games where a = '00000000-0000-0000-0000-00000000000a' or b = '00000000-0000-0000-0000-00000000000a'), 'her duos are gone');
+-- ---------------------------------------------------------------- usage counts (20261215000000_usage_counts.sql)
+set role anon;
+select pg_temp.ok(log_usage(current_date, 'ios', '1.0.0', '{"open|": 2, "game_start|computer.smart.practice": 1, "screen|settings": 3}') = 3, 'a phone sends its daily counts');
+select pg_temp.ok(log_usage(current_date, 'ios', '1.0.0', '{"open|": 1, "made_up|x": 5, "screen|<script>\"": 1, "error|x": 0, "game_end|y": 9999, "howto|": "7"}') = 1, 'unknown names, odd keys, zero, huge and non-number counts are dropped');
+select pg_temp.ok(log_usage(current_date - 30, 'ios', '1.0.0', '{"open|": 1}') = 0, 'counts older than a week are refused');
+select pg_temp.ok(log_usage(current_date, 'windows', '1.0.0', '{"open|": 1}') = 0 and log_usage(current_date, 'web', 'v1', '{"open|": 1}') = 0, 'unknown platforms and versions are refused');
+do $$ begin perform 1 from usage_daily; raise exception 'FAIL: phones can read usage counts';
+exception when insufficient_privilege then raise notice 'PASS phones cannot read usage counts'; end $$;
+do $$ begin perform 1 from usage_by_day; raise exception 'FAIL: phones can read the usage summary';
+exception when insufficient_privilege then raise notice 'PASS phones cannot read the usage summary'; end $$;
+reset role;
+select pg_temp.ok((select n from usage_daily where name = 'open' and platform = 'ios') = 3, 'counts for the same day add up');
+select pg_temp.ok((select app_opens from usage_by_day where day = current_date) = 3 and (select vs_computer from usage_by_day where day = current_date) = 1, 'the daily summary adds them up');
 \echo ALL SERVER CHECKS PASSED

@@ -62,7 +62,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 
 ## Components
 - **Buttons:** primary = ink with white text (Draw card, Throw, Play); secondary = white with outline (Take pile, New meld, Return, Help); positive = green (Place ✓ when the meld is valid, resume a room); danger = solid red for End game, outlined red text for Quit / Leave / Close room. Disabled = paper with readable grey text (#6F655B), no shadow.
-- **Cards:** white, hairline border, soft shadow. Corner index (rank over suit) in the left strip, big suit bottom right. Aces show one large suit. Courts show a framed serif letter. Jokers are violet with a star. Wildcards in melds carry a violet `=7` tag; extra-deck cards an orange dot.
+- **Cards:** white, hairline border, soft shadow. Corner index (rank over suit) in the left strip, big suit bottom right. Aces show one large suit. Courts show a framed serif letter. Jokers (redrawn 15 Dec 2026) are a jester: the hat (sprite `s-JX`) in the strip with JOKER in violet, the jester (`s-JK`: hat, face, collar) in a violet court-style frame; earlier they were violet with a star. Wildcards in melds carry a violet `=7` tag; extra-deck cards an orange dot.
 - **Card back:** espresso with fine diagonal lines, an inner cream frame and an italic serif "L".
 - **Table:** flat warm surface with a gentle tilt (14°, flattening to 6° when crowded). Team mats are softly tinted with a solid team label.
 - **Top bar:** round icon buttons, white score chips with a team dot (your team tinted).

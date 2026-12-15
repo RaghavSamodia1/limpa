@@ -38,6 +38,10 @@
       // redirect_to: until the email shows a code (custom SMTP), Supabase's default email has a link; it comes back here
       sendCode: (email) => call('/auth/v1/otp' + (root.location && /^https?:$/.test(root.location.protocol) ? '?redirect_to=' + encodeURIComponent(root.location.origin + root.location.pathname) : ''), { email, create_user: true }),
       verify: (email, token) => call('/auth/v1/verify', { type: 'email', email, token }),
+      // codes by text or WhatsApp (15 Dec 2026): off until phone sign-in is switched on in the Supabase dashboard
+      sendPhone: (phone, channel) => call('/auth/v1/otp', { phone, channel, create_user: true }),
+      verifyPhone: (phone, token) => call('/auth/v1/verify', { type: 'sms', phone, token }),
+      authSettings: async () => { const r = await fetch(url + '/auth/v1/settings', { headers: { apikey: key } }); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); },
       refresh: (rt) => call('/auth/v1/token?grant_type=refresh_token', { refresh_token: rt }),
       logout: (at) => call('/auth/v1/logout', {}, at).catch(() => null),
       rpc: (fn, args, at) => call('/rest/v1/rpc/' + fn, args || {}, at),
@@ -46,7 +50,7 @@
 
   // A pretend server that follows the same rules as supabase/migrations, kept in memory (tests, previews).
   function fakeServer() {
-    const S = { users: {}, byEmail: {}, duos: {}, now: () => Date.now() };
+    const S = { users: {}, byEmail: {}, byPhone: {}, duos: {}, now: () => Date.now(), phone: true };
     const mk = (id, email, username, avatar, rating, games, wins, online, status, room) => {
       S.users[id] = { id, email, username, avatar, rating, peak: rating, games, wins, code: ('LB' + id.slice(-4)).toUpperCase().slice(0, 6), showOnline: true,
         seen: online ? Infinity : 0, status: status || 'online', room: room || null, friends: {}, blocks: new Set(), history: [], reports: {}, invites: [], made: S.now() };
@@ -69,6 +73,7 @@
     const online = (u) => u.showOnline && S.now() - u.seen < 75000;
     const prof = (u) => ({ username: u.username, avatar: u.avatar, friend_code: u.code, rating: u.rating, peak: u.peak, games: u.games, wins: u.wins, show_online: u.showOnline,
       terms_version: TERMS_VERSION, rank: 1 + Object.values(S.users).filter((q) => q.games > 0 && q.rating > u.rating).length });
+    const newId = () => '00000000-0000-4000-8000-' + (Math.random().toString(16).slice(2) + '000000000000').slice(0, 12);   // shaped like a real account id, so rooms accept it
     const botR = (l) => (l === 'easy' ? 900 : l === 'smart' ? 1200 : 1500);
     const err = (m, code) => Object.assign(new Error(m), { code });
     const rpc = {
@@ -154,19 +159,32 @@
           .sort((a, b) => b.rating - a.rating || a.username.localeCompare(b.username)).slice(0, 100)
           .map((p) => ({ username: p.username, avatar: p.avatar, rating: p.rating, games: p.games, wins: p.wins, me: p === u, rank: prof(p).rank })); },
       rating_history() { return me().history.slice(-30); },
-      export_my_data() { const u = me(); return { exported_at: new Date().toISOString(), account: { email: u.email }, profile: prof(u), rating_history: u.history,
+      export_my_data() { const u = me(); return { exported_at: new Date().toISOString(), account: { email: u.email || null, phone: u.phone || null }, profile: prof(u), rating_history: u.history,
         friends: Object.entries(u.friends).map(([id, l]) => ({ username: S.users[id].username, status: l.status })), duos: rpc.my_duos() }; },
-      delete_my_account() { const u = me(); Object.keys(S.duos).forEach((k) => { if (k.split('|').includes(u.id)) delete S.duos[k]; }); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; session = null; return 'deleted'; },
+      delete_my_account() { const u = me(); Object.keys(S.duos).forEach((k) => { if (k.split('|').includes(u.id)) delete S.duos[k]; }); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; delete S.byPhone[u.phone]; session = null; return 'deleted'; },
     };
     return {
       fake: true, S,
       sendCode: async (email) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err('Unable to validate email address: invalid format', 'validation_failed'); return {}; },
       verify: async (email, token) => {
         if (String(token).trim() !== '123456') throw Object.assign(err('Token has expired or is invalid', 'otp_expired'), { status: 403 });
-        let id = S.byEmail[email]; if (!id) { id = '00000000-0000-4000-8000-' + (Math.random().toString(16).slice(2) + '000000000000').slice(0, 12); /* shaped like a real account id, so rooms accept it */ S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
+        let id = S.byEmail[email]; if (!id) { id = newId(); S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
         session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email } };
       },
-      refresh: async (rt) => { const id = String(rt).slice(2); if (!S.users[id]) throw Object.assign(err('Invalid Refresh Token'), { status: 400 }); session = id; return { access_token: 'fake.' + id, refresh_token: rt, expires_in: 3600, user: { id, email: S.users[id].email } }; },
+      // like Supabase: the number comes back without its +, and a phone account is separate from an email one
+      sendPhone: async (phone, channel) => {
+        if (!S.phone) throw err('Unsupported phone provider', 'phone_provider_disabled');
+        if (!/^\+?[1-9]\d{6,14}$/.test(phone)) throw err('Invalid phone number format (E.164 required)', 'validation_failed');
+        if (!['sms', 'whatsapp'].includes(channel)) throw err('Invalid channel', 'validation_failed'); return {};
+      },
+      verifyPhone: async (phone, token) => {
+        if (String(token).trim() !== '123456') throw Object.assign(err('Token has expired or is invalid', 'otp_expired'), { status: 403 });
+        phone = String(phone).replace(/^\+/, '');
+        let id = S.byPhone[phone]; if (!id) { id = newId(); S.users[id] = Object.assign(mk(id, null, null, '🥞', 1200, 0, 0), { username: null, phone }); S.byPhone[phone] = id; }
+        session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email: '', phone } };
+      },
+      authSettings: async () => ({ external: { email: true, phone: S.phone }, sms_provider: 'twilio_verify' }),
+      refresh: async (rt) => { const id = String(rt).slice(2); if (!S.users[id]) throw Object.assign(err('Invalid Refresh Token'), { status: 400 }); session = id; return { access_token: 'fake.' + id, refresh_token: rt, expires_in: 3600, user: { id, email: S.users[id].email, phone: S.users[id].phone } }; },
       logout: async () => { session = null; },
       rpc: async (fn, args, at) => {
         if (at) session = String(at).slice(5);
@@ -187,9 +205,12 @@
     TERMS_VERSION, RANKS, rankOf, PLACEMENT,
     get configured() { return !!T; },
     get demo() { return !!(T && T.fake); },
-    session: ls.get('session'),       // { at, rt, exp, uid, email }
+    session: ls.get('session'),       // { at, rt, exp, uid, email, phone }
     profile: ls.get('profile'),       // last known profile, shown when offline
     pendingEmail: ls.get('email'),
+    pendingPhone: ls.get('phone'),    // '+919876543210'
+    pendingVia: ls.get('via') || 'email',   // where the last code went: email, sms or whatsapp
+    phoneWays: null,                  // [] until the server says phone codes are on, then e.g. ['sms', 'whatsapp']
     inbox: { friends: [], requests: [], sent: [], invites: [] },
     status: 'online', room: null, lastResult: null,
     get state() { return !this.session ? 'out' : this.profile ? 'in' : 'name'; },
@@ -203,10 +224,28 @@
   function say(e) {
     const m = String((e && e.message) || e || '');
     if (e && e.offline) return 'No internet connection. Try again when you are online.';
+    // sending a code by phone (e.via): before the code checks below, since a provider error can say both "OTP" and "invalid"
+    if (e && (e.via === 'sms' || e.via === 'whatsapp')) {
+      const wa = e.via === 'whatsapp', code = String(e.code || '');
+      if (/phone.*(format|invalid)|invalid.*phone|E\.164|invalid parameter .?to|not a valid phone/i.test(m)) return 'That number does not look right. Put the country code first, like +91.';
+      if (/unsupported phone provider|phone.*disabled|signups? .*disabled/i.test(m) || /provider_disabled/.test(code)) return 'Codes by phone are switched off right now. Use your email instead.';
+      if (/rate limit|too many/i.test(m) || /over_sms/.test(code)) return 'Lots of codes were sent just now. Wait a few minutes, or use your email.';
+      const w = /security purposes.*?(\d+) seconds?/i.exec(m);
+      if (w) return `A code was sent less than a minute ago. Use that one, or ask again in ${w[1]} s.`;
+      if (wa) return 'WhatsApp codes are not working right now. Try a text message, or your email.';
+      return 'The text could not be sent just now. Try WhatsApp or your email, or try again in a minute.';
+    }
     if (/name taken/.test(m)) return 'That name is taken. Try another.';
     if (/name not allowed/.test(m)) return 'Names are 3 to 16 letters, numbers or _, starting with a letter.';
     if (/18 or older/.test(m)) return 'Accounts are for people aged 18 or older.';
     if (/expired|invalid/i.test(m) && /token|otp/i.test(m)) return 'That code did not work. Check it, or send a new one.';
+    // sign-in emails (15 Dec 2026): the server sends one code per address a minute, and only so many emails an hour in all
+    const wait = /security purposes.*?(\d+) seconds?/i.exec(m);
+    if (wait) return `A code was sent less than a minute ago. Use that one, or ask again in ${wait[1]} s.`;
+    if (/email rate limit/i.test(m)) return 'Lots of people are signing in, so emails are paused for a few minutes. Try again soon.';
+    if (/error sending|sending .*email|smtp/i.test(m)) return 'The email could not be sent just now. Try again in a minute.';
+    // Supabase's built-in sender (no custom SMTP) only mails the project's own team and refuses everyone else
+    if (/not authori[sz]ed/i.test(m) && /email|address/i.test(m)) return 'We can\'t email codes to this address yet. Try again later.';
     if (/rate limit|too many|security purposes/i.test(m)) return 'Too many tries. Wait a minute and try again.';
     if (/email/i.test(m) && /invalid|validate/i.test(m)) return 'That email address does not look right.';
     if (/not signed in|JWT|401/i.test(m)) return 'Please sign in again.';
@@ -217,12 +256,13 @@
   async function token() {
     const s = A.session; if (!s) throw Object.assign(new Error('not signed in'), { code: '28000' });
     if (s.exp && Date.now() > s.exp - 60000) {
-      try { const r = await T.refresh(s.rt); A.session = sess(r, s.email); save(); }
+      try { const r = await T.refresh(s.rt); A.session = sess(r, s.email, s.phone); save(); }
       catch (e) { if (!e.offline) { A.session = null; A.profile = null; save(); emit('signedOut'); } throw e; }
     }
     return A.session.at;
   }
-  const sess = (r, email) => ({ at: r.access_token, rt: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, uid: r.user && r.user.id, email: (r.user && r.user.email) || email });
+  const sess = (r, email, phone) => ({ at: r.access_token, rt: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, uid: r.user && r.user.id, email: (r.user && r.user.email) || email || '',
+    phone: (r.user && r.user.phone ? '+' + String(r.user.phone).replace(/^\+/, '') : '') || phone || '' });
   async function call(fn, args) {
     if (!T) throw new Error('accounts are off');
     try { return await T.rpc(fn, args, await token()); }
@@ -235,10 +275,36 @@
   A.call = call;
 
   // ------------------------------------------------------------------ sign in
-  A.sendCode = async (email) => { email = String(email || '').trim().toLowerCase(); await T.sendCode(email); A.pendingEmail = email; ls.set('email', email); };
+  A.sendCode = async (email) => { email = String(email || '').trim().toLowerCase(); await T.sendCode(email); A.pendingEmail = email; A.pendingVia = 'email'; ls.set('email', email); ls.set('via', 'email'); };
+  // phone numbers: '+91 98765-43210', '0091…' and a bare 10-digit Indian number all become '+919876543210'; null if it can't be one
+  A.cleanPhone = (p) => {
+    let s = String(p || '').replace(/[\s().-]/g, '');
+    if (/^00/.test(s)) s = '+' + s.slice(2);
+    if (/^0?[6-9]\d{9}$/.test(s)) s = '+91' + s.replace(/^0/, '');   // the game is made in India: a local mobile number needs no +91
+    return /^\+[1-9]\d{6,14}$/.test(s) ? s : null;
+  };
+  A.showPhone = (p) => { const m = /^\+91(\d{5})(\d{5})$/.exec(p || ''); return m ? `+91 ${m[1]} ${m[2]}` : (p || ''); };
+  // Which ways to get a code by phone the server offers. Read from the server, so switching phone codes on in the Supabase
+  // dashboard turns them on in apps already in the stores. WhatsApp needs Twilio (Supabase sends WhatsApp only through Twilio).
+  A.loadPhoneWays = async () => {
+    if (A.phoneWays && A.phoneWays.length) return A.phoneWays;
+    try {
+      const s = T && T.authSettings ? await T.authSettings() : null, on = !!(s && s.external && s.external.phone);
+      const cfg = (root.LIMPA_CONFIG && root.LIMPA_CONFIG.phoneCodes) || ['sms', 'whatsapp'];   // js/config.js can hide one
+      A.phoneWays = !on ? [] : cfg.filter((w) => w === 'sms' || (w === 'whatsapp' && /^twilio/.test(s.sms_provider || '')));
+    } catch (e) { A.phoneWays = A.phoneWays || []; }
+    return A.phoneWays;
+  };
+  A.sendPhoneCode = async (phone, via) => {
+    const p = A.cleanPhone(phone); if (!p) throw Object.assign(new Error('Invalid phone number format'), { via });
+    try { await T.sendPhone(p, via); } catch (e) { e.via = via; throw e; }
+    A.pendingPhone = p; A.pendingVia = via; ls.set('phone', p); ls.set('via', via);
+  };
   A.verify = async (code) => {
-    const r = await T.verify(A.pendingEmail, String(code || '').replace(/\D/g, ''));
-    A.session = sess(r, A.pendingEmail); save();
+    code = String(code || '').replace(/\D/g, '');
+    const byPhone = A.pendingVia !== 'email' && A.pendingPhone;
+    const r = byPhone ? await T.verifyPhone(A.pendingPhone, code) : await T.verify(A.pendingEmail, code);
+    A.session = byPhone ? sess(r, '', A.pendingPhone) : sess(r, A.pendingEmail, ''); save();
     await A.loadProfile(); A.startBeat(); emit('signedIn'); return A.state;
   };
   A.loadProfile = async () => { A.profile = await call('my_profile'); save(); emit('profile'); return A.profile; };
@@ -247,7 +313,7 @@
     save(); A.startBeat(); A.beat(); emit('profile'); return A.profile;
   };
   A.signOut = async () => { const at = A.session && A.session.at; A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); if (T && at) T.logout(at); emit('signedOut'); };
-  A.deleteAccount = async () => { await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); emit('signedOut'); };
+  A.deleteAccount = async () => { await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); ls.set('phone', null); ls.set('via', null); emit('signedOut'); };
   A.exportData = () => call('export_my_data');
   A.update = async (fields) => { A.profile = await call('update_profile', { p_username: fields.username || null, p_avatar: fields.avatar || null, p_show_online: typeof fields.showOnline === 'boolean' ? fields.showOnline : null }); save(); emit('profile'); return A.profile; };
   A.setAvatar = (a) => { if (A.state === 'in') A.update({ avatar: a }).catch(() => {}); };

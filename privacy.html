@@ -12,13 +12,14 @@
 <body>
 <header><a href="./">Limpa's Breakfast</a></header>
 <main>
-<p class="lede">Version 1, in force from 15 December 2026.</p>
+<p class="lede">Version 2, in force from 16 December 2026.</p>
 
 <h2>The short version</h2>
 <ul>
   <li><b>You can play without an account.</b> Then nothing that identifies you leaves your phone.</li>
-  <li><b>An account is optional</b> and only for ratings, the leaderboard and friends. It keeps your email address, the name and picture you choose, your rating and your friends.</li>
-  <li><b>No ads, no tracking, no analytics, and we never sell or share your data</b> for anyone's marketing.</li>
+  <li><b>Anonymous usage counts:</b> the app sends daily totals, like how many games were played, with nothing that points to you. You can turn this off in Settings.</li>
+  <li><b>An account is optional</b> and only for ratings, the leaderboard and friends. It keeps your email address or phone number (whichever you sign in with), the name and picture you choose, your rating and your friends.</li>
+  <li><b>No ads, no tracking, no analytics companies, and we never sell or share your data</b> for anyone's marketing.</li>
   <li>You can <b>download everything</b> we keep about you, and <b>delete your account</b> at once, from Settings in the app.</li>
   <li>Accounts are for people aged <b>18 or older</b>.</li>
 </ul>
@@ -32,11 +33,13 @@
 <thead><tr><th>What</th><th>Why</th><th>How long</th></tr></thead>
 <tbody>
 <tr><td><b>Email address</b> (accounts only)</td><td>To send you a one-time sign-in code and to know which account is yours. We never email you anything else unless you write to us.</td><td>Until you delete your account.</td></tr>
+<tr><td><b>Phone number</b> (only if you sign in with it instead of an email)</td><td>To send you a one-time sign-in code by text message or WhatsApp, and to know which account is yours. We never call or message you for anything else.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Name, picture and friend code</b></td><td>Other players see them on the leaderboard, in friend requests and in rooms.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Rating and results</b>: games, wins, rating changes, the duo rating you share with a partner you play ranked online games with, and for each rated game who sat where, who won, how many turns and how long it took</td><td>To work out ratings fairly on our server and show the leaderboard. A duo shows both partners' names and pictures.</td><td>Until you delete your account. Your account is then also removed from other players' game results.</td></tr>
 <tr><td><b>Friends</b>, friend requests, invites, people you block and names you report</td><td>For the friends list, invites to your room, and to keep players safe.</td><td>Until you delete your account. Invites are cleared after a day.</td></tr>
 <tr><td><b>Online status</b>: when the app was last open, whether you are in a game, and your room number</td><td>So friends can see you are online and join your room. You can turn this off in Settings, and then you always look offline.</td><td>Replaced every 20 seconds while the app is open. Deleted with your account.</td></tr>
 <tr><td><b>Your age confirmation</b> (18 or older), which terms you agreed to and when</td><td>To show you agreed, as the law asks.</td><td>Until you delete your account.</td></tr>
+<tr><td><b>Usage counts</b> (with or without an account): each day's totals of app opens, games started, finished or quit (against the computer, on one phone or online, the computer's skill, won or lost, and roughly how long), screens opened, online room joins and whether they connected, sign-ins, purchases and app errors (the first words of the error), with the phone type (iPhone, Android or web) and the app version. No name, email, account, device ID, IP address, cards or time of day goes with them, so they can't be linked to you.</td><td>To see how the game is used and where it breaks, so we can fix and improve it. Turn it off in Settings > Share usage counts, and then the app counts and sends nothing.</td><td>Kept as totals for each day. Counts not yet sent stay on your phone for at most a week.</td></tr>
 <tr><td><b>Sign-in records</b> kept by our database provider: time, IP address and app or browser type</td><td>Security, and to stop people guessing codes.</td><td>A few days.</td></tr>
 </tbody></table></div>
 <p>Things you type into a room (your name in that room, your team's name) go only to the other phones in that room.</p>
@@ -45,6 +48,7 @@
 <ul>
   <li><b>Supabase</b> runs our database and sign in, on servers in Mumbai, India. It handles the data above only to run the service for us.</li>
   <li><b>An email delivery service</b> sends the sign-in codes. It sees your email address and the code.</li>
+  <li><b>Twilio</b> sends sign-in codes by text message, and <b>WhatsApp (Meta)</b> delivers the ones you ask for on WhatsApp, if you sign in with a phone number. They see your phone number and the code.</li>
   <li><b>PeerJS, Google and Cloudflare</b> run connection services that help phones find each other for an online room. They see your IP address while connecting; the game itself then goes straight between the phones.</li>
   <li><b>Cloudflare</b> also runs our relay: when two phones cannot reach each other directly, the game passes through it. It sees the IP addresses, but the game travels encrypted and it cannot read it.</li>
   <li><b>Apple and Google</b> run the app stores and handle any purchase. We never see your card or bank details; the app only learns that a purchase went through.</li>
@@ -53,7 +57,7 @@
 <p>Some of these companies are based outside India, so your data may be handled in other countries. Each of them is bound by contract to protect it and use it only for us.</p>
 
 <h2>Why we are allowed to</h2>
-<p>When you make an account you agree to this policy, and we use your data to give you the account features you asked for. Security records rest on our legitimate interest in keeping the game safe. You can take back your agreement at any time by deleting your account.</p>
+<p>When you make an account you agree to this policy, and we use your data to give you the account features you asked for. Security records rest on our legitimate interest in keeping the game safe. Usage counts are not personal data (nothing in them can identify you), and you can switch them off at any time. You can take back your agreement at any time by deleting your account.</p>
 
 <h2>Children</h2>
 <p>Anyone can play on their phone or in a room without an account. Accounts are only for people aged 18 or older, and we ask you to confirm your age when you make one. If we learn that someone under 18 has an account, we delete it. If you think this has happened, write to us.</p>
@@ -68,7 +72,7 @@
 </ul>
 
 <h2 id="delete">Delete your account without the app</h2>
-<p>Write to <span class="email" data-support-email>the support email shown on the app's store page</span> from the email address of your account, with the subject "Delete my account". We delete the account and everything listed above within 7 days, and write back to confirm. Nothing is kept afterwards, except that Apple or Google keep their own record of any purchase.</p>
+<p>Write to <span class="email" data-support-email>the support email shown on the app's store page</span> from the email address of your account (or, for an account made with a phone number, tell us that number), with the subject "Delete my account". We delete the account and everything listed above within 7 days, and write back to confirm. Nothing is kept afterwards, except that Apple or Google keep their own record of any purchase.</p>
 
 <h2>Keeping it safe</h2>
 <p>All traffic uses HTTPS. There are no passwords to leak: you sign in with a fresh code each time. Our database rules let a phone see and change only what the app needs, and ratings are worked out on the server, not on the phone.</p>
