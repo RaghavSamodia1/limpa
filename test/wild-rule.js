@@ -64,7 +64,7 @@ for (const level of ['easy', 'smart', 'expert']) {
     const spades = G.teams[0].melds.filter((m) => m.type === 'seq' && m.suit === 'S');
     const name = level + ': ' + (top[1] === 1 ? 'A' : '2') + ' of spades on the pile, 7-6-5-4 down: ';
     ok(spades.length === 1, name + 'no second spades run opened');
-    if (level !== 'expert') ok(took && spades[0].slots.length === 7, name + 'took the pile and made 7-6-5-4-3-2-A');   // the Expert may draw instead
+    if (level !== 'expert') ok(took && spades[0].slots.length >= 7, name + 'took the pile and made 7-6-5-4-3-2-A');   // 8-A when the pile held the 8; the Expert may draw instead
   }
 }
 // A card that fits both a finished meld and an unfinished one goes to the unfinished one (a finished meld scores nothing more).
