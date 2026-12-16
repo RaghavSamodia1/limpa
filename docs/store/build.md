@@ -55,7 +55,7 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 1. `npm run cap:ios` (copies the game into the app and opens Xcode).
 2. Target **App** > Signing & Capabilities: your team; **In-App Purchase** capability optional (on for every app ID; `cordova-plugin-purchase` links StoreKit itself). A new team needs one registered device before Xcode can make a profile ("Your team has no devices…"): plug the iPhone in, trust the Mac, select it once as the run destination.
 3. (Done in the repo: export compliance, display name, portrait, iPhone only, version 1.0.0 build 1. Raise the build number every upload.)
-4. Device **Any iOS Device (arm64)**, then Product > Archive > Distribute App > App Store Connect.
+4. Create the app in App Store Connect first (section 4, step 2): an upload with no app record never arrives. Then device **Any iOS Device (arm64)**, Product > Archive > Distribute App > App Store Connect, and wait for Xcode's upload-succeeded message.
 
 ## 3. Android build
 1. `npm run cap:android` (copies and opens Android Studio).
