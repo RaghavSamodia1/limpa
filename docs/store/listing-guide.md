@@ -38,8 +38,18 @@ and the server settings in `js/config.js`.
 3. Optional: **+ Capability** > **In-App Purchase**. Not in the list? Skip it: In-App Purchase is on for every app ID, and
    the purchase plugin links StoreKit itself, so purchases work without it.
 4. At the top of the window, set the device to **Any iOS Device (arm64)**.
-5. **Product > Archive.** When the Organizer window opens: **Distribute App > App Store Connect > Distribute**.
-   Keep the defaults. Apple processes the upload in 10 to 30 minutes and emails you when it is ready.
+5. **First do step 3 below (Create the app)** in App Store Connect: until the app exists there, an upload has nowhere to go.
+6. **Product > Archive.** When the Organizer window opens: **Distribute App > App Store Connect > Distribute**.
+   Keep the defaults and wait for Xcode's message that the upload succeeded. Apple then processes it in 10 to 30 minutes
+   and emails you when it is ready; no email means it did not arrive (an archive made earlier is still in
+   **Window > Organizer > Archives**, so you can distribute it again without rebuilding).
+   Archive greyed out? The device at the top must be **Any iOS Device (arm64)**, not a simulator.
+
+**Or let Apple build it (Xcode Cloud).** Xcode > **Integrate > Create Workflow** (or the Cloud tab in the Report navigator),
+pick the `limpa` repository and the **App** scheme, action **Archive - iOS** with Deployment Preparation **TestFlight and App Store**,
+then **Start Build**. The repo's `ios/App/ci_scripts/ci_post_clone.sh` prepares the bare clone (Node, `npm install`,
+`npx cap sync ios`); a build started before it was on `main` fails with "Could not resolve package dependencies".
+Finished builds appear in App Store Connect > TestFlight, numbered by Xcode Cloud.
 
 Want to try it on your own iPhone first? Plug it in, pick it as the device, and press the Play button.
 
@@ -56,7 +66,7 @@ Want to try it on your own iPhone first? Plug it in, pick it as the device, and 
 ## 3. Create the app
 
 **Apps > + > New App:** platform **iOS**; primary language **English (U.S.)**; bundle ID
-`io.github.raghavsamodia1.limpa` (it is in the list once step 1's upload or Xcode's signing has registered it); SKU `limpa`;
+`io.github.raghavsamodia1.limpa` (in the list once Xcode's automatic signing has registered it; if not, developer.apple.com > Certificates, Identifiers & Profiles > Identifiers > + > App IDs > App, Explicit, that bundle ID); SKU `limpa`;
 user access **Full Access**. Name:
 
 {{copy:name}}
