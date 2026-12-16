@@ -16,7 +16,8 @@
   // product ids, the same in App Store Connect and the Play Console
   const PACK = 'supporter_pack', TIPS = ['tip_small', 'tip_large'];
   const TIP_NAME = { tip_small: 'Chai tip', tip_large: 'Breakfast tip' };
-  const FALLBACK_PRICE = { supporter_pack: '$2.99', tip_small: '$0.99', tip_large: '$4.99' };
+  // ?demo only (screenshots, tests); the store apps show the player's own price from Apple or Google. In rupees, as set in the stores (India is the base country).
+  const FALLBACK_PRICE = { supporter_pack: '₹199', tip_small: '₹99', tip_large: '₹499' };
 
   // looks: the first of each is free; the rest come with the Supporter pack. Colours are [deep, light].
   const BACKS = [

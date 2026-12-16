@@ -56,7 +56,7 @@ const SHOTS = [
   ['friends', '05 Friends', 'See who’s online and <em>invite them</em>'],
   ['me', '06 Profile', 'Watch your <em>rating</em> grow'],
 ];
-const FRAMES = { 'App Store/Screenshots iPhone 6.9': [1320, 2868], 'App Store/Screenshots iPhone 6.5': [1284, 2778], 'Google Play/Screenshots phone': [1080, 1920] };
+const FRAMES = { 'App Store/Screenshots iPhone 6.9': [1320, 2868], 'App Store/Screenshots iPhone 6.5': [1284, 2778], 'App Store/Screenshots iPhone 6.3': [1206, 2622], 'Google Play/Screenshots phone': [1080, 1920] };
 const VW = 430, VH = 932;
 
 async function capture(b) {

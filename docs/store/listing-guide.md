@@ -96,14 +96,17 @@ Then **Get Started** under Data Types and answer as in the App Store table under
 ## 7. In-app purchases
 
 **Monetization > In-App Purchases > +**, three times. For each: type, reference name, product ID and price as below;
-under **App Store Localization** the display name and description; under **Review Information** the screenshot
-`App Store/In-app purchase review.png` and the review note.
+under **App Store Localization > + > English (U.S.)** the display name and description (required: without it the
+purchase can't go to review); under **Review Information** the screenshot
+`App Store/In-app purchase review.jpg` (the same picture for all three) and the review note.
 
 | Type | Reference name and display name | Product ID | Price |
 |---|---|---|---|
-| Non-Consumable | Supporter pack | `supporter_pack` | 2.99 USD |
-| Consumable | Chai tip | `tip_small` | 0.99 USD |
-| Consumable | Breakfast tip | `tip_large` | 4.99 USD |
+| Non-Consumable | Supporter pack | `supporter_pack` | ₹199 |
+| Consumable | Chai tip | `tip_small` | ₹99 |
+| Consumable | Breakfast tip | `tip_large` | ₹499 |
+
+Prices are set in rupees with **India** as the base country (Price Schedule > Add Pricing > Base Country or Region); Apple fills in every other country from them. The app shows each player Apple's price in their own currency.
 
 Descriptions (one each, in the same order):
 
@@ -120,7 +123,7 @@ Review note (the same for all three):
 ## 8. The version page (1.0 Prepare for Submission)
 
 1. **iPhone screenshots:** drag the files from `App Store/Screenshots iPhone 6.9` into **6.9" Display**, in their order.
-   (Asked for 6.5" as well? Use `App Store/Screenshots iPhone 6.5`.)
+   (Asked for 6.5" as well? Use `App Store/Screenshots iPhone 6.5`. For 6.1" or 6.3": `App Store/Screenshots iPhone 6.3`, 1206 x 2622.)
 
 {{shots:App Store/Screenshots iPhone 6.9}}
 
@@ -144,9 +147,12 @@ Review note (the same for all three):
 
 {{copy:copyright}}
 
-7. **Build:** + and pick build 1 (from step 1).
+7. **Build:** + and pick the newest build (from step 1; Xcode Cloud numbers them itself, so it may not be 1).
 8. **In-App Purchases and Subscriptions:** + and tick all three from step 7.
-   (The first in-app purchases must go to review with a new version: this is how.)
+   (The first in-app purchases must go to review with a new version: this is how. A purchase submitted on its own says
+   "add an app version"; if the version is already waiting for review, Cancel Submission, add the three, submit again.)
+   Leave **Game Center** unticked: the app doesn't use it, and ticking it blocks submission ("add the
+   com.apple.developer.game-center key"). Keep the version number at `1.0` to match the build (1.0.0).
 9. **App Review Information:** sign-in required **No**; your name, phone and the support email:
 
 {{copy:email}}
