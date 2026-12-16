@@ -101,9 +101,11 @@ under **App Store Localization** the display name and description; under **Revie
 
 | Type | Reference name and display name | Product ID | Price |
 |---|---|---|---|
-| Non-Consumable | Supporter pack | `supporter_pack` | 2.99 USD |
-| Consumable | Chai tip | `tip_small` | 0.99 USD |
-| Consumable | Breakfast tip | `tip_large` | 4.99 USD |
+| Non-Consumable | Supporter pack | `supporter_pack` | ₹199 |
+| Consumable | Chai tip | `tip_small` | ₹99 |
+| Consumable | Breakfast tip | `tip_large` | ₹499 |
+
+Prices are set in rupees with **India** as the base country (Price Schedule > Add Pricing > Base Country or Region); Apple fills in every other country from them. The app shows each player Apple's price in their own currency.
 
 Descriptions (one each, in the same order):
 
@@ -120,7 +122,7 @@ Review note (the same for all three):
 ## 8. The version page (1.0 Prepare for Submission)
 
 1. **iPhone screenshots:** drag the files from `App Store/Screenshots iPhone 6.9` into **6.9" Display**, in their order.
-   (Asked for 6.5" as well? Use `App Store/Screenshots iPhone 6.5`.)
+   (Asked for 6.5" as well? Use `App Store/Screenshots iPhone 6.5`. For 6.1" or 6.3": `App Store/Screenshots iPhone 6.3`, 1206 x 2622.)
 
 {{shots:App Store/Screenshots iPhone 6.9}}
 

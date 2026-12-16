@@ -79,7 +79,7 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 ## 4. App Store Connect
 1. Agreements, Tax and Banking: accept the **Paid Apps** agreement, add bank and tax details (needed for the Supporter pack and tips). Join the **App Store Small Business Program** (store fee 15% instead of 30%).
 2. New app: bundle id above, SKU `limpa`, primary language English.
-3. In-App Purchases: `supporter_pack` (Non-Consumable, "Supporter pack", $2.99 tier), `tip_small` (Consumable, "Chai tip", $0.99), `tip_large` (Consumable, "Breakfast tip", $4.99). Each needs a review screenshot of Settings > Support the game.
+3. In-App Purchases: `supporter_pack` (Non-Consumable, "Supporter pack", ₹199), `tip_small` (Consumable, "Chai tip", ₹99), `tip_large` (Consumable, "Breakfast tip", ₹499; base country India, Apple sets the rest). Each needs a review screenshot of Settings > Support the game.
 4. App Privacy, age rating: copy from `privacy-answers.md`. Text: `listing.md`. Privacy policy URL as in `privacy-answers.md`.
 5. Add the IAPs to the version, attach the build, submit for review.
 

@@ -35,8 +35,8 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 
 ## Paying for itself (Raghav, 12 Dec: "add to this revenue model just enough for this to be able to pay for its own cost")
 - **Costs a year:** Apple $99, Google $25 once, a domain about $10, Supabase $0 (free plan: 500 MB, 50,000 monthly users; paused after a week with no traffic), Resend $0 (3,000 emails/month), PeerJS broker $0, Cloudflare relay for online rooms about $0 to a few dollars ($0.05 per GB relayed, about 1.1 MB per guest per game, only for phones that can't connect directly; added 15 Dec 2026). **About $135 the first year, $110 after.** If the game outgrows the free plan: Supabase Pro $25/month, so about $410/yr.
-- **Income:** Supporter pack $2.99 (₹249 tier): 4 card backs and 3 table colours, looks only, never an edge. Tips $0.99 (Chai) and $4.99 (Breakfast). After the 15% small-business store fee and sales tax, about **$2.20 kept per pack**.
-- **Break-even:** about **60 packs in year one** (about 5 a month), 190 a year if Supabase Pro is ever needed. No ads, no subscription, nothing locked in the game, nothing sold on the web build (the web shows the looks and says the pack is in the store apps).
+- **Income:** Supporter pack ₹199 (Raghav, 16 Dec 2026: prices in rupees, India as the base country, the stores set every other country from it; it was $2.99): 4 card backs and 3 table colours, looks only, never an edge. Tips ₹99 (Chai) and ₹499 (Breakfast). From an Indian buyer, after 18% GST (inside the price) and the 15% small-business store fee, about **₹140 kept per pack** (estimate).
+- **Break-even:** about **85 packs in year one** (about 7 a month, at about ₹88 to the dollar), about 255 a year if Supabase Pro is ever needed (estimates; tips count too). No ads, no subscription, nothing locked in the game, nothing sold on the web build (the web shows the looks and says the pack is in the store apps).
 - Why so small: Raghav asked for "just enough". Looks-only keeps the game fair and keeps store review simple (no loot boxes, no currencies).
 
 ## Todo (12 Dec), status
