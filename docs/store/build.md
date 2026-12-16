@@ -53,7 +53,7 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 
 ## 2. iOS build
 1. `npm run cap:ios` (copies the game into the app and opens Xcode).
-2. Target **App** > Signing & Capabilities: your team; add **In-App Purchase**.
+2. Target **App** > Signing & Capabilities: your team; add **In-App Purchase**. A new team needs one registered device before Xcode can make a profile ("Your team has no devices…"): plug the iPhone in, trust the Mac, select it once as the run destination.
 3. (Done in the repo: export compliance, display name, portrait, iPhone only, version 1.0.0 build 1. Raise the build number every upload.)
 4. Device **Any iOS Device (arm64)**, then Product > Archive > Distribute App > App Store Connect.
 

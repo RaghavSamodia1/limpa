@@ -32,6 +32,9 @@ and the server settings in `js/config.js`.
 1. In the `limpa` folder: `npm run cap:ios`. It copies the game into the iPhone app and opens Xcode.
 2. In Xcode's left column click **App** (the blue icon at the top), then the **App** target, then **Signing & Capabilities**.
    Tick **Automatically manage signing** and choose your **Team**.
+   A new account has no devices yet, so Xcode says "Your team has no devices from which to generate a provisioning
+   profile". Fix: plug your iPhone into the Mac, unlock it, tap **Trust**, and pick it once in the device menu at the top
+   of the window (click **Register Device** or **Try Again** if Signing & Capabilities offers it). The red error goes away.
 3. Still there: **+ Capability** > **In-App Purchase**.
 4. At the top of the window, set the device to **Any iOS Device (arm64)**.
 5. **Product > Archive.** When the Organizer window opens: **Distribute App > App Store Connect > Distribute**.
