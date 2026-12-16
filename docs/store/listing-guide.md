@@ -97,7 +97,7 @@ Then **Get Started** under Data Types and answer as in the App Store table under
 
 **Monetization > In-App Purchases > +**, three times. For each: type, reference name, product ID and price as below;
 under **App Store Localization** the display name and description; under **Review Information** the screenshot
-`App Store/In-app purchase review.png` and the review note.
+`App Store/In-app purchase review.jpg` (the same picture for all three) and the review note.
 
 | Type | Reference name and display name | Product ID | Price |
 |---|---|---|---|
@@ -144,7 +144,7 @@ Review note (the same for all three):
 
 {{copy:copyright}}
 
-7. **Build:** + and pick build 1 (from step 1).
+7. **Build:** + and pick the newest build (from step 1; Xcode Cloud numbers them itself, so it may not be 1).
 8. **In-App Purchases and Subscriptions:** + and tick all three from step 7.
    (The first in-app purchases must go to review with a new version: this is how.)
 9. **App Review Information:** sign-in required **No**; your name, phone and the support email:
