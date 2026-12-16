@@ -96,7 +96,8 @@ Then **Get Started** under Data Types and answer as in the App Store table under
 ## 7. In-app purchases
 
 **Monetization > In-App Purchases > +**, three times. For each: type, reference name, product ID and price as below;
-under **App Store Localization** the display name and description; under **Review Information** the screenshot
+under **App Store Localization > + > English (U.S.)** the display name and description (required: without it the
+purchase can't go to review); under **Review Information** the screenshot
 `App Store/In-app purchase review.jpg` (the same picture for all three) and the review note.
 
 | Type | Reference name and display name | Product ID | Price |
@@ -148,7 +149,10 @@ Review note (the same for all three):
 
 7. **Build:** + and pick the newest build (from step 1; Xcode Cloud numbers them itself, so it may not be 1).
 8. **In-App Purchases and Subscriptions:** + and tick all three from step 7.
-   (The first in-app purchases must go to review with a new version: this is how.)
+   (The first in-app purchases must go to review with a new version: this is how. A purchase submitted on its own says
+   "add an app version"; if the version is already waiting for review, Cancel Submission, add the three, submit again.)
+   Leave **Game Center** unticked: the app doesn't use it, and ticking it blocks submission ("add the
+   com.apple.developer.game-center key"). Keep the version number at `1.0` to match the build (1.0.0).
 9. **App Review Information:** sign-in required **No**; your name, phone and the support email:
 
 {{copy:email}}
