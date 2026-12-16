@@ -46,6 +46,27 @@ for (const level of ['smart', 'expert']) {
   ok(clubs.length === 1, level + ': no second clubs run opened beside 8-7-6');
   if (level === 'smart') ok(clubs[0].slots.length === 5, level + ': the 9 and the 10 went onto it (10-9-8-7-6)');
 }
+// The top card of the pile goes onto a run already down together with cards from the hand, not into a separate run:
+// with 7-6-5-4 of spades on the table and the 3 and 2 of spades in hand, the ace from the pile makes 7-6-5-4-3-2-A
+// (Raghav's screenshot, 15 Dec 2026: "Why would you open another 3 2 1"). The same with the 2 on the pile.
+for (const level of ['easy', 'smart', 'expert']) {
+  for (const [top, keep] of [[['S', 1], [['S', 3], ['S', 2]]], [['S', 2], [['S', 3], ['S', 1]]]]) {
+    const G = E.createGame({ seats: [0, 1, 2, 3].map(() => ({ bot: true, level })) });
+    const all = []; G.seats.forEach((s) => { all.push(...s.hand); s.hand = []; }); all.push(...G.stack, ...G.discard); G.teams.forEach((t) => { all.push(...t.deck); t.deck = []; });
+    const take = (s, r) => all.splice(all.findIndex((c) => c.s === s && c.r === r), 1)[0];
+    const v = E.checkNewMeld([['S', 7], ['S', 6], ['S', 5], ['S', 4]].map(([s, r]) => take(s, r)), 0);
+    G.teams[0].melds.push({ id: 'mx', team: 0, scored: null, points: 0, lt: 0, type: 'seq', suit: 'S', rank: undefined, slots: v.meld.slots, cards: undefined });
+    G.seats[0].hand = keep.concat([['H', 9], ['D', 13], ['C', 6], ['H', 12], ['D', 5]]).map(([s, r]) => take(s, r));
+    G.discard = [all.pop(), all.pop(), take(...top)]; [1, 2, 3].forEach((i) => { G.seats[i].hand = all.splice(0, 11); }); G.teams.forEach((t) => { t.deck = all.splice(0, 11); }); G.stack = all.splice(0, 25);
+    Object.assign(G, { turn: 0, phase: 'draw', mustUse: null });
+    let took = false;
+    for (let i = 0; i < 8 && G.turn === 0 && G.phase !== 'over'; i++) { const a = E.botNextAction(G, 0); if (a.type === 'pickup') took = true; if (!E.apply(G, 0, a).ok) break; }
+    const spades = G.teams[0].melds.filter((m) => m.type === 'seq' && m.suit === 'S');
+    const name = level + ': ' + (top[1] === 1 ? 'A' : '2') + ' of spades on the pile, 7-6-5-4 down: ';
+    ok(spades.length === 1, name + 'no second spades run opened');
+    if (level !== 'expert') ok(took && spades[0].slots.length === 7, name + 'took the pile and made 7-6-5-4-3-2-A');   // the Expert may draw instead
+  }
+}
 // A card that fits both a finished meld and an unfinished one goes to the unfinished one (a finished meld scores nothing more).
 {
   const G = E.createGame({ seats: [0, 1, 2, 3].map(() => ({ bot: true, level: 'smart' })) });
