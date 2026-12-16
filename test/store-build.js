@@ -49,6 +49,12 @@ const server = http.createServer((req, res) => {
   ok(!errs.length, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
   ok(!cons.length, 'no console errors' + (cons.length ? ': ' + cons.slice(0, 3).join(' | ') : ''));
   ok(!missing.length, 'every file the app asks for is in www/' + (missing.length ? ': ' + missing.join(', ') : ''));
+  // Xcode Cloud builds from a bare clone: this script installs node_modules and runs `cap sync ios` before it resolves the
+  // Swift packages (16 Dec 2026: without it, "Could not resolve package dependencies… doesn't exist in file system")
+  const ci = path.join(__dirname, '..', 'ios', 'App', 'ci_scripts', 'ci_post_clone.sh');
+  const ciText = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8') : '';
+  ok(ciText.startsWith('#!/bin/sh') && (fs.statSync(ci).mode & 0o111) && /npm install/.test(ciText) && /build-www\.js/.test(ciText) && /cap sync ios/.test(ciText),
+    'Xcode Cloud post-clone script is there, can run, and makes the Swift packages');
   await b.close(); server.close();
   console.log(fails ? fails + ' failed' : 'all passed');
 })();

@@ -43,6 +43,13 @@ and the server settings in `js/config.js`.
    Keep the defaults and wait for Xcode's message that the upload succeeded. Apple then processes it in 10 to 30 minutes
    and emails you when it is ready; no email means it did not arrive (an archive made earlier is still in
    **Window > Organizer > Archives**, so you can distribute it again without rebuilding).
+   Archive greyed out? The device at the top must be **Any iOS Device (arm64)**, not a simulator.
+
+**Or let Apple build it (Xcode Cloud).** Xcode > **Integrate > Create Workflow** (or the Cloud tab in the Report navigator),
+pick the `limpa` repository and the **App** scheme, action **Archive - iOS** with Deployment Preparation **TestFlight and App Store**,
+then **Start Build**. The repo's `ios/App/ci_scripts/ci_post_clone.sh` prepares the bare clone (Node, `npm install`,
+`npx cap sync ios`); a build started before it was on `main` fails with "Could not resolve package dependencies".
+Finished builds appear in App Store Connect > TestFlight, numbered by Xcode Cloud.
 
 Want to try it on your own iPhone first? Plug it in, pick it as the device, and press the Play button.
 
