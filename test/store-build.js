@@ -55,6 +55,10 @@ const server = http.createServer((req, res) => {
   const ciText = fs.existsSync(ci) ? fs.readFileSync(ci, 'utf8') : '';
   ok(ciText.startsWith('#!/bin/sh') && (fs.statSync(ci).mode & 0o111) && /npm install/.test(ciText) && /build-www\.js/.test(ciText) && /cap sync ios/.test(ciText),
     'Xcode Cloud post-clone script is there, can run, and makes the Swift packages');
+  // it fetches its own Node (Homebrew's broke mid-download on build 4): keep that Node new enough for Capacitor's command line
+  const pinned = +((/NODE_VERSION=(\d+)\./.exec(ciText) || [])[1] || 0);
+  const needs = +((/(\d+)/.exec(require('../node_modules/@capacitor/cli/package.json').engines.node) || [])[1] || 99);
+  ok(pinned >= needs, `Xcode Cloud script's Node ${pinned} meets Capacitor's Node ${needs}+`);
   await b.close(); server.close();
   console.log(fails ? fails + ' failed' : 'all passed');
 })();

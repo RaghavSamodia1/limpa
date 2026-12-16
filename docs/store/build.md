@@ -57,9 +57,12 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 3. (Done in the repo: export compliance, display name, portrait, iPhone only, version 1.0.0 build 1. Raise the build number every upload.)
 4. Create the app in App Store Connect first (section 4, step 2): an upload with no app record never arrives. Then device **Any iOS Device (arm64)**, Product > Archive > Distribute App > App Store Connect, and wait for Xcode's upload-succeeded message.
 5. Or **Xcode Cloud** (Apple builds it from GitHub, no Mac build needed): Xcode > Integrate > Create Workflow, action **Archive - iOS**,
-   Deployment Preparation **TestFlight and App Store**. Xcode Cloud starts from a bare clone, so `ios/App/ci_scripts/ci_post_clone.sh`
-   installs Node and runs `npm install`, `tools/build-www.js` and `npx cap sync ios` first. Without it the build stops at
-   "Could not resolve package dependencies… doesn't exist in file system" (16 Dec 2026). Xcode Cloud sets the build number itself.
+   Deployment Preparation **TestFlight and App Store** (the Default workflow only builds, which never reaches TestFlight).
+   Xcode Cloud starts from a bare clone, so `ios/App/ci_scripts/ci_post_clone.sh` fetches Node 24 from nodejs.org
+   (checksum-checked; Homebrew's node install broke mid-download) and runs `npm install`, `tools/build-www.js` and
+   `npx cap sync ios` first. Without it the build stops at "Could not resolve package dependencies… doesn't exist in file
+   system" (16 Dec 2026). Start a new build to pick up a fix: **Rebuild** reuses the old commit. Xcode Cloud sets the
+   build number itself. TestFlight's "What to test" note: `ios/App/TestFlight/WhatToTest.en-US.txt`.
 
 ## 3. Android build
 1. `npm run cap:android` (copies and opens Android Studio).
