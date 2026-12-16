@@ -47,7 +47,7 @@ and the server settings in `js/config.js`.
 
 **Or let Apple build it (Xcode Cloud).** Xcode > **Integrate > Create Workflow** (or the Cloud tab in the Report navigator),
 pick the `limpa` repository and the **App** scheme, action **Archive - iOS** with Deployment Preparation **TestFlight and App Store**,
-then **Start Build**. The repo's `ios/App/ci_scripts/ci_post_clone.sh` prepares the bare clone (Node, `npm install`,
+then **Start Build** (never **Rebuild** on a failed build: it reuses that build's old commit). The repo's `ios/App/ci_scripts/ci_post_clone.sh` prepares the bare clone (Node, `npm install`,
 `npx cap sync ios`); a build started before it was on `main` fails with "Could not resolve package dependencies".
 Finished builds appear in App Store Connect > TestFlight, numbered by Xcode Cloud.
 
