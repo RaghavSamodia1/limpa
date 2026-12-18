@@ -201,6 +201,16 @@ const NATIVE = () => {
     ok(pg.errs.length === 0, 'no page errors on the web build ' + JSON.stringify(pg.errs));
   }
 
+  // ---- the store apps when the purchase plugin loads late and deviceready has already gone by
+  {
+    const late = `(${NATIVE.toString()})(); const C = window.CdvPurchase; delete window.CdvPurchase; setTimeout(() => { window.CdvPurchase = C; }, 1500);`;
+    const pg = await page('index.html', late);
+    await pg.waitForTimeout(1200);
+    await pg.tap('[data-act="goSettings"]'); await pg.waitForTimeout(200);
+    ok(/₹249/.test(await pg.text('[data-act="shopBuy"][data-id="supporter_pack"]')), 'a late purchase plugin is still found and its price shown');
+    ok(pg.errs.length === 0, 'no page errors with a late plugin ' + JSON.stringify(pg.errs));
+  }
+
   // ---- the store apps: purchases through the plugin, restore, Android back button
   {
     const pg = await page('index.html', NATIVE);
