@@ -149,10 +149,16 @@
   function init() {
     apply();
     const demo = /[?&]demo\b/.test(root.location ? root.location.search : '');
-    const start = () => { try { S.store = demo ? fakeStore() : nativeStore(); } catch (e) { S.store = null; } S.kind = S.store ? S.store.kind : 'none'; redraw(); };
-    // in the store apps the purchase plugin appears only after Cordova's deviceready
+    let started = false;
+    const start = () => { if (started) return; started = true; try { S.store = demo ? fakeStore() : nativeStore(); } catch (e) { S.store = null; } S.kind = S.store ? S.store.kind : 'none'; redraw(); };
+    // In the store apps the purchase plugin can appear a moment after this runs, and Cordova's deviceready may
+    // already have fired by then, so wait for whichever comes first: deviceready, or the plugin showing up
+    // (checked every 200 ms for up to 15 s). Only then decide there is no store.
     const native = root.Capacitor && root.Capacitor.isNativePlatform && root.Capacitor.isNativePlatform();
-    if (!demo && native && !root.CdvPurchase) document.addEventListener('deviceready', start, { once: true }); else start();
+    if (demo || !native || root.CdvPurchase) return start();
+    document.addEventListener('deviceready', () => setTimeout(start, 0), { once: true });
+    let tries = 0;
+    const poll = setInterval(() => { if (started || root.CdvPurchase || ++tries >= 75) { clearInterval(poll); start(); } }, 200);
   }
 
   root.Shop = { settingsHTML, act, init, apply, supporter, BACKS, TABLES, PACK, TIPS, _S: S };
