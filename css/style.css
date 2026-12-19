@@ -1028,3 +1028,4 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
   .modal.results .winner{font-size:23px;margin-top:0}
   table.res th,table.res td{padding:4px 6px}
 }
+.pushrow{margin:4px 0 6px}.pushrow .pic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(226,83,31,.12);color:var(--accent)}.pushrow .pic svg{width:20px;height:20px}.pushrow .ln{flex:1;min-width:0}

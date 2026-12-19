@@ -1,3 +1,4 @@
 Play a few games against the computers (Easy, Smart and Expert), and an online room with a friend if you can.
 Settings > Support the game: purchases here are test purchases and are never charged.
 Anything that looks wrong, a screenshot to Raghav helps most.
+Invite notices: sign in, open Friends, tap Turn on under Invite notices and allow. Ask a friend to invite you while the app is closed: the notice should open their room.

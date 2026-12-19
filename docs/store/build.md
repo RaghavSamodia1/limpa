@@ -45,6 +45,33 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
    game": it only answers the game.) "Relay not set up" means the secrets are missing.
 5. In the game: join a room from a phone, then Settings shows *Last online join: 1.2 s, direct* (or *through the relay*).
 
+## 0c. Once: invite notices (iPhone; Android later)
+When a friend invites you, your phone shows "Sam invited you to play Limpa's Breakfast. Tap to join room 482913",
+even with the app closed. The app keeps its phone's notification address on the server (only after the player taps
+**Turn on** on the Friends screen), and `supabase/functions/push/index.ts` sends the notice through Apple. Until these
+steps are done, invites still work exactly as before (the banner while the app is open); nothing breaks.
+1. **Supabase > SQL editor**: run all of `supabase/migrations/20261219000000_invite_notices.sql`.
+2. **developer.apple.com > Account > Certificates, Identifiers & Profiles**:
+   - **Identifiers** > `io.github.raghavsamodia1.limpa` > tick **Push Notifications** > Save (no certificate needed; ignore "Configure").
+   - **Keys** > **+** > name it `Limpa push`, tick **Apple Push Notifications service (APNs)** > Configure: Environment
+     **Sandbox & Production**, Key Restriction **Team Scoped (All Topics)** > Save > Continue > Register > **Download**.
+     The file `AuthKey_XXXXXXXXXX.p8` downloads **once only**: keep it safe (a password manager), never in git or chat.
+     Note the **Key ID** (the 10 characters in the file name) and your **Team ID** (top right of the page, also 10 characters).
+3. **Supabase > Edge Functions > Secrets**, add three: `APNS_KEY_ID` = the Key ID, `APNS_TEAM_ID` = the Team ID,
+   `APNS_KEY` = the whole text of the .p8 file (open it in TextEdit, copy everything including the BEGIN and END lines).
+   Or from Terminal in the repo: `npx supabase secrets set --project-ref fwwbrbnlgivhpcsminkk APNS_KEY_ID=… APNS_TEAM_ID=… APNS_KEY="$(cat ~/Downloads/AuthKey_….p8)"`.
+4. **Edge Functions > Deploy a new function > Via Editor**: name it `push` before deploying, paste all of
+   `supabase/functions/push/index.ts`, Deploy. Leave **Verify JWT on** (only signed-in players send invites).
+   Or: `npx supabase functions deploy push --project-ref fwwbrbnlgivhpcsminkk`.
+5. Check with two iPhones on TestFlight builds from 19 Dec on, both signed in and friends: on the second, Friends >
+   Invite notices > **Turn on** > Allow, then close the app. On the first, start a room and Invite. The second phone
+   shows the notice; tapping it opens the room. (A build run from Xcode over a cable uses Apple's test servers: set the
+   secret `APNS_HOST` = `api.sandbox.push.apple.com` while testing that way, and delete it afterwards.)
+6. Android, once the Play app exists: make a Firebase project for `io.github.raghavsamodia1.limpa`, put its
+   `google-services.json` in `android/app/`, add the secret `FCM_SERVICE_ACCOUNT` (Firebase > Project settings >
+   Service accounts > Generate new private key: the whole JSON), and set `pushAndroid: true` in `js/config.js`.
+   Until then Android phones never ask (the Firebase library would crash without that file).
+
 ## 1. Once: the tools
 - **Node 24 or newer** (Capacitor 9 refuses older), then `npm install` in the repo.
 - iOS: a Mac with the current Xcode, signed in with the Apple Developer account.
