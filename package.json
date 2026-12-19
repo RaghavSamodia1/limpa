@@ -1,6 +1,6 @@
 {
   "name": "limpas-breakfast",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Limpa's Breakfast: a 2v2 team card game.",
   "engines": {
