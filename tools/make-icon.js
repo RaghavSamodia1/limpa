@@ -1,60 +1,74 @@
 #!/usr/bin/env node
-// Renders the app icon (icons/icon-192.png, icons/icon-512.png, icons/icon-180.png, and assets/icon-only.png + assets/splash.png for the store apps) from the HTML below with Playwright.
-// "Sunrise": the peach-to-raspberry sky, a glowing sun on the horizon, the raspberry sun-ray card back behind a white ace
-// of spades, and the name "Limpa" in the app's display face (Fraunces) under them. Everything that matters sits inside
-// the centre 80% so the maskable (rounded/circle) crop keeps it.
-//   node tools/make-icon.js
+// Renders the app icon (icons/icon-192.png, icons/icon-512.png, icons/icon-180.png, and assets/icon-only.png,
+// assets/icon-foreground.png, assets/icon-background.png + assets/splash.png for the store apps) with Playwright.
+// Design (chosen by Raghav, 19 Dec 2026): a fan of three cards (the raspberry Limpa card back, the ace of spades, the
+// king of hearts) rising out of a soft morning glow on deep raspberry, with "Limpa" in gold Fraunces underneath.
+// Everything that matters sits inside the centre 80% so the rounded and circle crops keep it.
+//   node tools/make-icon.js        (then `npm run store:assets` makes every iOS and Android size)
 'use strict';
 const { chromium } = require('playwright');
 const path = require('path');
-const fontURL = 'data:font/woff2;base64,' + require('fs').readFileSync(path.join(__dirname, '..', 'fonts', 'fraunces-600.woff2')).toString('base64');
-const html = (S, part) => `<!doctype html><html><head><meta charset="utf-8"><style>
-@font-face{font-family:F;font-weight:600;src:url(${fontURL}) format("woff2")}
-html,body{margin:0;width:${S}px;height:${S}px;overflow:hidden}
-.i{position:relative;width:${S}px;height:${S}px;overflow:hidden;background:${part === 'fg' ? 'transparent' : 'linear-gradient(172deg,#FFE3C4 0%,#FFB89B 46%,#E2507A 82%,#B9245C 100%)'}}
-.sun{position:absolute;left:50%;top:44%;width:${S * .56}px;height:${S * .56}px;transform:translate(-50%,-50%);border-radius:50%;
-  background:radial-gradient(circle,#FFF2C8 0,#FFD58A 42%,rgba(255,170,110,.55) 62%,rgba(255,150,110,0) 72%)}
-.hz{position:absolute;left:8%;right:8%;top:60%;height:${S * .012}px;border-radius:9px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.65),transparent)}
-.c{position:absolute;width:${S * .25}px;height:${S * .35}px;border-radius:${S * .03}px;left:50%;top:37%;transform-origin:50% 100%}
-.back{transform:translate(-78%,-50%) rotate(-14deg);
-  background:radial-gradient(circle at 50% 50%,#FFD9A0 0 ${S * .05}px,rgba(255,217,160,.35) ${S * .052}px ${S * .062}px,transparent ${S * .064}px),
-  repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,226,190,.18) 0 7deg,transparent 7deg 20deg),linear-gradient(155deg,#C2335E,#8E1F4F 72%);
-  box-shadow:0 ${S * .02}px ${S * .05}px rgba(110,20,50,.35),inset 0 0 0 ${S * .012}px rgba(255,226,190,.35)}
-.back b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:italic 600 ${S * .07}px Georgia,serif;color:#8E1F4F}
-.face{transform:translate(-26%,-50%) rotate(9deg);background:linear-gradient(180deg,#fff,#FFF8F1);box-shadow:0 ${S * .025}px ${S * .06}px rgba(110,20,50,.35)}
-.face .r{position:absolute;left:${S * .03}px;top:${S * .015}px;font:800 ${S * .08}px/1 Arial,Helvetica,sans-serif;color:#2A160C}
-.face .s{position:absolute;left:${S * .031}px;top:${S * .092}px;font:${S * .058}px/1 Arial,sans-serif;color:#2A160C}
-.face .big{position:absolute;right:${S * .03}px;bottom:${S * .03}px;width:${S * .16}px;height:${S * .16}px;display:flex;align-items:center;justify-content:center;font:${S * .135}px/1 Arial,sans-serif;color:#2A160C}
-.face .big::before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,200,140,.55),rgba(255,200,140,0) 70%)}
-.face .big span{position:relative}
-.name{position:absolute;left:0;right:0;top:66%;text-align:center;font:600 ${S * .2}px/1 F,Georgia,serif;letter-spacing:-.01em;color:#fff;
-  text-shadow:0 ${S * .006}px ${S * .02}px rgba(110,20,50,.35)}
-</style></head><body><div class="i">${part === 'bg' ? '' : `<div class="w" style="${part === 'fg' ? 'position:absolute;inset:0;transform:scale(.86)' : 'position:absolute;inset:0'}"><div class="sun"></div><div class="hz"></div>
-<div class="c back"><b>L</b></div><div class="c face"><span class="r">A</span><span class="s">♠</span><span class="big"><span>♠</span></span></div><div class="name">Limpa</div></div>`}</div></body></html>`;
+const fs = require('fs');
+const ROOT = path.join(__dirname, '..');
+const font = (n) => 'data:font/woff2;base64,' + fs.readFileSync(path.join(ROOT, 'fonts', n)).toString('base64');
+
+// a playing card 200 x 280
+const card = (rank, suit, red) => {
+  const c = red ? '#C8264F' : '#2A160C';
+  const corner = `<text x="22" y="62" font-family="F" font-weight="600" font-size="58" fill="${c}">${rank}</text><text x="25" y="104" font-family="G" font-size="40" fill="${c}">${suit}</text>`;
+  return `<rect width="200" height="280" rx="22" fill="url(#paper)"/><rect width="200" height="280" rx="22" fill="none" stroke="#E9D9C6" stroke-width="3"/>
+    ${corner}<g transform="rotate(180 100 140)">${corner}</g>
+    <text x="100" y="182" text-anchor="middle" font-family="G" font-size="120" fill="${c}">${suit}</text>`;
+};
+const back = `<rect width="200" height="280" rx="22" fill="url(#backg)"/>
+  <g opacity=".22" stroke="#FFE2BE" stroke-width="10">${Array.from({ length: 18 }, (_, i) => `<line x1="100" y1="140" x2="${(100 + 300 * Math.cos(i * Math.PI / 9)).toFixed(1)}" y2="${(140 + 300 * Math.sin(i * Math.PI / 9)).toFixed(1)}"/>`).join('')}</g>
+  <rect x="10" y="10" width="180" height="260" rx="15" fill="none" stroke="#FFE2BE" stroke-opacity=".55" stroke-width="4"/>
+  <circle cx="100" cy="140" r="44" fill="#FFD9A0"/><circle cx="100" cy="140" r="52" fill="none" stroke="#FFD9A0" stroke-opacity=".5" stroke-width="5"/>
+  <text x="100" y="163" text-anchor="middle" font-family="FI" font-weight="600" font-size="66" fill="#8E1F4F">L</text>`;
+const defs = `<defs>
+  <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#FFF3E6"/></linearGradient>
+  <linearGradient id="backg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D23A63"/><stop offset="1" stop-color="#7E1A47"/></linearGradient>
+  <radialGradient id="deep" cx="50%" cy="38%" r="78%"><stop offset="0" stop-color="#C8325E"/><stop offset=".7" stop-color="#7E1A47"/><stop offset="1" stop-color="#4A0F2E"/></radialGradient>
+  <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFF4C8" stop-opacity=".95"/><stop offset=".55" stop-color="#FFD58A" stop-opacity=".45"/><stop offset="1" stop-color="#FFB070" stop-opacity="0"/></radialGradient>
+  <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#3A0A24" flood-opacity=".45"/></filter>
+  <filter id="tsh" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#2A0619" flood-opacity=".5"/></filter>
+</defs>`;
+const sky = `<rect width="1024" height="1024" fill="url(#deep)"/>
+  <g opacity=".08">${Array.from({ length: 16 }, (_, i) => { const a = i * Math.PI / 8, b = a + Math.PI / 22, p = (t) => `${(512 + 900 * Math.cos(t)).toFixed(1)} ${(430 + 900 * Math.sin(t)).toFixed(1)}`; return `<path d="M512 430 L${p(a)} L${p(b)}Z" fill="#FFC98A"/>`; }).join('')}</g>
+  <circle cx="512" cy="400" r="300" fill="url(#glow)" opacity=".6"/>`;
+const front = `<g transform="translate(512 700) scale(1.4)" filter="url(#sh)">
+    <g transform="rotate(-26) translate(-100 -330)">${back}</g>
+    <g transform="translate(-100 -345)">${card('A', '♠', false)}</g>
+    <g transform="rotate(26) translate(-100 -330)">${card('K', '♥', true)}</g></g>
+  <text x="512" y="915" text-anchor="middle" font-family="F" font-weight="600" font-size="200" letter-spacing="-4" fill="#FFD58A" filter="url(#tsh)">Limpa</text>`;
+// part: undefined = the whole icon; 'bg' = Android's background layer; 'fg' = Android's foreground layer, a little smaller
+const svg = (S, part) => `<svg width="${S}" height="${S}" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">${defs}
+  ${part === 'fg' ? '' : sky}${part === 'bg' ? '' : part === 'fg' ? `<g transform="translate(512 512) scale(.86) translate(-512 -512)">${front}</g>` : front}</svg>`;
+const page = (S, part) => `<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;font-weight:600;src:url(${font('fraunces-600.woff2')}) format("woff2")}
+@font-face{font-family:FI;font-weight:600;src:url(${font('fraunces-600-italic.woff2')}) format("woff2")}
+@font-face{font-family:G;font-weight:300 900;src:url(${font('figtree.woff2')}) format("woff2")}
+html,body{margin:0;width:${S}px;height:${S}px;overflow:hidden;background:transparent}svg{display:block}</style></head><body>${svg(S, part)}</body></html>`;
+
 (async () => {
   const b = await chromium.launch();
-  const fs = require('fs'); fs.mkdirSync(path.join(__dirname, '..', 'assets'), { recursive: true });
-  // the web icons, then the 1024 store icon that `npx @capacitor/assets generate` turns into every iOS and Android size
-  for (const [S, file] of [[512, 'icons/icon-512.png'], [192, 'icons/icon-192.png'], [180, 'icons/icon-180.png'], [1024, 'assets/icon-only.png']]) {
+  fs.mkdirSync(path.join(ROOT, 'assets'), { recursive: true });
+  const shot = async (S, file, part) => {
     const pg = await (await b.newContext({ viewport: { width: S, height: S }, deviceScaleFactor: 1 })).newPage();
-    await pg.setContent(html(S)); await pg.waitForTimeout(150);
-    await pg.screenshot({ path: path.join(__dirname, '..', file) });
+    await pg.setContent(page(S, part)); await pg.evaluate(() => document.fonts.ready); await pg.waitForTimeout(150);
+    await pg.screenshot({ path: path.join(ROOT, file), omitBackground: part === 'fg' });
     await pg.close();
-  }
-  // Android's adaptive icon: the sky as the background layer, the sun, cards and name shrunk a little as
-  // the foreground, since launchers crop it to a circle (the Capacitor tool already insets both layers into the visible area)
-  for (const part of ['fg', 'bg']) {
-    const pg = await (await b.newContext({ viewport: { width: 1024, height: 1024 }, deviceScaleFactor: 1 })).newPage();
-    await pg.setContent(html(1024, part)); await pg.waitForTimeout(150);
-    await pg.screenshot({ path: path.join(__dirname, '..', 'assets', part === 'fg' ? 'icon-foreground.png' : 'icon-background.png'), omitBackground: part === 'fg' });
-    await pg.close();
-  }
+  };
+  // the web icons, then the 1024 store icon and Android's two adaptive layers for `npx @capacitor/assets generate`
+  for (const [S, file] of [[512, 'icons/icon-512.png'], [192, 'icons/icon-192.png'], [180, 'icons/icon-180.png'], [1024, 'assets/icon-only.png']]) await shot(S, file);
+  await shot(1024, 'assets/icon-foreground.png', 'fg');
+  await shot(1024, 'assets/icon-background.png', 'bg');
   // the launch screen: the icon, rounded, in the middle of the app's background colour
   const pg = await (await b.newContext({ viewport: { width: 2732, height: 2732 }, deviceScaleFactor: 1 })).newPage();
-  const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(__dirname, '..', 'assets', 'icon-only.png')).toString('base64');
+  const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'assets', 'icon-only.png')).toString('base64');
   await pg.setContent(`<body style="margin:0;width:2732px;height:2732px;display:grid;place-items:center;background:#FFE3C4">
     <img src="${icon}" style="width:560px;height:560px;border-radius:124px;box-shadow:0 24px 60px rgba(150,60,40,.22)"></body>`);
   await pg.waitForTimeout(150);
-  await pg.screenshot({ path: path.join(__dirname, '..', 'assets', 'splash.png') });
+  await pg.screenshot({ path: path.join(ROOT, 'assets', 'splash.png') });
   await b.close(); console.log('icons written');
 })();
