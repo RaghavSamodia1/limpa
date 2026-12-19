@@ -237,6 +237,41 @@ const NATIVE = () => {
     ok(pg.errs.length === 0, 'no page errors in the store app ' + JSON.stringify(pg.errs));
   }
 
+  // ---- invite notices in the iPhone app: asked only on "Turn on", the token reaches the server, a tapped notice opens the room
+  {
+    const PUSH = () => {
+      const log = (window.__pushLog = []); const L = {};
+      let perm = 'prompt';
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: {
+        App: { addListener() {}, exitApp() {} },
+        PushNotifications: {
+          addListener(ev, f) { L[ev] = f; return Promise.resolve({ remove() {} }); },
+          async checkPermissions() { log.push('check'); return { receive: perm }; },
+          async requestPermissions() { log.push('ask'); perm = 'granted'; return { receive: perm }; },
+          async register() { log.push('register'); setTimeout(() => L.registration && L.registration({ value: 'f00d'.repeat(16) }), 20); },
+        } } };
+      window.__tapNotice = (room) => L.pushNotificationActionPerformed && L.pushNotificationActionPerformed({ actionId: 'tap', notification: { data: { room, from: 'Sam' } } });
+    };
+    const pg = await page('index.html?demo', PUSH);
+    const plog = () => pg.evaluate(() => window.__pushLog.slice());
+    ok(!(await plog()).includes('ask'), 'the app never asks about notifications by itself');
+    await pg.tap('[data-act="goAcct"]');
+    await pg.fill('#acEmail', 'push@example.com'); await pg.tap('[data-act="acctSend"]'); await pg.waitForTimeout(250);
+    await pg.fill('#acCode', '123456'); await pg.tap('[data-act="acctVerify"]'); await pg.waitForTimeout(400);
+    await pg.fill('#acName', 'Pusher'); await pg.check('#acAgree'); await pg.check('#acAge'); await pg.tap('[data-act="acctClaim"]'); await pg.waitForTimeout(600);
+    ok(!(await plog()).includes('ask') && !(await plog()).includes('register'), 'signing in does not ask either');
+    await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'friends'; L.render(); }); await pg.waitForTimeout(200);
+    ok(await pg.has('[data-act="pushOn"]'), 'Friends offers invite notices');
+    await pg.tap('[data-act="pushOn"]'); await pg.waitForTimeout(400);
+    ok((await plog()).join(',').includes('ask,register'), 'Turn on asks the phone, then registers');
+    ok(await pg.evaluate(() => window.Account.pushState === 'on'), 'notices are on (the server took the token)');
+    ok(await pg.evaluate(() => Object.keys(localStorage).some((k) => /pushToken/.test(k) && /f00d/.test(localStorage.getItem(k)))), 'the token is kept for signing out');
+    ok(!(await pg.has('[data-act="pushOn"]')), 'the offer goes away once on');
+    await pg.evaluate(() => window.__tapNotice('482913')); await pg.waitForTimeout(700);
+    ok(await pg.evaluate(() => window.__limpa.UI.joinCode === '482913'), 'tapping a notice joins that room');
+    ok(pg.errs.length === 0, 'no page errors with notices ' + JSON.stringify(pg.errs));
+  }
+
   // ---- the sign-in link in Supabase's default email: the game opens with the session in the address
   {
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');

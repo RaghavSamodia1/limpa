@@ -25,3 +25,4 @@
 4. Store kit: `npm run store:kit`, then send `store-kit/Limpa store kit.zip`; its `START HERE.html` is the upload guide.
 5. A later version (not the first upload): bump `LIMPA_VERSION` in `js/config.js`, `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in the Xcode project and `versionName`/`versionCode` in `android/app/build.gradle`.
 6. On the Mac: `git pull`, `npm install`, `npm run cap:ios` / `npm run cap:android` (they copy `www/` into the apps), then archive, upload, submit.
+- Store releases: each App Store version takes builds only until it is approved. For every new release raise the version in all four places together (iOS `MARKETING_VERSION` x2 in project.pbxproj, Android `versionName` and `versionCode` +1, `LIMPA_VERSION` in js/config.js, package.json); `test/store-build.js` fails if they disagree. Xcode Cloud numbers the builds itself.

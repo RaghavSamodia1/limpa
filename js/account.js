@@ -122,6 +122,8 @@
       invite_friend({ p_username, p_room }) { const u = me(), t = find(p_username); if (!t || !u.friends[t.id] || u.friends[t.id].status !== 'accepted') return 'not_friends';
         if (!/^\d{6}$/.test(p_room || '')) return 'bad_room'; t.invites.push({ id: S.now(), from: u.id, room: p_room, at: S.now() }); return 'sent'; },
       dismiss_invite({ p_id }) { const u = me(); u.invites = u.invites.filter((i) => i.id !== p_id); return 'dismissed'; },
+      save_push_token({ p_token, p_platform }) { if (!p_token || !['ios', 'android'].includes(p_platform)) return 'bad_token'; Object.values(S.users).forEach((x) => { if (x.push) delete x.push[p_token]; }); (me().push = me().push || {})[p_token] = p_platform; return 'saved'; },
+      drop_push_token({ p_token }) { const u = me(); if (u.push) delete u.push[p_token]; return 'dropped'; },
       report_game({ p_game, p_kind, p_seats, p_winner, p_turns, p_secs }) {
         const u = me(); const mi = p_seats.findIndex((s) => s && s.uid === u.id); if (mi < 0) throw err('you are not in this game', '22023');
         if (p_turns < 8 || p_secs < 120) return { status: 'too_short' };
@@ -305,14 +307,14 @@
     const byPhone = A.pendingVia !== 'email' && A.pendingPhone;
     const r = byPhone ? await T.verifyPhone(A.pendingPhone, code) : await T.verify(A.pendingEmail, code);
     A.session = byPhone ? sess(r, '', A.pendingPhone) : sess(r, A.pendingEmail, ''); save();
-    await A.loadProfile(); A.startBeat(); emit('signedIn'); return A.state;
+    await A.loadProfile(); A.startBeat(); emit('signedIn'); A.checkPush(); return A.state;
   };
   A.loadProfile = async () => { A.profile = await call('my_profile'); save(); emit('profile'); return A.profile; };
   A.claim = async (username, avatar, ageOk) => {
     A.profile = await call('claim_profile', { p_username: String(username || '').trim(), p_avatar: avatar, p_age_ok: !!ageOk, p_terms: TERMS_VERSION });
-    save(); A.startBeat(); A.beat(); emit('profile'); return A.profile;
+    save(); A.startBeat(); A.beat(); emit('profile'); A.checkPush(); return A.profile;
   };
-  A.signOut = async () => { const at = A.session && A.session.at; A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); if (T && at) T.logout(at); emit('signedOut'); };
+  A.signOut = async () => { await forgetPush(); const at = A.session && A.session.at; A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); if (T && at) T.logout(at); emit('signedOut'); };
   A.deleteAccount = async () => { await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); ls.set('phone', null); ls.set('via', null); emit('signedOut'); };
   A.exportData = () => call('export_my_data');
   A.update = async (fields) => { A.profile = await call('update_profile', { p_username: fields.username || null, p_avatar: fields.avatar || null, p_show_online: typeof fields.showOnline === 'boolean' ? fields.showOnline : null }); save(); emit('profile'); return A.profile; };
@@ -340,7 +342,66 @@
   A.removeFriend = (username) => after(call('remove_friend', { p_username: username }));
   A.block = (username) => after(call('block_user', { p_username: username }));
   A.report = (username, reason) => call('report_user', { p_username: username, p_reason: reason || 'name' });
-  A.invite = (username, room) => call('invite_friend', { p_username: username, p_room: room });
+  // an invite also asks the server to buzz the friend's phone (supabase/functions/push); best effort, the banner still shows
+  A.invite = (username, room) => call('invite_friend', { p_username: username, p_room: room }).then((r) => { if (r === 'sent') buzz(username); return r; });
+  async function buzz(username) {
+    if (!T || T.fake || !CFG.supabaseUrl || !root.fetch) return;
+    try {
+      await root.fetch(CFG.supabaseUrl.replace(/\/+$/, '') + '/functions/v1/push', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CFG.supabaseKey, Authorization: 'Bearer ' + await token() }, body: JSON.stringify({ to: username }) });
+    } catch (e) { /* offline, or the function isn't deployed yet: the in-app banner still reaches them */ }
+  }
+
+  // ------------------------------------------------------------------ notifications (store apps)
+  // A friend's invite reaches the phone even when the app is closed: the phone gives us a token (Apple's or Google's),
+  // the server keeps it next to the account (save_push_token), and supabase/functions/push sends the notice. Tapping it
+  // opens the app in that room. iPhone only until Android has Firebase set up (LIMPA_CONFIG.pushAndroid).
+  const PN = () => { const C = root.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.PushNotifications) && C.Plugins.PushNotifications; };
+  const plat = () => root.Capacitor.getPlatform();
+  A.pushState = 'unavailable';      // 'on' | 'off' (not asked yet) | 'denied' | 'unavailable' (website, or Android without Firebase)
+  A.pushAvailable = () => !!PN() && !!T && (plat() === 'ios' || (plat() === 'android' && !!CFG.pushAndroid));
+  let pushWired = false, pushAsked = false;
+  function wirePush() {
+    if (pushWired || !A.pushAvailable()) return; pushWired = true; const P = PN();
+    P.addListener('registration', async (t) => {
+      ls.set('pushToken', t.value);
+      try { await call('save_push_token', { p_token: t.value, p_platform: plat() }); A.pushState = 'on'; } catch (e) { /* next launch tries again */ }
+      emit('push');
+    });
+    P.addListener('registrationError', () => { A.pushState = 'off'; emit('push'); });
+    P.addListener('pushNotificationReceived', () => { A.beat(); });   // app open: the beat brings the invite banner
+    P.addListener('pushNotificationActionPerformed', (a) => {
+      const d = (a && a.notification && a.notification.data) || {};
+      if (/^\d{6}$/.test(String(d.room || ''))) emit({ openInvite: { room: String(d.room), username: String(d.from || '') } });
+    });
+  }
+  // already allowed: refresh the token quietly (it can change); never asks
+  A.checkPush = async () => {
+    if (!A.pushAvailable()) { A.pushState = 'unavailable'; return A.pushState; }
+    wirePush();
+    try {
+      const p = await PN().checkPermissions();
+      if (p.receive === 'granted') { A.pushState = 'on'; if (A.state === 'in' && !pushAsked) { pushAsked = true; await PN().register(); } }
+      else A.pushState = p.receive === 'denied' ? 'denied' : 'off';
+    } catch (e) { A.pushState = 'unavailable'; }
+    emit('push'); return A.pushState;
+  };
+  // the person tapped "Turn on": the phone's own question
+  A.enablePush = async () => {
+    if (!A.pushAvailable()) return 'unavailable';
+    wirePush();
+    try {
+      const p = await PN().requestPermissions();
+      if (p.receive === 'granted') { A.pushState = 'on'; pushAsked = true; await PN().register(); } else A.pushState = 'denied';
+    } catch (e) { A.pushState = 'off'; }
+    emit('push'); return A.pushState;
+  };
+  // signing out: this phone stops getting that account's invites
+  async function forgetPush() {
+    const t = ls.get('pushToken'); pushAsked = false;
+    if (t && A.session) { try { await call('drop_push_token', { p_token: t }); } catch (e) { /* offline: the server drops dead tokens itself */ } }
+    ls.set('pushToken', null);
+  }
   A.dismissInvite = (id) => after(call('dismiss_invite', { p_id: id }));
   A.leaderboard = (scope) => call('leaderboard', { p_scope: scope === 'friends' ? 'friends' : 'all', p_limit: 100 });
   A.history = () => call('rating_history', { p_limit: 30 });
@@ -383,10 +444,12 @@
   };
   A.init = () => {
     if (!T) return;
+    wirePush();   // early, so tapping a notice that opened the app is not missed
     const link = A.fromLink();
     if (link && link.error) setTimeout(() => emit({ linkError: link.error }), 800);   // after the loading screen
     if (link && link.ok) { A.loadProfile().then(() => { A.startBeat(); A.beat(); emit({ linkIn: A.state }); }).catch((e) => emit({ linkError: A.say(e) })); return; }
     if (A.state !== 'out') { A.startBeat(); A.beat(); A.loadProfile().then(A.flush).catch(() => {}); }
+    if (A.state === 'in') A.checkPush(); else if (A.pushAvailable()) A.pushState = 'off';
   };
   root.Account = A;
 })(typeof window !== 'undefined' ? window : globalThis);

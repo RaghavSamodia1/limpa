@@ -1,6 +1,6 @@
 {
   "name": "limpas-breakfast",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Limpa's Breakfast: a 2v2 team card game.",
   "engines": {
@@ -25,6 +25,7 @@
     "@capacitor/cli": "9.2.0",
     "@capacitor/core": "9.2.0",
     "@capacitor/ios": "9.2.0",
+    "@capacitor/push-notifications": "9.0.2",
     "cordova-plugin-purchase": "13.20.1"
   }
 }

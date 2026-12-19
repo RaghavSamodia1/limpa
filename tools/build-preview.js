@@ -12,7 +12,7 @@ for (const f of fs.readdirSync(path.join(root, 'js'))) if (f.endsWith('.js')) fs
 for (const f of fs.readdirSync(path.join(out, 'fonts'))) if (f.endsWith('.txt')) fs.rmSync(path.join(out, 'fonts', f));
 const mail = (/supportEmail:\s*'([^']*)'/.exec(fs.readFileSync(path.join(root, 'js', 'config.js'), 'utf8')) || [])[1] || '';
 fs.writeFileSync(path.join(out, 'js', 'config.js'), `// The Claude preview: accounts and online rooms are off here (the preview can't reach other servers). Full game: raghavsamodia1.github.io/limpa
-window.LIMPA_VERSION = '1.0.0';
+window.LIMPA_VERSION = '1.1.0';
 window.LIMPA_CONFIG = { supabaseUrl: '', supabaseKey: '', supportEmail: '${mail}', relayUrl: '' };
 `);
 let html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');

@@ -59,6 +59,18 @@ const server = http.createServer((req, res) => {
   const pinned = +((/NODE_VERSION=(\d+)\./.exec(ciText) || [])[1] || 0);
   const needs = +((/(\d+)/.exec(require('../node_modules/@capacitor/cli/package.json').engines.node) || [])[1] || 99);
   ok(pinned >= needs, `Xcode Cloud script's Node ${pinned} meets Capacitor's Node ${needs}+`);
+  // invite notices (19 Dec 2026): the iPhone app needs the push entitlement, the token hand-off and the plugin package
+  const R = (f) => { const x = path.join(__dirname, '..', f); return fs.existsSync(x) ? fs.readFileSync(x, 'utf8') : ''; };
+  ok(/<key>aps-environment<\/key>/.test(R('ios/App/App/App.entitlements')) && (R('ios/App/App.xcodeproj/project.pbxproj').match(/CODE_SIGN_ENTITLEMENTS = App\/App\.entitlements;/g) || []).length === 2,
+    'the iPhone app is signed with the push notifications entitlement (Debug and Release)');
+  ok(/capacitorDidRegisterForRemoteNotifications/.test(R('ios/App/App/AppDelegate.swift')) && /capacitorDidFailToRegisterForRemoteNotifications/.test(R('ios/App/App/AppDelegate.swift')),
+    'the iPhone app hands its push token to Capacitor');
+  ok(/CapacitorPushNotifications/.test(R('ios/App/CapApp-SPM/Package.swift')) && /push-notifications/.test(R('android/capacitor.settings.gradle')), 'the push plugin is in both native projects');
+  // one version everywhere (19 Dec 2026: Apple refused a build numbered like the approved 1.0.0, ITMS-90186/90062)
+  const ver = JSON.parse(R('package.json')).version;
+  const iosV = [...R('ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map((m) => m[1]);
+  ok(iosV.length === 2 && iosV.every((v) => v === ver) && R('android/app/build.gradle').includes(`versionName "${ver}"`) && R('js/config.js').includes(`LIMPA_VERSION = '${ver}'`),
+    `the iPhone app, the Android app and the game all say version ${ver}`);
   await b.close(); server.close();
   console.log(fails ? fails + ' failed' : 'all passed');
 })();

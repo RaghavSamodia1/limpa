@@ -12,7 +12,7 @@
 <body>
 <header><a href="./">Limpa's Breakfast</a></header>
 <main>
-<p class="lede">Version 2, in force from 16 December 2026.</p>
+<p class="lede">Version 3, in force from 19 December 2026 (adds invite notices).</p>
 
 <h2>The short version</h2>
 <ul>
@@ -38,6 +38,7 @@
 <tr><td><b>Rating and results</b>: games, wins, rating changes, the duo rating you share with a partner you play ranked online games with, and for each rated game who sat where, who won, how many turns and how long it took</td><td>To work out ratings fairly on our server and show the leaderboard. A duo shows both partners' names and pictures.</td><td>Until you delete your account. Your account is then also removed from other players' game results.</td></tr>
 <tr><td><b>Friends</b>, friend requests, invites, people you block and names you report</td><td>For the friends list, invites to your room, and to keep players safe.</td><td>Until you delete your account. Invites are cleared after a day.</td></tr>
 <tr><td><b>Online status</b>: when the app was last open, whether you are in a game, and your room number</td><td>So friends can see you are online and join your room. You can turn this off in Settings, and then you always look offline.</td><td>Replaced every 20 seconds while the app is open. Deleted with your account.</td></tr>
+<tr><td><b>Notification address</b> (store apps, only if you turn on invite notices): a code from Apple or Google for your phone, and whether it is an iPhone or Android</td><td>So a friend's invite can reach your phone when the app is closed. It is removed when you sign out on that phone, or when Apple or Google say it no longer works (for example, the app was deleted).</td><td>Until you sign out, delete your account, or it stops working.</td></tr>
 <tr><td><b>Your age confirmation</b> (18 or older), which terms you agreed to and when</td><td>To show you agreed, as the law asks.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Usage counts</b> (with or without an account): each day's totals of app opens, games started, finished or quit (against the computer, on one phone or online, the computer's skill, won or lost, and roughly how long), screens opened, online room joins and whether they connected, sign-ins, purchases and app errors (the first words of the error), with the phone type (iPhone, Android or web) and the app version. No name, email, account, device ID, IP address, cards or time of day goes with them, so they can't be linked to you.</td><td>To see how the game is used and where it breaks, so we can fix and improve it. Turn it off in Settings > Share usage counts, and then the app counts and sends nothing.</td><td>Kept as totals for each day. Counts not yet sent stay on your phone for at most a week.</td></tr>
 <tr><td><b>Sign-in records</b> kept by our database provider: time, IP address and app or browser type</td><td>Security, and to stop people guessing codes.</td><td>A few days.</td></tr>
@@ -51,6 +52,7 @@
   <li><b>Twilio</b> sends sign-in codes by text message, and <b>WhatsApp (Meta)</b> delivers the ones you ask for on WhatsApp, if you sign in with a phone number. They see your phone number and the code.</li>
   <li><b>PeerJS, Google and Cloudflare</b> run connection services that help phones find each other for an online room. They see your IP address while connecting; the game itself then goes straight between the phones.</li>
   <li><b>Cloudflare</b> also runs our relay: when two phones cannot reach each other directly, the game passes through it. It sees the IP addresses, but the game travels encrypted and it cannot read it.</li>
+  <li><b>Apple (Push Notification service) and Google (Firebase Cloud Messaging)</b> deliver invite notices if you turn them on. They see your phone's notification address and the notice: the name of the friend who invited you and the room number.</li>
   <li><b>Apple and Google</b> run the app stores and handle any purchase. We never see your card or bank details; the app only learns that a purchase went through.</li>
   <li><b>GitHub Pages</b> hosts the web version of the game and this page, and sees the IP address of anyone who opens them.</li>
 </ul>

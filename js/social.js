@@ -186,6 +186,8 @@
     return screen('friends', `${top('Friends')}
       <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
+      ${a.pushState === 'off' ? `<div class="frow pushrow"><span class="pic">${ic('bell')}</span><span class="ln"><b>Invite notices</b><small>Get a notice when a friend invites you, even with the app closed</small></span><button class="btn sm" data-act="pushOn">Turn on</button></div>`
+        : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa's Breakfast, Notifications.</p>` : ''}
       ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
       ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
       <h2 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h2>
@@ -424,6 +426,7 @@
         send(20); return true;
       }
       case 'invJoin': { if (el.dataset.id) a.dismissInvite(+el.dataset.id).catch(() => {}); joinRoom(el.dataset.room); return true; }
+      case 'pushOn': a.enablePush().then((st) => { L.toast(st === 'on' ? 'Invite notices are on' : st === 'denied' ? 'Notices are off in your phone\'s Settings' : 'Notices are not available here'); render(); }); return true;
       case 'invClose': UI.inviteNow = null; a.dismissInvite(+el.dataset.id).then(render).catch(() => {}); render(); return true;
       case 'metrics': Metrics.setOn(!Metrics.on()); render(); return true;
       case 'showOnline': a.update({ showOnline: a.profile.show_online === false }).then(render).catch((e) => L.toast(a.say(e))); return true;
@@ -441,6 +444,9 @@
     const a = A(); if (!a) return;
     a.on((what) => {
       const UI = H().UI;
+      // tapped a notice: straight into that room
+      if (what && what.openInvite) { setTimeout(() => joinRoom(what.openInvite.room), 300); return; }
+      if (what === 'push' && UI.screen === 'friends') { render(); return; }
       if (what && what.invite) { UI.inviteNow = what.invite; clearTimeout(S.invT); S.invT = setTimeout(() => { if (UI.inviteNow === what.invite) { UI.inviteNow = null; if (UI.screen !== 'game') render(); } }, 45000); try { H().Sound.play('turn', true); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(60); } catch (e) {} }
       if (what === 'signedOut' && ['me', 'board', 'friends'].includes(UI.screen)) UI.screen = 'menu';
       // signed in: rooms and the New game table use the account's name and picture, so friends see the same player everywhere
