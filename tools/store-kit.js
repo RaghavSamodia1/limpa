@@ -52,7 +52,7 @@ const SHOTS = [
   ['game', '01 Game', 'Team up and meld with your <em>partner</em>'],
   ['room', '02 Online room', 'Play friends online with a <em>room code</em>'],
   ['lobby', '03 New game', 'Or play the computer, <em>even offline</em>'],
-  ['board', '04 Leaderboard', 'Climb from Toast to <em>Grand Thali</em>'],
+  ['board', '04 Leaderboard', 'Climb from Bronze to <em>Grandmaster</em>'],
   ['friends', '05 Friends', 'See who’s online and <em>invite them</em>'],
   ['me', '06 Profile', 'Watch your <em>rating</em> grow'],
 ];
