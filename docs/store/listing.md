@@ -25,7 +25,7 @@ PLAY ANY WAY
 
 CLIMB THE LEADERBOARD
 • Make a free account (optional) to get a chess-style rating.
-• Rise from Toast to Grand Thali, see the top players and how your friends rank.
+• Rise from Bronze to Grandmaster, see the top players and how your friends rank.
 
 PLAY WITH FRIENDS
 • Add friends by name or friend code.

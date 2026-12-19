@@ -92,7 +92,7 @@
       <p class="lede">Friends find you by it, and it shows on the leaderboard.</p>
       <div class="avarow">${H().AVATARS.map((x) => `<button class="avaopt ${x === pick ? 'on' : ''}" data-act="acctAva" data-a="${x}" aria-pressed="${x === pick}" aria-label="${esc(root.LimpaAvatars ? LimpaAvatars.name(x) : x)}">${ava(x)}</button>`).join('')}</div>
       <label class="fl" for="acName">Name</label>
-      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="acctClaim" placeholder="e.g. Raghav" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
+      <input id="acName" class="textin" maxlength="16" autocomplete="nickname" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="acctClaim" placeholder="e.g. Sam" value="${esc(st.name || (/^(Player|You)$/.test(H().profile().name) ? '' : H().profile().name.replace(/[^A-Za-z0-9_]/g, '')))}" />
       <p class="fine">3 to 16 letters, numbers or _.</p>
       <label class="check"><input type="checkbox" id="acAge" ${st.age ? 'checked' : ''} /><span>I am 18 or older</span></label>
       <label class="check"><input type="checkbox" id="acAgree" ${st.agree ? 'checked' : ''} /><span>I agree to the <button class="link inl" data-act="legal" data-doc="terms">Terms</button> and the <button class="link inl" data-act="legal" data-doc="privacy">Privacy policy</button></span></label>

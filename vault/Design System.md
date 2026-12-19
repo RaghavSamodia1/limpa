@@ -88,7 +88,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 ## Added for the launch (12 Dec 2026)
 - Fonts are bundled in `fonts/` (Figtree variable 300-900, Fraunces 600 and 600 italic, Latin only) and declared at the top of `css/style.css`. No Google Fonts request: works offline in the store apps and sends no player's address to Google.
 - New icons in `index.html`: cpu, gear, trophy, bell, mail, shield, plus, check, x, out, trash, down, doc, heart, lock, restore.
-- Rank chip colours `.rank.r0` (Toast) to `.r7` (Grand Thali), warm to deep.
+- Rank chip colours `.rank.r0` (Beginner) to `.r7` (Grandmaster), warm to deep.
 - Online dot `.odot.on` (green), `.odot.busy` (in a game, amber).
 - Looks: card backs Berry (default), Espresso, Indigo, Leaf, Saffron; tables Peach (default), Mint, Sky, Rose. Each is a pair of CSS variables (`--back/--back-2`, `--table/--table-2`).
 - Privacy pages (`css/legal.css`) follow the same paper, ink and Fraunces headings, with a dark version.

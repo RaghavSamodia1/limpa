@@ -13,8 +13,8 @@
     set(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} },
   };
 
-  // Rank titles by rating, breakfast style. Chess-like Elo underneath: everyone starts at 1200.
-  const RANKS = [[0, 'Toast'], [1000, 'Poha'], [1100, 'Upma'], [1200, 'Paratha'], [1300, 'Dosa'], [1450, 'Chole Bhature'], [1600, 'Thali'], [1800, 'Grand Thali']];
+  // Rank titles by rating, plain tiers. Chess-like Elo underneath: everyone starts at 1200.
+  const RANKS = [[0, 'Beginner'], [1000, 'Bronze'], [1100, 'Silver'], [1200, 'Gold'], [1300, 'Platinum'], [1450, 'Diamond'], [1600, 'Master'], [1800, 'Grandmaster']];
   const rankOf = (r) => { let t = RANKS[0]; for (const x of RANKS) if (r >= x[0]) t = x; const i = RANKS.indexOf(t);
     return { title: t[1], floor: t[0], next: RANKS[i + 1] ? RANKS[i + 1][0] : null, nextTitle: RANKS[i + 1] ? RANKS[i + 1][1] : null, tier: i }; };
   const PLACEMENT = 5;   // the first games are placement games: the rating moves fast (K 40) and shows as "new"

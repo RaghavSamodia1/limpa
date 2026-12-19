@@ -673,8 +673,8 @@ table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;
 .screen.menu{padding-top:max(76px,calc(env(safe-area-inset-top) + 64px))}
 .rank{display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,#B9774B,#8E4F2C);white-space:nowrap;vertical-align:1px}
 .rank i{font-style:normal;font-weight:700;opacity:.85}
-.rank.r0{background:linear-gradient(135deg,#C9A07A,#9C7350)} .rank.r1{background:linear-gradient(135deg,#E5A33C,#C97A1B)} .rank.r2{background:linear-gradient(135deg,#9AA65A,#6F7F33)}
-.rank.r3{background:linear-gradient(135deg,#E2531F,#B83A12)} .rank.r4{background:linear-gradient(135deg,#0C8584,#075C5B)} .rank.r5{background:linear-gradient(135deg,#C2214F,#8E1238)}
+.rank.r0{background:linear-gradient(135deg,#7A7066,#5A5048)} .rank.r1{background:linear-gradient(135deg,#A0642A,#7A4718)} .rank.r2{background:linear-gradient(135deg,#737C85,#525A62)}
+.rank.r3{background:linear-gradient(135deg,#A87A0C,#7E5A06)} .rank.r4{background:linear-gradient(135deg,#3F7B7C,#285A5B)} .rank.r5{background:linear-gradient(135deg,#2D7BC4,#1A5590)}
 .rank.r6{background:linear-gradient(135deg,#6B3FA0,#47236F)} .rank.r7{background:linear-gradient(135deg,#2A160C,#5A2338);box-shadow:0 0 0 1.5px #F4C95D inset}
 .soc{justify-content:flex-start;gap:12px}
 .soc>*:not(.room){width:100%;max-width:440px;flex:none}
