@@ -521,6 +521,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .ctl .status .dots::after{content:"";display:inline-block;width:.9em;height:.9em;margin-left:6px;vertical-align:-.1em;background:var(--suits4) 0 0/400% 100% no-repeat;animation:suits 1.6s steps(1) infinite;animation-delay:var(--sync16,0s)}
 @keyframes suits{0%{background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}}
 .empty::before{content:"";display:inline-block;width:.95em;height:.95em;margin-right:8px;vertical-align:-.12em;background:rgb(var(--tcrgb));-webkit-mask:var(--mC) center/contain no-repeat;mask:var(--mC) center/contain no-repeat}
+.soc .empty::before{display:block;width:1.15em;height:1.15em;margin:0 auto 8px;background:var(--accent);opacity:.55}   /* menu screens have no team colour: the club sits centred above the text instead of an invisible gap before it */
 .codebox b{background:var(--grad-go);-webkit-background-clip:text;background-clip:text;color:transparent}
 .codebox small::before,.codebox small::after{content:"";display:inline-block;width:2.1em;height:.95em;vertical-align:-.12em;margin-right:.55em;background:var(--suits4) 0 0/200% 100% no-repeat} .codebox small::after{margin:0 0 0 .55em;background-position:100% 0}
 .passbox .ava,.spinner .ava{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(var(--accent-rgb),.35),var(--e2)}
