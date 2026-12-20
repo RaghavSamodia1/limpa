@@ -115,3 +115,8 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - Layers: screens < invite banner (45) < sheets (50) < toasts (60) < offline bar (80).
 - Suit masks for CSS decorations: `--mS`, `--mH`, `--mD`, `--mC` on `:root` (same paths as the sprite). Colour a box and mask it: `background:<colour>; mask:var(--mD) center/contain no-repeat` (add `-webkit-mask`). `--suits4` is a ♠♥♣♦ strip in ink and red for the thinking dots and the room code.
 - `tools/check-screens.js` also reports text under WCAG AA contrast (4.5:1, large text 3:1) against its nearest solid background, and any see-through label with an edge running under it (it samples points inside the label and compares what lies behind each, including shapes drawn by a parent's `::before`/`::after`), plus axe-core's accessibility rules when axe-core is installed.
+
+## Store screenshots
+- Look: deep raspberry radial (#C8325E→#7E1A47→#4A0F2E, as the icon) with faint rays; gold uppercase kicker (#FFD58A); cream Fraunces headline, gold italic for the key word; the screen in a dark phone frame with a 9:41 status bar and island; 3–4 playing cards and food avatars floating at the edges.
+- Captures swap in a stylesheet with a 54px top safe area, so screen titles sit below the island like on a real iPhone.
+- Keep decor on the frame's outer edge: it must never cover a button, score or label (check each screen after moving anything in `DECOR`).

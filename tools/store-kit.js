@@ -47,22 +47,29 @@ function storeText() {
 }
 
 // ------------------------------------------------------------------------------------------------ screenshots
-// [screen, file name, caption]; <em> is the word in raspberry. Order = the order the stores show them.
+// [screen, file name, caption, kicker]; <em> is the word in gold. Order = the order the stores show them.
 const SHOTS = [
-  ['game', '01 Game', 'Team up and meld with your <em>partner</em>'],
-  ['room', '02 Online room', 'Play friends online with a <em>room code</em>'],
-  ['lobby', '03 New game', 'Or play the computer, <em>even offline</em>'],
-  ['board', '04 Leaderboard', 'Climb from Bronze to <em>Grandmaster</em>'],
-  ['friends', '05 Friends', 'See who’s online and <em>invite them</em>'],
-  ['me', '06 Profile', 'Watch your <em>rating</em> grow'],
+  ['game', '01 Game', 'Team up and meld with your <em>partner</em>', 'The 2 v 2 card game'],
+  ['room', '02 Online room', 'Play friends online with a <em>room code</em>', 'Online with friends'],
+  ['lobby', '03 New game', 'Or play the computer, <em>even offline</em>', 'Three skill levels'],
+  ['board', '04 Leaderboard', 'Climb from Bronze to <em>Grandmaster</em>', 'Ranked games'],
+  ['friends', '05 Friends', 'See who’s online and <em>invite them</em>', 'Your card table'],
+  ['me', '06 Profile', 'Watch your <em>rating</em> grow', 'Every game counts'],
 ];
 const FRAMES = { 'App Store/Screenshots iPhone 6.9': [1320, 2868], 'App Store/Screenshots iPhone 6.5': [1284, 2778], 'App Store/Screenshots iPhone 6.3': [1206, 2622], 'Google Play/Screenshots phone': [1080, 1920] };
-const VW = 430, VH = 932;
+const VW = 430, VH = 932, SAFE_TOP = 54;   // an iPhone 16 Pro Max's screen in points, and its status bar
 
 async function capture(b) {
   const pg = await (await b.newContext({ viewport: { width: VW, height: VH }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 })).newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.goto(furl(path.join(ROOT, 'index.html')) + '?demo'); await pg.waitForTimeout(1500);
+  // Chromium has no notch, so the app's safe-area insets are 0. Swap in a copy of the stylesheet with an iPhone's
+  // insets, which keeps every screen's top clear of the frame's status bar and island.
+  const css = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8').replace(/\.\.\/fonts\//g, furl(path.join(ROOT, 'fonts')) + '/')
+    .replace(/env\(safe-area-inset-top\)/g, SAFE_TOP + 'px').replace(/env\(safe-area-inset-bottom\)/g, '24px');
+  fs.writeFileSync(path.join(TMP, 'style.css'), css);
+  await pg.goto(furl(path.join(ROOT, 'index.html')) + '?demo');
+  await pg.evaluate((href) => { document.querySelector('link[rel=stylesheet]').href = href; }, furl(path.join(TMP, 'style.css')));
+  await pg.waitForTimeout(1500);
   await pg.evaluate(async () => {   // one demo account for every shot; its friends and the leaderboard come with the demo
     const A = window.Account; if (A.state !== 'in') { await A.sendCode('player@example.com'); await A.verify('123456'); if (A.state === 'name') await A.claim('Butter', '🥞', true); }
     // 14 rated games against Expert computers (mostly won), so the profile has a rating curve and a rank to show
@@ -110,20 +117,67 @@ async function capture(b) {
 
 const fontFace = (fam, file, style = 'normal', weight = 600) => `@font-face{font-family:${fam};font-style:${style};font-weight:${weight};src:url("${furl(path.join(ROOT, 'fonts', file))}")}`;
 const FONTS = fontFace('Fraunces', 'fraunces-600.woff2') + fontFace('Fraunces', 'fraunces-600-italic.woff2', 'italic') + fontFace('Figtree', 'figtree.woff2', 'normal', '300 900');
-const SKY = 'linear-gradient(172deg,#FFE9D2 0%,#FFD3B4 38%,#F8A99C 74%,#EE8295 100%)';
+// Shared look with the app icon (tools/make-icon.js): deep raspberry, faint morning rays and a glow, cream and gold type.
+const DEEP = 'radial-gradient(120% 80% at 50% 38%,#C8325E 0%,#8E1F4F 55%,#4A0F2E 100%)';
+const RAYS = (cx, cy, op) => `repeating-conic-gradient(from 0deg at ${cx} ${cy},rgba(255,201,138,${op}) 0deg 4deg,transparent 4deg 22.5deg)`;
+// the breakfast characters from the game (js/avatars.js), as inline SVG
+global.window = undefined; require(path.join(ROOT, 'js', 'avatars.js')); const AV = globalThis.LimpaAvatars;
+// a small playing card, w wide
+const card = (rank, suit, w) => {
+  const red = suit === '♥' || suit === '♦', c = red ? '#C8264F' : '#2A160C', h = Math.round(w * 1.4), r = Math.round(w * .11);
+  return `<div class="pc" style="width:${w}px;height:${h}px;border-radius:${r}px;color:${c}"><b style="font-size:${Math.round(w * .3)}px">${rank}<i style="font-size:${Math.round(w * .2)}px">${suit}</i></b><span style="font-size:${Math.round(w * .58)}px">${suit}</span><b class="rv" style="font-size:${Math.round(w * .3)}px">${rank}<i style="font-size:${Math.round(w * .2)}px">${suit}</i></b></div>`;
+};
+const back = (w) => `<div class="pc back" style="width:${w}px;height:${Math.round(w * 1.4)}px;border-radius:${Math.round(w * .11)}px"><span style="width:${Math.round(w * .46)}px;height:${Math.round(w * .46)}px;font-size:${Math.round(w * .3)}px">L</span></div>`;
+// what floats around the phone on each shot: [kind, x (fraction of W, from the left), y (fraction of H), size (fraction of W), turn, in front of the phone?]
+const DECOR = {
+  game: [['card:A♠', .02, .30, .17, -16, 0], ['card:K♥', .83, .40, .17, 14, 0], ['ava:🍳', .86, .60, .16, 8, 1], ['back', -.04, .70, .15, -24, 0]],
+  room: [['ava:☕', .01, .36, .17, -8, 1], ['ava:🥐', .87, .27, .16, 10, 1], ['card:Q♦', .83, .70, .15, 16, 0], ['card:J♣', .00, .78, .15, -14, 0]],
+  lobby: [['ava:🫖', .86, .30, .17, 8, 1], ['card:7♣', .02, .42, .15, -12, 0], ['back', .84, .72, .15, 20, 0], ['ava:🍩', -.04, .84, .15, -6, 1]],
+  board: [['card:A♥', .01, .34, .17, -14, 0], ['ava:🍯', .87, .46, .17, 8, 1], ['card:K♠', .84, .66, .15, 16, 0], ['ava:🧇', -.03, .80, .16, -8, 1]],
+  friends: [['ava:🥟', -.01, .40, .16, -8, 1], ['ava:🍪', .86, .58, .16, 8, 1], ['card:10♥', .82, .74, .15, 14, 0], ['back', .00, .70, .15, -18, 0]],
+  me: [['card:A♦', .82, .32, .17, 14, 0], ['ava:🥞', .00, .40, .17, -8, 1], ['card:Q♠', .00, .74, .15, -16, 0], ['ava:☕', .87, .62, .15, 8, 1]],
+};
+// a headline over a real-looking phone, with cards and characters around it
+const SB_ICONS = '<svg viewBox="0 0 76 12" fill="#2A1520"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/>'
+  + '<path d="M31 3.2a9 9 0 0 1 12 0l-1.4 1.5a7 7 0 0 0-9.2 0zM33.4 5.8a5.4 5.4 0 0 1 7.2 0L39.2 7.3a3.4 3.4 0 0 0-4.4 0zM37 11.5l-1.6-2.4a2.4 2.4 0 0 1 3.2 0z"/>'
+  + '<rect x="50.5" y=".5" width="22" height="11" rx="3" fill="none" stroke="#2A1520" stroke-opacity=".45"/><rect x="52.5" y="2.5" width="18" height="7" rx="1.6"/><rect x="74" y="4" width="1.6" height="4" rx=".8" fill-opacity=".45"/></svg>';
 
-// a caption over the phone screen, the screen as big as the frame allows
-function frameHTML(img, cap, W, H) {
-  const fsz = Math.round(W * 0.068), top = Math.round(W * 0.085), capH = Math.round(fsz * 1.14 * 2), gap = Math.round(W * 0.05), bot = Math.round(W * 0.065);
-  const sh = H - top - capH - gap - bot, sw = Math.round(sh * VW / VH);
+function frameHTML(img, cap, W, H, st, kicker) {
+  const ksz = Math.round(W * 0.034), fsz = Math.round(W * 0.078), top = Math.round(W * 0.085);
+  const capH = Math.round(fsz * 1.1 * 2), gap = Math.round(W * 0.055), bot = Math.round(W * 0.06);
+  const head = top + ksz * 1.6 + capH;
+  const bez = Math.round(W * 0.022), ph = H - head - gap - bot, sh = ph - 2 * bez, sw = Math.round(sh * VW / VH), pw = sw + 2 * bez;
+  const decor = (DECOR[st] || []).map(([k, x, y, sz, rot, front]) => {
+    const w = Math.round(W * sz), at = `left:${Math.round(W * x)}px;top:${Math.round(H * y)}px;transform:rotate(${rot}deg);z-index:${front ? 3 : 1}`;
+    const inner = k === 'back' ? back(w) : k.startsWith('card:') ? card(k.slice(5, -1), k.slice(-1), w) : `<div class="av" style="width:${w}px;height:${w}px">${AV.html(k.slice(4))}</div>`;
+    return `<div class="dc" style="${at}">${inner}</div>`;
+  }).join('');
   return `<!doctype html><html><head><meta charset="utf-8"><style>${FONTS}
-html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden} body{background:${SKY};position:relative}
-h1{position:absolute;left:${Math.round(W * 0.07)}px;right:${Math.round(W * 0.07)}px;top:${top}px;height:${capH}px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:600 ${fsz}px/1.12 Fraunces,Georgia,serif;letter-spacing:-.015em;color:#3A1F12;text-wrap:balance}
-h1 em{font-style:italic;color:#B9245C}
-img{position:absolute;left:50%;top:${top + capH + gap}px;width:${sw}px;height:${sh}px;transform:translateX(-50%);border-radius:${Math.round(sw * 0.075)}px;
-  box-shadow:0 0 0 ${Math.max(4, Math.round(W * 0.008))}px rgba(255,255,255,.9),0 ${Math.round(W * 0.03)}px ${Math.round(W * 0.07)}px rgba(120,30,40,.28)}
-</style></head><body><h1><span>${cap}</span></h1><img src="${furl(img)}"></body></html>`;   // one span: the em must not become its own flex item
+html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden}
+body{position:relative;background:${RAYS('50%', '58%', .07)},${DEEP};font-family:Figtree,Arial,sans-serif}
+.glow{position:absolute;left:50%;top:${Math.round(head + gap + ph * .42)}px;width:${Math.round(W * 1.1)}px;height:${Math.round(W * 1.1)}px;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,226,170,.55) 0,rgba(255,190,120,.22) 38%,rgba(255,170,110,0) 68%)}
+.k{position:absolute;left:0;right:0;top:${top}px;text-align:center;font:800 ${ksz}px/1 Figtree,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#FFD58A}
+h1{position:absolute;left:${Math.round(W * 0.06)}px;right:${Math.round(W * 0.06)}px;top:${Math.round(top + ksz * 1.6)}px;height:${capH}px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:600 ${fsz}px/1.1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#FFF6EA;text-wrap:balance;text-shadow:0 ${Math.round(W * .006)}px ${Math.round(W * .02)}px rgba(40,4,22,.45)}
+h1 em{font-style:italic;color:#FFD58A}
+.phone{position:absolute;z-index:2;left:50%;top:${head + gap}px;width:${pw}px;height:${ph}px;transform:translateX(-50%);box-sizing:border-box;padding:${bez}px;border-radius:${Math.round(pw * .13)}px;
+  background:linear-gradient(145deg,#3A2430,#120910 60%,#2A1820);box-shadow:inset 0 0 0 ${Math.max(2, Math.round(W * .003))}px rgba(255,255,255,.16),0 ${Math.round(W * .04)}px ${Math.round(W * .09)}px rgba(30,2,16,.6),0 0 0 ${Math.max(2, Math.round(W * .002))}px rgba(0,0,0,.5)}
+.phone img{display:block;width:${sw}px;height:${sh}px;border-radius:${Math.round(sw * .115)}px}
+.sb{position:absolute;left:${bez}px;width:${sw}px;top:${bez}px;height:${Math.round(sh * SAFE_TOP / VH)}px;display:flex;align-items:center;justify-content:space-between;box-sizing:border-box;padding:${Math.round(sh * 4 / VH)}px ${Math.round(sw * .085)}px 0 ${Math.round(sw * .1)}px;color:#2A1520;font:700 ${Math.round(sh * 16 / VH)}px/1 Figtree,Arial,sans-serif}
+.sb span{display:flex;height:${Math.round(sh * 12 / VH)}px}.sb svg{height:100%;width:auto}
+.island{position:absolute;left:50%;top:${bez + Math.round(sw * .028)}px;width:${Math.round(sw * .28)}px;height:${Math.round(sw * .082)}px;transform:translateX(-50%);border-radius:999px;background:#0A0508}
+.dc{position:absolute;filter:drop-shadow(0 ${Math.round(W * .014)}px ${Math.round(W * .022)}px rgba(30,2,16,.5))}
+.pc{position:relative;box-sizing:border-box;background:linear-gradient(180deg,#fff,#FFF3E6);border:${Math.max(2, Math.round(W * .002))}px solid #E9D9C6;display:grid;place-items:center}
+.pc b{position:absolute;left:9%;top:5%;font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1;display:flex;flex-direction:column;align-items:center}
+.pc b i{font-style:normal;font-family:Arial,sans-serif;margin-top:4%}
+.pc b.rv{left:auto;top:auto;right:9%;bottom:5%;transform:rotate(180deg)}
+.pc>span{font-family:Arial,sans-serif;line-height:1}
+.pc.back{background:radial-gradient(circle at 50% 50%,transparent 0 30%,rgba(255,226,190,.0) 31%),repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,226,190,.2) 0 7deg,transparent 7deg 20deg),linear-gradient(155deg,#D23A63,#7E1A47);border-color:rgba(255,226,190,.5)}
+.pc.back span{display:grid;place-items:center;border-radius:50%;background:#FFD9A0;color:#8E1F4F;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:600}
+.av svg{width:100%;height:100%;display:block}
+</style></head><body><div class="glow"></div><div class="k">${esc(kicker || '')}</div><h1><span>${cap}</span></h1>${decor}
+<div class="phone"><img src="${furl(img)}"><div class="island"></div><div class="sb"><b>9:41</b><span>${SB_ICONS}</span></div></div></body></html>`;   // one span: the em must not become its own flex item
 }
 
 // Google Play's feature graphic, 1024 x 500: the icon, the name, one line and three chips. Kept clear of the edges,
@@ -228,7 +282,7 @@ document.addEventListener('click', async (e) => {
   for (const d of [TMP, ...Object.keys(FRAMES), 'App Store/Text', 'Google Play/Text'].map((d) => (path.isAbsolute(d) ? d : path.join(KIT, d)))) fs.mkdirSync(d, { recursive: true });
   const b = await chromium.launch();
   const raw = await capture(b);
-  for (const [dir, [W, H]] of Object.entries(FRAMES)) for (const [st, name, cap] of SHOTS) await shoot(b, frameHTML(raw[st], cap, W, H), W, H, path.join(KIT, dir, name + '.jpg'), { type: 'jpeg', quality: 92 });
+  for (const [dir, [W, H]] of Object.entries(FRAMES)) for (const [st, name, cap, kicker] of SHOTS) await shoot(b, frameHTML(raw[st], cap, W, H, st, kicker), W, H, path.join(KIT, dir, name + '.jpg'), { type: 'jpeg', quality: 92 });
   await shoot(b, featureHTML(), 1024, 500, path.join(KIT, 'Google Play', 'Feature graphic 1024x500.jpg'), { type: 'jpeg', quality: 92 });
   await shoot(b, `<!doctype html><html><body style="margin:0"><img src="${furl(path.join(ROOT, 'icons', 'icon-512.png'))}" style="display:block;width:512px;height:512px;opacity:.996"></body></html>`, 512, 512, path.join(KIT, 'Google Play', 'App icon 512.png'), { omitBackground: true });   // a hair under opaque, so the PNG keeps its alpha channel: Play asks for a 32-bit PNG
   fs.copyFileSync(path.join(ROOT, 'assets', 'icon-only.png'), path.join(KIT, 'App Store', 'App icon 1024.png'));   // 1024 x 1024, no transparency, as Apple asks
