@@ -429,7 +429,10 @@ const isHost = () => !!UI.net && UI.net.role === 'host';
 const isGuest = () => !!UI.net && UI.net.role === 'guest';
 const newToken = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const profile = () => ({ name: (store.get('name') || 'Player').slice(0, 14), avatar: store.get('avatar') || '🥞' });
-const roomLink = (code) => location.href.split('#')[0] + '#room=' + code;
+// links people send each other always point at the public game: inside the store apps the page lives at capacitor://localhost
+const SITE = 'https://raghavsamodia1.github.io/limpa/';
+const siteBase = () => (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.href.split('#')[0].split('?')[0] : SITE);
+const roomLink = (code) => siteBase() + '#room=' + code;
 const shareText = (code) => `Join my game of Limpa's Breakfast! Room code: ${code}\n${roomLink(code)}`;
 const normCode = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 6);
 const readJSON = (k) => { try { return JSON.parse(store.get(k)); } catch (e) { return null; } };
@@ -2066,9 +2069,12 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
+  esc, ic, avaArt, toast, store, profile, siteBase, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; warmNet(); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
+// a friend's "add me" link (#add=6R2BTV): Friends opens with their code filled in (after signing in, if needed)
+{ const m = /[#&]add=([0-9A-Za-z]{4,12})/.exec(location.hash || '');
+  if (m) { UI.addCode = m[1].toUpperCase(); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // Store apps (Capacitor): Android's back button closes a sheet or goes back a screen instead of closing the game;
 // in a game it opens the game menu (on the final table, the results), and only on the main menu does it leave the app.
 { const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;

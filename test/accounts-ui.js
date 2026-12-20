@@ -272,6 +272,30 @@ const NATIVE = () => {
     ok(pg.errs.length === 0, 'no page errors with notices ' + JSON.stringify(pg.errs));
   }
 
+  // ---- sharing a friend code: WhatsApp-ready text (bold name, code alone in monospace, an add link) and a banner picture
+  {
+    const SHARE = () => { window.__shared = null; navigator.canShare = (d) => !!(d && d.files); navigator.share = async (d) => { window.__shared = { text: d.text, files: (d.files || []).map((f) => ({ name: f.name, type: f.type, size: f.size })) }; }; };
+    const pg = await page('index.html?demo', SHARE);
+    await pg.tap('[data-act="goAcct"]'); await pg.fill('#acEmail', 'share@example.com'); await pg.tap('[data-act="acctSend"]'); await pg.waitForTimeout(250);
+    await pg.fill('#acCode', '123456'); await pg.tap('[data-act="acctVerify"]'); await pg.waitForTimeout(400);
+    await pg.fill('#acName', 'penguin'); await pg.check('#acAgree'); await pg.check('#acAge'); await pg.tap('[data-act="acctClaim"]'); await pg.waitForTimeout(600);
+    await pg.evaluate(() => { const L = window.__limpa; L.UI.screen = 'friends'; L.render(); }); await pg.waitForTimeout(200);
+    await pg.tap('[data-act="shareCode"]'); await pg.waitForTimeout(1500);
+    const sh = await pg.evaluate(() => window.__shared), code = await pg.evaluate(() => window.Account.profile.friend_code);
+    ok(sh && sh.text.includes('*penguin*') && sh.text.includes('\n```' + code + '```\n'), 'the message has the name in bold and the code alone on a line in monospace');
+    ok(sh && sh.text.includes('https://raghavsamodia1.github.io/limpa/#add=' + code), 'the message links to adding you on the public site (never localhost or the app\'s own address)');
+    ok(sh && sh.files.length === 1 && sh.files[0].type === 'image/jpeg' && sh.files[0].size > 20000 && sh.files[0].size < 400000, 'a banner picture goes with it ' + JSON.stringify(sh && sh.files));
+    // a friend opens the link on a fresh phone: sign in, then Friends with the code filled in
+    const pg2 = await page('index.html?demo#add=' + code);
+    await pg2.waitForTimeout(600);
+    ok(await pg2.has('#acEmail'), 'the add link asks a signed-out friend to sign in first');
+    await pg2.fill('#acEmail', 'otter@example.com'); await pg2.tap('[data-act="acctSend"]'); await pg2.waitForTimeout(250);
+    await pg2.fill('#acCode', '123456'); await pg2.tap('[data-act="acctVerify"]'); await pg2.waitForTimeout(400);
+    await pg2.fill('#acName', 'otter'); await pg2.check('#acAgree'); await pg2.check('#acAge'); await pg2.tap('[data-act="acctClaim"]'); await pg2.waitForTimeout(900);
+    ok(await pg2.evaluate((c) => window.__limpa.UI.screen === 'friends' && document.querySelector('#frIn').value === c, code), 'then Friends opens with the code filled in');
+    ok(pg.errs.length === 0 && pg2.errs.length === 0, 'no page errors sharing a code ' + JSON.stringify(pg.errs.concat(pg2.errs)));
+  }
+
   // ---- the sign-in link in Supabase's default email: the game opens with the session in the address
   {
     const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');

@@ -184,7 +184,7 @@
     }).join('');
     const p = a.profile;
     return screen('friends', `${top('Friends')}
-      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
+      <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" value="${esc(UI.addCode || '')}" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
       ${a.pushState === 'off' ? `<div class="frow pushrow"><span class="pic">${ic('bell')}</span><span class="ln"><b>Invite notices</b><small>Get a notice when a friend invites you, even with the app closed</small></span><button class="btn sm" data-act="pushOn">Turn on</button></div>`
         : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa's Breakfast, Notifications.</p>` : ''}
@@ -322,6 +322,7 @@
       if (L.isHost()) L.broadcastLobby(); else L.guestSend({ t: 'profile', ...L.profile(), uid: L.myUid() });
       return UI.G ? 'game' : 'room';
     }
+    if (UI.addCode) { Promise.resolve().then(() => A().beat()); return 'friends'; }   // came from a friend's "add me" link
     if (back !== 'lobby' || !UI.lobby) return 'me';
     const a = A(), solo = UI.lobby.seats.filter((x) => !x.bot);
     if (solo.length === 1 && a.profile) { solo[0].name = a.profile.username.slice(0, 14); if (a.profile.avatar) solo[0].avatar = a.profile.avatar; }
@@ -345,11 +346,59 @@
   const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
   async function busy(fn) { if (S.busy) return; S.busy = true; render(); try { await fn(); } finally { S.busy = false; render(); } }
   function joinRoom(code) { const L = H(); L.UI.inviteNow = null; if (L.UI.net) { L.toast('Leave this room first'); return; } L.UI.joinCode = code; L.joinRoom(code); }
+  // The message is written for WhatsApp, where most of it goes: *bold* name, the code alone on its own line in
+  // ```monospace``` (a long press on it picks just the code), and a link that opens Friends with the code filled in.
+  // A banner picture goes with it where the phone can share pictures from a web page.
+  const shareMsg = (p) => `Add me on Limpa's Breakfast 🃏\nName: *${p.username}*\nFriend code:\n\`\`\`${p.friend_code}\`\`\`\nOr tap to add me: ${H().siteBase()}#add=${p.friend_code}`;
   async function shareCode() {
     const p = A().profile; if (!p) return;
-    const text = `Add me on Limpa's Breakfast: my name is ${p.username}, friend code ${p.friend_code}.`;
-    try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { return; }
+    const text = shareMsg(p);
+    if (navigator.share) {
+      let files = null;
+      try { const f = await codeBanner(p); if (f && navigator.canShare && navigator.canShare({ files: [f] })) files = [f]; } catch (e) { /* text alone */ }
+      try { await navigator.share(files ? { files, text } : { text }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; if (files) { try { await navigator.share({ text }); return; } catch (e2) { return; } } return; }
+    }
     try { await navigator.clipboard.writeText(text); H().toast('Friend code copied'); } catch (e) { H().toast('Friend code ' + p.friend_code); }
+  }
+  // 1200 x 630 card: the player's picture and name, and the friend code big, in the app icon's colours
+  async function codeBanner(p) {
+    const W = 1200, Hh = 630, c = document.createElement('canvas'); c.width = W; c.height = Hh;
+    const g = c.getContext('2d'); if (!g || !c.toBlob) return null;
+    try { await Promise.all(['600 80px Fraunces', '800 80px Figtree', '600 40px Figtree'].map((f) => document.fonts.load(f))); } catch (e) {}
+    const bg = g.createRadialGradient(W * .3, Hh * .45, 40, W * .45, Hh * .5, W * .75);
+    bg.addColorStop(0, '#C8325E'); bg.addColorStop(.65, '#7E1A47'); bg.addColorStop(1, '#4A0F2E');
+    g.fillStyle = bg; g.fillRect(0, 0, W, Hh);
+    g.save(); g.globalAlpha = .07; g.fillStyle = '#FFC98A';
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, b = a + Math.PI / 22; g.beginPath(); g.moveTo(270, 315); g.lineTo(270 + 1400 * Math.cos(a), 315 + 1400 * Math.sin(a)); g.lineTo(270 + 1400 * Math.cos(b), 315 + 1400 * Math.sin(b)); g.closePath(); g.fill(); }
+    g.restore();
+    const glow = g.createRadialGradient(270, 315, 10, 270, 315, 260); glow.addColorStop(0, 'rgba(255,244,200,.55)'); glow.addColorStop(1, 'rgba(255,176,112,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, 600, Hh);
+    // the player's picture (their breakfast character), in a cream ring
+    const pic = await new Promise((res) => {
+      const svg = root.LimpaAvatars && root.LimpaAvatars.has(p.avatar) ? root.LimpaAvatars.html(p.avatar).replace('<svg ', '<svg width="512" height="512" ') : '';
+      if (!svg) return res(null);
+      const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+    g.fillStyle = '#FFF8EE'; g.beginPath(); g.arc(270, 315, 166, 0, Math.PI * 2); g.fill();
+    if (pic) { g.save(); g.beginPath(); g.arc(270, 315, 152, 0, Math.PI * 2); g.clip(); g.drawImage(pic, 118, 163, 304, 304); g.restore(); }
+    // words
+    const x = 510; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#FFE2BE'; g.font = '600 38px Figtree, sans-serif'; g.fillText("Add me on Limpa's Breakfast", x, 150);
+    g.fillStyle = '#FFFFFF'; g.font = '600 88px Fraunces, Georgia, serif';
+    let name = p.username; while (g.measureText(name).width > W - x - 60 && name.length > 3) name = name.slice(0, -2) + '…';
+    g.fillText(name, x, 250);
+    g.fillStyle = '#FFE2BE'; g.font = '600 34px Figtree, sans-serif'; g.fillText('Friend code', x, 345);
+    // the code on a cream card, letters spaced out so it reads at a glance
+    const code = String(p.friend_code); g.font = '800 92px Figtree, sans-serif';
+    const gap = 14, ws = [...code].map((ch) => g.measureText(ch).width), tw = ws.reduce((s, w) => s + w, 0) + gap * (code.length - 1);
+    const bx = x, by = 370, bw = tw + 72, bh = 132, r = 26;
+    g.fillStyle = 'rgba(42,6,25,.35)'; g.beginPath(); g.roundRect ? g.roundRect(bx, by + 10, bw, bh, r) : g.rect(bx, by + 10, bw, bh); g.fill();
+    g.fillStyle = '#FFF8EE'; g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, r) : g.rect(bx, by, bw, bh); g.fill();
+    g.fillStyle = '#7E1A47'; let cx = bx + 36; [...code].forEach((ch, i) => { g.fillText(ch, cx, by + 100); cx += ws[i] + gap; });
+    g.fillStyle = '#FFD58A'; g.font = '600 30px Figtree, sans-serif'; g.fillText('Friends > Add, then type the code', x, 568);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/jpeg', .9));
+    return blob ? new File([blob], `limpa-friend-${code}.jpg`, { type: 'image/jpeg' }) : null;
   }
   const RESULT = { requested: 'Request sent', accepted: 'You are now friends', pending: 'Already asked, waiting for them', already: 'Already friends', self: "That's you", not_found: 'No one by that name or code', slow_down: 'Too many requests today' };
 
@@ -359,7 +408,7 @@
       case 'goAcct': { const from = el && el.dataset.from; UI.acct = null; S.ret = UI.screen === 'lobby' && from === 'ranked' ? 'lobby' : UI.screen === 'room' && from === 'room' && UI.net ? 'room' : null; go(a.state === 'in' ? 'me' : 'acct'); return true; }
       case 'goMe': S.hist = null; S.duos = null; go(a.state === 'in' ? 'me' : 'acct'); return true;
       case 'goBoard': if (a.state !== 'in') { go('acct'); return true; } S.board = {}; go('board'); return true;
-      case 'goFriends': if (a.state !== 'in') { go('acct'); return true; } a.beat().then(render); go('friends'); return true;
+      case 'goFriends': if (a.state !== 'in') { if (UI.addCode) L.toast('Sign in to add your friend'); go('acct'); return true; } a.beat().then(render); go('friends'); return true;
       case 'goSettings': go('settings'); return true;
       case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
@@ -411,7 +460,7 @@
       case 'renameDo': { const v = val('rnIn').trim(); busy(async () => { try { await a.update({ username: v }); L.store.set('name', v.slice(0, 14)); UI.modal = null; } catch (e) { UI.modal = { type: 'rename', msg: a.say(e) }; } }); return true; }
       case 'boardTab': S.tab = el.dataset.tab; render(); return true;
       case 'shareCode': shareCode(); return true;
-      case 'frAdd': { const h = val('frIn').trim(); if (!h) return true; busy(async () => { try { L.toast(RESULT[await a.addFriend(h)] || 'Done'); } catch (e) { L.toast(a.say(e)); } }); return true; }
+      case 'frAdd': { const h = val('frIn').trim(); if (!h) return true; UI.addCode = null; busy(async () => { try { L.toast(RESULT[await a.addFriend(h)] || 'Done'); } catch (e) { L.toast(a.say(e)); } }); return true; }
       case 'frAccept': a.respond(el.dataset.u, true).then(() => { L.toast('You are now friends with ' + el.dataset.u, 'good'); render(); }).catch((e) => L.toast(a.say(e))); return true;
       case 'frDecline': a.respond(el.dataset.u, false).then(render).catch((e) => L.toast(a.say(e))); return true;
       case 'frCard': S.friend = el.dataset.u; UI.modal = { type: 'friend' }; render(); return true;
@@ -453,6 +502,7 @@
       if ((what === 'profile' || what === 'signedIn') && a.state === 'in' && a.profile) {
         const L = H(); if (L.store.get('name') !== a.profile.username) L.store.set('name', a.profile.username);
         if (a.profile.avatar && L.store.get('avatar') !== a.profile.avatar) L.store.set('avatar', a.profile.avatar);
+        if (UI.addCode && UI.screen !== 'friends') { setTimeout(() => act('goFriends'), 300); }
       }
       // signed in from the link in the email: pick a name, or welcome back
       if (what && what.linkIn) { if (what.linkIn === 'name') { UI.acct = { step: 'name', msg: '' }; go('acct'); } else { H().toast('Welcome back, ' + a.profile.username, 'good'); go('me'); } return; }
@@ -462,6 +512,8 @@
       if ((what && what.rated) || (what && what.invite) || ['menu', 'friends', 'me', 'settings', 'acct'].includes(UI.screen)) render();
     });
     a.init();
+    // opened from a friend's "add me" link: straight to Friends with their code filled in (or sign in first)
+    if (H().UI.addCode) setTimeout(() => act('goFriends'), 500);
   }
 
   root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, _S: S };
