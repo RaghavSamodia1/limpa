@@ -120,3 +120,10 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - Look: deep raspberry radial (#C8325E→#7E1A47→#4A0F2E, as the icon) with faint rays; gold uppercase kicker (#FFD58A); cream Fraunces headline, gold italic for the key word; the screen in a dark phone frame with a 9:41 status bar and island; 3–4 playing cards and food avatars floating at the edges.
 - Captures swap in a stylesheet with a 54px top safe area, so screen titles sit below the island like on a real iPhone.
 - Keep decor on the frame's outer edge: it must never cover a button, score or label (check each screen after moving anything in `DECOR`).
+
+## Added 21 Dec 2026 (table rules, 3v3, micro-motion)
+- New game table: felt in the table colour inside a 6 px rim of the chosen card back (`var(--back)`), a soft bevel (`::before`) and a dashed stitched line (`::after`); partner lines at half strength; the team plate in the middle is a double-bordered card. Seat chips are light (`#FFF8F1`, inset line), the computer icon in `--wild`, the person icon in the accent; names on white with a team-tinted outline.
+- 6 seats: `.ntable.n6` with `.tri` (two crossing triangles in the team colours) and positions t, tl, tr, bl, br, b.
+- Rules card (`.rulecard`): a place card with a mini seat-dot table (`.rc-mini`), the title (Fraunces) and one line; amber double edge when not classic. One line on 4-inch phones.
+- Table rules sheet (`.modal.house`): option cards (`.hs-opt`), steppers (`.stp`, the number bumps), going-out tiles (`.hs-tiles`: gold for pure), a switch row, "Classic" tags (`.hs-cl`).
+- Micro-motion (`FX` in `js/app.js`): `.fx-thumb` (the selected pill slides from the old option, 300 ms), `fx-sw` (switch spring, diamond on the on-track), `fx-pop` (chips and steppers), `fx-in` (screen entry stagger, at most 12 items), `fx-seat` (New game seats), `.n.up`/`.n.down` (score bump). All off under `prefers-reduced-motion` and the app's Reduce motion.

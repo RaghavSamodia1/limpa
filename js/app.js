@@ -156,22 +156,28 @@ function drawToasts() {
 }
 
 /* ---------------- lobby & game flow ---------------- */
+// House rules (22 Dec 2026): the last ones used on this phone are kept for the next game
+const savedRules = () => E.makeRules(readJSON('rules') || {});
+const botSeat = (i) => ({ name: BOT_NAMES[i - 1] || 'Computer', avatar: AVATARS[i % AVATARS.length], bot: true });
 function newLobby() {
-  return {
-    gameId: genId(), teamNames: ['Bhujia','Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
-    seats: [
-      { name:(store.get('name') || 'You').slice(0, 14), avatar:profile().avatar, bot:false },
-      { name:BOT_NAMES[0], avatar:'🍳', bot:true },
-      { name:BOT_NAMES[1], avatar:'☕', bot:true },
-      { name:BOT_NAMES[2], avatar:'🥐', bot:true },
-    ],
-  };
+  const rules = savedRules();
+  return fitSeats({
+    gameId: genId(), teamNames: ['Bhujia','Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off', rules,
+    seats: [{ name:(store.get('name') || 'You').slice(0, 14), avatar:profile().avatar, bot:false }],
+  });
+}
+// 4 or 6 seats as the rules say: new seats go to the computer; when seats go, the last ones leave
+function fitSeats(L) {
+  const n = E.makeRules(L.rules).players;
+  while (L.seats.length < n) L.seats.push(botSeat(L.seats.length));
+  L.seats.length = n;
+  return L;
 }
 
 function startGame() {
   const L = UI.lobby;
   stopBot(); dropLocal('Your unfinished ranked game counted as a loss');   // a game saved on this phone and never picked up again
-  UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, seats:L.seats.map((s)=>({...s, level:L.level})) });
+  UI.G = E.createGame({ gameId:L.gameId, teamNames:L.teamNames, rules:L.rules, seats:L.seats.map((s)=>({...s, level:L.level})) });
   UI.G.startedAt = Date.now();                 // with gameId: names this game for the rating server
   UI.G.ranked = isRanked(L, false);            // ranked: rated, no move help. Practice: neither
   saveLocal(); countStart();
@@ -194,7 +200,7 @@ function saveLocal() {
   const G = UI.G; if (UI.net || !G) return;
   store.set('local', G.phase === 'over' ? '' : JSON.stringify({ G, lobby: UI.lobby, viewer: UI.viewer, at: Date.now() }));
 }
-const savedLocal = () => { const s = readJSON('local'); return s && s.G && s.G.v === 1 && Array.isArray(s.G.seats) && s.G.seats.length === 4 && s.G.phase !== 'over' ? s : null; };
+const savedLocal = () => { const s = readJSON('local'); return s && s.G && s.G.v === 1 && Array.isArray(s.G.seats) && [4, 6].includes(s.G.seats.length) && s.G.phase !== 'over' ? s : null; };
 const localFresh = (s) => Date.now() - (s.at || 0) < LOCAL_MS;
 function dropLocal(why) {                     // the saved game is over for good; a ranked one counts as a loss
   const s = savedLocal(); store.set('local', '');
@@ -219,7 +225,7 @@ function runSpinner(G) {
   const iv = setInterval(() => {
     if (gone()) { clearInterval(iv); return; }
     if (!UI.modal || UI.modal.type !== 'spin') UI.modal = { type:'spin', seat:0 };
-    ticks++; i = (i + 1) % 4; UI.modal.seat = i;
+    ticks++; i = (i + 1) % G.seats.length; UI.modal.seat = i;
     if (ticks >= total) { clearInterval(iv); UI.modal.seat = G.turn; UI.modal.done = true; render();
       setTimeout(() => { if (gone()) return; UI.modal = null; UI.spinning = false; onTurnChange(); render(); }, 1100);
       return; }
@@ -447,7 +453,7 @@ const UID_RE = /^[0-9a-f-]{36}$/;
 const myUid = () => (window.Account && Account.state === 'in' && Account.session && UID_RE.test(Account.session.uid || '') ? Account.session.uid : null);
 function publicLobby() {
   const L = UI.lobby;
-  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, ranked: !!L.ranked, started: !!UI.G, seats: L.seats.map((s, i) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined, uid: s.bot ? null : i === 0 ? myUid() : s.uid || null })) };
+  return { code: UI.net.code, teamNames: L.teamNames, level: L.level, ranked: !!L.ranked, rules: E.makeRules(L.rules), started: !!UI.G, seats: L.seats.map((s, i) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, joined: !!s.joined, uid: s.bot ? null : i === 0 ? myUid() : s.uid || null })) };
 }
 function broadcastLobby() {
   const N = UI.net; if (!isHost()) return;
@@ -479,16 +485,17 @@ function createRoom(resume, ready) {
   const pf = profile();
   if (!resume) count('room_host', '');
   const L = resume ? resume.lobby : {
-    gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off',
+    gameId: genId(), teamNames: ['Bhujia', 'Kachori'], level: (['easy', 'smart', 'expert'].includes(store.get('level')) ? store.get('level') : 'expert'), ranked: store.get('ranked') !== 'off', rules: savedRules(),
     seats: [
       { name: pf.name, avatar: pf.avatar, bot: false, joined: true },
-      { name: BOT_NAMES[0], avatar: '🍳', bot: true },
+      botSeat(1),
       { name: 'Open seat', avatar: '🍽️', bot: false, joined: false },
-      { name: BOT_NAMES[2], avatar: '🥐', bot: true },
+      botSeat(3),
     ],
   };
+  if (!resume) fitSeats(L);
   UI.lobby = L;
-  const N = UI.net = { role: 'host', code: L.gameId, status: 'connecting', error: '', peers: {}, last: {}, seq: 0, tokens: resume ? resume.tokens : [null, null, null, null] };
+  const N = UI.net = { role: 'host', code: L.gameId, status: 'connecting', error: '', peers: {}, last: {}, seq: 0, tokens: resume ? resume.tokens : L.seats.map(() => null) };
   if (resume && resume.G) {                       // picking a game back up after the page was closed or reloaded
     UI.G = resume.G; UI.viewer = 0; resetDeckSeen(); UI.screen = 'game'; UI.tilt = TILT0; UI.order = {}; UI.sel.clear(); UI.modal = null;
     UI.G.seats.forEach((st, i) => { if (i > 0 && !st.bot) st.away = Date.now(); });
@@ -532,7 +539,7 @@ function hostMessage(key, msg) {
   }
 }
 function hostBuzz(from, to) {
-  const N = UI.net, G = UI.G; if (!isHost() || !G || !(to >= 0 && to < 4) || to === from || G.seats[to].bot) return;
+  const N = UI.net, G = UI.G; if (!isHost() || !G || !(to >= 0 && to < G.seats.length) || to === from || G.seats[to].bot) return;
   const now = Date.now(); if (now - (N.lastBuzz || 0) < 4000) return; N.lastBuzz = now;
   const name = G.seats[from].name;
   if (to === 0) { ringBuzz(name); return; }
@@ -608,7 +615,7 @@ function startOnlineGame() {
   const L = UI.lobby;
   if (L.seats.some((s) => !s.bot && !s.joined)) { toast('Still waiting for everyone to join.', 'err'); return; }
   stopBot();
-  UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
+  UI.G = E.createGame({ gameId: L.gameId, teamNames: L.teamNames, rules: L.rules, seats: L.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: !!s.bot, level: L.level })) });
   UI.G.startedAt = Date.now(); UI.G.ranked = isRanked(L, true);    // guests get this flag with the game state
   countStart();
   UI.screen = 'game'; UI.tilt = TILT0; UI.sel.clear(); UI.order = {}; UI.modal = null; UI.cover = null; UI.deadline = null; UI.deadlineKey = null;
@@ -680,7 +687,7 @@ function guestMessage(m) {
   else if (m.t === 'full') leaveRoom(m.reason === 'started' ? 'That game has already started.' : 'That room is full.', true);
   else if (m.t === 'bye') leaveRoom('The host closed the room.', true);
 }
-const lobbyFrom = (pl) => ({ gameId: pl.code, teamNames: pl.teamNames, level: pl.level, ranked: !!pl.ranked, seats: pl.seats });
+const lobbyFrom = (pl) => ({ gameId: pl.code, teamNames: pl.teamNames, level: pl.level, ranked: !!pl.ranked, rules: E.makeRules(pl.rules), seats: pl.seats });
 function inflate(red, seat) {
   const dummy = (tag, n) => Array.from({ length: n }, (_, k) => ({ id: tag + k, s: '?', r: 0 }));
   const G = red;
@@ -929,8 +936,8 @@ function playFlights(before) {
   if (before.viewer !== UI.viewer) return;     // the phone was passed: a different hand is on screen, nothing moved
   let src = null;
   if (actor && actor.seat !== UI.viewer) {
-    const k = (actor.seat - UI.viewer + 4) % 4;
-    const fan = app.querySelector('.fan-' + (k === 1 ? 'l' : k === 2 ? 't' : 'r'));
+    const n = UI.G ? UI.G.seats.length : 4, k = (actor.seat - UI.viewer + n) % n;
+    const fan = n === 6 ? app.querySelector(`.seat[data-seat="${actor.seat}"] .sava`) : app.querySelector('.fan-' + (k === 1 ? 'l' : k === 2 ? 't' : 'r'));
     if (fan) { const r = fan.getBoundingClientRect(); src = { cx: r.left, cy: r.top, pw: UI.M ? UI.M.W * .1 : 40, tilt: UI.tilt, rot: 0 }; }
   }
   const pile = (zz) => zz === 'top' || zz === 'hist';
@@ -1097,6 +1104,48 @@ function fitPiles() {
 
 /* ---------------- render ---------------- */
 let lastScreen = '';
+/* ---------------- micro-motion (Raghav, 21 Dec 2026: "induce micro animation throughout, also settings") ----------------
+   Every tap redraws the screen, so a control that changed is a new element with no past to transition from. FX notes
+   what was tapped (and where a group's selected pill sat) just before the action, and after the redraw replays the change
+   on the new element: the pill slides to its new place, a switch's knob travels, a chip pops. A screen that opens lists
+   its rows in, one after another. All of it is off with reduced motion. */
+const FX = {
+  GROUPS: '.segs,.views',
+  key(el) { return el.tagName.toLowerCase() + Object.keys(el.dataset).map((k) => `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${CSS.escape(el.dataset[k])}"]`).join(''); },
+  take(el) {
+    if (REDUCED || !el || !el.dataset.act) return null;
+    const o = { key: FX.key(el), at: Date.now() }, g = el.closest(FX.GROUPS);
+    if (g) { const on = g.querySelector('.on'); o.gi = [...app.querySelectorAll(FX.GROUPS)].indexOf(g); if (on && on !== el) o.from = on.getBoundingClientRect(); }
+    return o;
+  },
+  play(o) {
+    if (!o || Date.now() - o.at > 1500) return;
+    let el = null; try { el = app.querySelector(o.key); } catch (e) {}
+    if (o.from && o.gi >= 0) {                                    // the selected pill slides over from where it was
+      const g = app.querySelectorAll(FX.GROUPS)[o.gi], on = g && g.querySelector('.on');
+      if (on) {
+        const gr = g.getBoundingClientRect(), to = on.getBoundingClientRect(), cs = getComputedStyle(on);
+        const ghost = document.createElement('i'); ghost.className = 'fx-thumb';
+        Object.assign(ghost.style, { left: to.left - gr.left + 'px', top: to.top - gr.top + 'px', width: to.width + 'px', height: to.height + 'px',
+          background: cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor, borderRadius: cs.borderRadius, boxShadow: cs.boxShadow });
+        g.classList.add('fx-sliding'); on.classList.add('fx-under'); g.appendChild(ghost);
+        const a = ghost.animate([{ transform: `translateX(${o.from.left - to.left}px)`, width: o.from.width + 'px' }, { transform: 'none', width: to.width + 'px' }],
+          { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
+        a.onfinish = a.oncancel = () => { ghost.remove(); on.classList.remove('fx-under'); g.classList.remove('fx-sliding'); };
+      }
+    }
+    if (!el) return;
+    if (el.matches('.row[aria-pressed]')) el.classList.add('fx-sw');                     // a switch flips
+    else if (el.matches('.mode,.avaopt,.hs-opt,.vchip,.toggle,.stp')) el.classList.add('fx-pop');
+  },
+  // a screen that just opened: its rows and cards come in one after another (at most 12, so it is over in ~0.4 s)
+  enter() {
+    if (REDUCED) return;
+    const list = [...app.querySelectorAll(':scope > .screen:not(.game) :is(.sh,.rows,.rulecard,.skill,.lboard,.stats4,.hero-ic,.sharerow,.codebox,.btn.big,.lobby-foot)')].slice(0, 12);
+    list.forEach((e, i) => { e.style.setProperty('--fi', i); e.classList.add('fx-in'); });
+    app.querySelectorAll(':scope > .screen .nseat').forEach((e, i) => { e.style.setProperty('--fi', i); e.classList.add('fx-seat'); });
+  },
+};
 function render(carry) {
   if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); }   // which screens get used (js/metrics.js)
   const before = carry ? carry.before : snapshot();
@@ -1122,6 +1171,8 @@ function render(carry) {
   const fa = document.activeElement, fk = UI.refocus || (fa && fa !== app && app.contains(fa) && !fa.matches('input, textarea, select') ? focusKey(fa) : '');
   UI.refocus = null;
   app.innerHTML = html;
+  if (UI.fx) { FX.play(UI.fx); UI.fx = null; }
+  if (UI.screen !== UI.fxScreen) { UI.fxScreen = UI.screen; FX.enter(); }
   const sheetOpen = !!app.querySelector(':scope > .ov');         // while a sheet is open, what's behind it can't be tabbed to or read
   for (const c of app.children) if (!c.classList.contains('ov')) c.inert = sheetOpen;
   if (fk && !sheetOpen) { const f = app.querySelector(fk); if (f && !f.disabled) f.focus({ preventScroll: true }); }   // keyboard focus survives the redraw
@@ -1178,7 +1229,7 @@ function renderMenu() {
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
       <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
-      <p class="sub">A team card game for four. Play on this phone, against the computer, or online with friends.</p>
+      <p class="sub">A team card game for four or six. Play on this phone, against the computer, or online with friends.</p>
     </header>
     <div class="menu-col">
       ${resumeButtons()}
@@ -1224,7 +1275,7 @@ function renderRoom() {
   if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
   // The same table as New game (Raghav, 14 Dec 2026: Open Items 14): your seat at the bottom, your partner opposite.
   // Under each seat a chip in the New game style says who sits there; on the host's phone it is the button that changes it.
-  const me = host || !(N.mySeat >= 0 && N.mySeat < 4) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
+  const me = host || !(N.mySeat >= 0 && N.mySeat < L.seats.length) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
   const seat = (i) => {
     const sp = L.seats[i], mine = i === me, open = !sp.bot && !sp.joined && i > 0;
     const ava = mine ? `<button class="ava big" data-act="avaPick" data-seat="me" aria-label="Change your picture">${avaArt(sp.avatar)}</button>`
@@ -1245,13 +1296,14 @@ function renderRoom() {
   const share = shareRow(N.code);
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
+      ${ruleCard(L)}
       ${matchPicker(L, true, true)}
       ${levelPicker(L, L.seats.some((s) => s.bot))}
       <div class="lobby-foot room-foot"><button class="btn big" data-act="startRoom" ${waiting || N.status === 'error' ? 'disabled' : ''}>${waiting ? 'Waiting for ' + waiting + ' more' : ic('play', 'fill') + 'Start game'}</button></div>`;
-  else foot = `${matchPicker(L, true, false)}<div class="lobby-foot room-foot"><p class="waitnote">Waiting for the host to start…</p></div>`;
+  else foot = `${ruleCard(L)}${matchPicker(L, true, false)}<div class="lobby-foot room-foot"><p class="waitnote">Waiting for the host to start…</p></div>`;
   // Back sits top left as on New game, so Start gets the whole bottom bar; closing asks first once someone has joined
   const back = `<button class="iconbtn roomback" data-act="roomBack" aria-label="${host ? 'Close room' : 'Leave room'}">${ic('back')}</button>`;
-  const table = seatTable(seat, `${teamNameIn(0, L, host)}<span class="vs">vs</span>${teamNameIn(1, L, host)}`, me);
+  const table = seatTable(seat, `${teamNameIn(0, L, host)}<span class="vs">vs</span>${teamNameIn(1, L, host)}`, me, L.seats.length);
   return `<div class="screen room-screen"><div class="room"></div>${back}${head}${host ? share : ''}${table}${foot}</div>`;
 }
 
@@ -1259,12 +1311,19 @@ function renderRoom() {
 // Lines in each team's colour join partners, so "teammates sit opposite" needs no sentence (Raghav, 12 Dec 2026).
 // seat(i) returns the inside of one seat; centre is what sits in the middle of the table.
 const SEAT_POS = ['b', 'l', 't', 'r'];
+// six seats (3 v 3): you at the bottom, then round the table clockwise; partners at the top corners, so each team's
+// lines make a triangle and the two triangles cross
+const SEAT_POS6 = ['b', 'bl', 'tl', 't', 'tr', 'br'];
 // me turns the table so that seat sits at the bottom (the online room on a guest's phone); the partner lines swap
 // colours with it, as the line from bottom to top then joins the other team.
-function seatTable(seat, centre, me = 0) {
-  return `<div class="ntable"><div class="felt ${me % 2 ? 'sw' : ''}" aria-hidden="true"><i class="pline v"></i><i class="pline h"></i></div>
+function seatTable(seat, centre, me = 0, n = 4) {
+  const lines = n === 6
+    ? `<svg class="tri" viewBox="0 0 100 100" preserveAspectRatio="none"><polygon class="t${me % 2}" points="50,90 16,26 84,26"/><polygon class="t${1 - me % 2}" points="16,74 50,10 84,74"/></svg>`
+    : '<i class="pline v"></i><i class="pline h"></i>';
+  const pos = n === 6 ? SEAT_POS6 : SEAT_POS;
+  return `<div class="ntable n${n}"><div class="felt ${me % 2 ? 'sw' : ''}" aria-hidden="true">${lines}</div>
     <div class="tcentre">${centre}</div>
-    ${[0, 1, 2, 3].map((i) => `<div class="nseat pos-${SEAT_POS[(i - me + 4) % 4]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
+    ${Array.from({ length: n }, (_, i) => `<div class="nseat pos-${pos[(i - me + n) % n]} t${i % 2}">${seat(i)}</div>`).join('')}</div>`;
 }
 const LEVEL_NOTE = { easy: 'relaxed, misses chances. Good to learn on.', smart: 'solid, builds melds, watches the pile.', expert: 'plans turns ahead. Hard to beat.' };
 // No heading over the two pickers: with Ranked/Practice added they did not fit above the Play bar on an iPhone.
@@ -1280,6 +1339,8 @@ function levelPicker(L, on) {
 const acctIn = () => !!(window.Account && Account.configured && Account.state === 'in');
 function matchState(L, online) {
   if (!window.Account || !Account.configured) return { show: false };
+  const R = E.makeRules(L.rules);                 // ratings are for the classic 2 v 2 game only (the server rates 4 seats)
+  if (R.players !== 4 || !E.isStandard(R)) return { show: true, can: false, why: (R.players === 6 ? '6 players' : 'House rules') + ': practice only, not rated.' };
   if (online) return { show: true, can: true };
   const people = L.seats.filter((s) => !s.bot).length;
   if (people !== 1) return { show: true, can: false, why: people ? people + ' people sharing this phone: practice only.' : 'Four computers, nobody to rate: practice only.' };
@@ -1316,12 +1377,70 @@ function renderLobby() {
   const bots = L.seats.some((s) => s.bot), people = L.seats.filter((s) => !s.bot).length;
   return `<div class="screen lobby"><div class="room"></div>
     <header class="topbar"><button class="iconbtn" data-act="home" aria-label="Back">${ic('back')}</button><h1>New game</h1><span class="tb-sp"></span></header>
-    ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`)}
+    ${seatTable(seat, `${teamNameIn(0, L, true)}<span class="vs">vs</span>${teamNameIn(1, L, true)}`, 0, L.seats.length)}
+    ${ruleCard(L)}
     ${matchPicker(L, false, true)}
     ${levelPicker(L, bots)}
     <div class="lobby-foot">${people > 1 && !matchState(L, false).show ? `<p class="passnote">${ic('users')}${people} people on this phone: pass it when it's their turn.</p>` : ''}
       <button class="btn big" data-act="play" ${ready ? '' : 'disabled'}>${ic('play', 'fill')}Play</button></div>
   </div>`;
+}
+/* ---------------- House rules (Raghav, 21 Dec 2026) ----------------
+   "Add a option for 6 players: 3 decks instead of 2, melds of 9 not 7. Show requirements for the current one (one pure,
+   one impure), give options to change. Option to disable the extra deck coming to the draw pile." A card on New game
+   says the table's rules in one line and opens this sheet. Only the classic 2 v 2 game is rated. */
+const outLine = (R) => { const more = R.outMelds - R.outPure;
+  return R.outPure && more ? R.outPure + ' pure + ' + more + ' more' : R.outPure ? R.outPure + ' pure' : more + ' meld' + (more > 1 ? 's' : ''); };
+const rulesTitle = (R) => (E.isStandard(R) ? 'Classic' : 'House rules') + ' · ' + (R.players === 6 ? '3 v 3' : '2 v 2');
+const rulesLine = (R) => `Melds of ${R.completeAt} · Out: ${outLine(R)}${R.deckToCentre ? '' : ' · Decks stay out'}`;
+function ruleCard(L) {
+  const R = E.makeRules(L.rules), edit = !isGuest();
+  return `<button class="rulecard ${E.isStandard(R) ? '' : 'house'}" data-act="house" aria-label="${esc(rulesTitle(R) + '. ' + rulesLine(R) + '. ' + (edit ? 'Change the rules' : 'See the rules'))}">
+    <span class="rc-mini n${R.players}" aria-hidden="true">${Array.from({ length: R.players }, (_, i) => `<i class="t${i % 2}"></i>`).join('')}</span>
+    <span class="rc-t"><b>${esc(rulesTitle(R))}</b><small>${esc(rulesLine(R))}</small></span>
+    <span class="rc-go" aria-hidden="true">${edit ? 'Change' : 'View'}${ic('chev')}</span></button>`;
+}
+function houseHTML(M) {
+  const L = UI.lobby, R = E.makeRules(L.rules), edit = !isGuest(), B = M.bump || '';
+  const C = R.players === 6 ? E.RULES6 : E.RULES4, pure = R.outPure, more = R.outMelds - R.outPure;
+  const seats = (n) => `<span class="hs-seats n${n}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="t${i % 2}"></i>`).join('')}</span>`;
+  const players = [4, 6].map((n) => { const on = R.players === n, D = n === 6 ? E.RULES6 : E.RULES4;
+    return `<button class="hs-opt ${on ? 'on' : ''}" data-act="hPlayers" data-n="${n}" aria-pressed="${on}" ${edit ? '' : 'disabled'}>${seats(n)}<b>${n} players</b><small>${n / 2} v ${n / 2} · ${D.decks} decks · ${D.handSize} cards each</small></button>`; }).join('');
+  const step = (k, v, lo, hi, what) => `<span class="hs-step" role="group" aria-label="${what}">
+      <button class="stp" data-act="hStep" data-k="${k}" data-d="-1" aria-label="Fewer ${what}" ${edit && lo ? '' : 'disabled'}>${ic('minus')}</button>
+      <b class="hs-n ${B === k ? 'bump' : ''}">${v}</b>
+      <button class="stp" data-act="hStep" data-k="${k}" data-d="1" aria-label="More ${what}" ${edit && hi ? '' : 'disabled'}>${ic('plus')}</button></span>`;
+  const classic = (v, c) => (v === c ? '<em class="hs-cl">Classic</em>' : `<em class="hs-cl off">Classic ${c}</em>`);
+  const cards = `<span class="hs-cards" aria-hidden="true">${Array.from({ length: R.completeAt }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`;
+  const tiles = `<span class="hs-tiles" aria-hidden="true">${'<i class="p">Pure</i>'.repeat(pure)}${'<i>Pure or impure</i>'.repeat(more)}</span>`;
+  const deckNote = R.deckToCentre ? 'When the centre runs out, an unclaimed deck is shuffled in. That team gets −100 and can\'t go out.'
+    : 'Unclaimed decks stay out. When the centre runs out, the next turn is the last. Never claimed: −100.';
+  return `<div class="ov"><div class="modal sheet house" role="dialog" aria-label="Table rules">
+    <div class="hs-head"><h2>Table rules</h2><button class="iconbtn" data-act="close" aria-label="Close">${ic('x')}</button></div>
+    <p class="hs-sub">${edit ? 'For this table. Only the classic 2 v 2 game is rated.' : 'Set by the host.'}</p>
+    <h3 class="hs-h">Players</h3><div class="hs-opts">${players}</div>
+    <h3 class="hs-h">A meld is complete at</h3>
+    <div class="hs-row">${cards}<span class="hs-val">${step('completeAt', R.completeAt, R.completeAt > 5, R.completeAt < 10, 'cards per meld')}<small>cards ${classic(R.completeAt, C.completeAt)}</small></span></div>
+    <h3 class="hs-h">To go out, your team needs</h3>
+    <div class="hs-out">${tiles}
+      <div class="hs-line"><span>Pure melds<small>No wildcard</small></span>${step('outPure', pure, pure > 0 && pure + more > 1, pure + more < 4, 'pure melds')}</div>
+      <div class="hs-line"><span>More melds<small>Pure or impure</small></span>${step('outMore', more, more > 0 && pure + more > 1, pure + more < 4, 'other melds')}</div>
+      <p class="hs-fixed">${ic('check')}Plus its extra deck claimed, and one of its cards melded. ${R.outMelds === C.outMelds && pure === C.outPure ? '<em class="hs-cl">Classic</em>' : `<em class="hs-cl off">Classic: ${outLine(C)}</em>`}</p></div>
+    <h3 class="hs-h">Extra decks</h3>
+    <div class="rows"><button class="row" data-act="hDecks" aria-pressed="${R.deckToCentre}" ${edit ? '' : 'disabled'}>${ic('deck')}<span class="rl">Go into the centre stack<small>${deckNote}</small></span><span class="sw" aria-hidden="true"></span></button></div>
+    <div class="hs-foot">${edit && !E.isStandard(R) ? `<button class="btn ghost sm" data-act="hReset">Back to classic</button>` : '<span></span>'}<button class="btn sm" data-act="close">Done</button></div>
+  </div></div>`;
+}
+// A change to the table's rules: a new table size starts from that size's classic rules (the extra-deck switch stays)
+function setRules(patch, bump) {
+  const L = UI.lobby; if (!L || isGuest()) return;
+  const cur = E.makeRules(L.rules);
+  const next = patch.players && patch.players !== cur.players ? E.makeRules({ players: patch.players, deckToCentre: cur.deckToCentre }) : E.makeRules(Object.assign({}, cur, patch));
+  if (isHost() && L.seats.slice(next.players).some((s) => s.joined)) { toast('Someone is in seat 5 or 6. Remove them first.', 'err'); return; }
+  L.rules = next; fitSeats(L); store.set('rules', JSON.stringify(next));
+  if (isHost()) broadcastLobby();
+  if (UI.modal) UI.modal.bump = bump || '';
+  render(); if (UI.modal) UI.modal.bump = '';
 }
 function renderAvaPick(M) {
   const cur = M.seat === 'me' ? profile().avatar : UI.lobby && UI.lobby.seats[M.seat] ? UI.lobby.seats[M.seat].avatar : '';
@@ -1355,12 +1474,14 @@ function renderGame() {
   const M = UI.M = metrics(cards.length, showHand, G.phase === 'over');
   setVars(M);
 
-  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}" role="img" aria-label="${esc(G.teams[t].name)}${t === myTeam ? ', your team' : ''}: ${E.teamScore(G.teams[t])} points"><span class="tn">${esc(G.teams[t].name)}</span><span class="n">${E.teamScore(G.teams[t])}</span></span>`;
-  const seatAt = (k) => (viewer + k) % 4;
+  const sc = G.teams.map(E.teamScore), was = UI.lastScores && UI.lastScores.g === G ? UI.lastScores.v : sc;   // a score that just changed bumps
+  UI.lastScores = { g: G, v: sc };
+  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}" role="img" aria-label="${esc(G.teams[t].name)}${t === myTeam ? ', your team' : ''}: ${sc[t]} points"><span class="tn">${esc(G.teams[t].name)}</span><span class="n ${sc[t] !== was[t] ? (sc[t] > was[t] ? 'up' : 'down') : ''}">${sc[t]}</span></span>`;
+  const NS = G.seats.length, seatAt = (k) => (viewer + k) % NS;
   const seatChip = (seat, pos) => {
     const s = G.seats[seat];
     const on = G.turn === seat && G.phase !== 'over' && !UI.spinning;
-    const say = `${s.name}, ${s.team === myTeam ? 'your partner' : 'other team'}, ${s.hand.length} card${s.hand.length === 1 ? '' : 's'}${on ? ', playing now' : ''}${s.away ? ', lost connection' : ''}`;
+    const say = `${s.name}, ${s.team === myTeam ? (NS === 6 ? 'your team' : 'your partner') : 'other team'}, ${s.hand.length} card${s.hand.length === 1 ? '' : 's'}${on ? ', playing now' : ''}${s.away ? ', lost connection' : ''}`;
     return `<div class="seat ${pos} ${on ? 'turn' : ''}" data-seat="${seat}" style="--tcrgb:var(--t${s.team}rgb)" role="img" aria-label="${esc(say)}">
       <div class="nm"><span class="sava" aria-hidden="true">${avaArt(s.avatar)}</span><span class="snm">${esc(s.name)}${s.away ? ' ⚠' : ''}</span></div></div>`;
   };
@@ -1501,7 +1622,7 @@ function renderGame() {
       <div class="scorebar">${scoreChip(myTeam)}${G.ranked ? `<span class="vs rk" role="img" aria-label="Ranked game" title="Ranked game">${ic('trophy')}</span>` : '<span class="vs" aria-hidden="true">vs</span>'}${scoreChip(oppTeam)}</div>
       <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
     </div>
-    <div class="seats">${seatChip(seatAt(1), 'l')}${seatChip(seatAt(2), 't')}${seatChip(seatAt(3), 'r')}</div>
+    <div class="seats n${NS}">${NS === 6 ? [1, 2, 3, 4, 5].map((k) => seatChip(seatAt(k), 'p' + k)).join('') : seatChip(seatAt(1), 'l') + seatChip(seatAt(2), 't') + seatChip(seatAt(3), 'r')}</div>
     <div class="dock">
       <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3"><i class="xdi" aria-hidden="true"></i>Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
       <div class="actions">${meBlock}${ctl}</div>
@@ -1518,8 +1639,8 @@ function meldStatus(m) {
   const lock = E.isClosed(m) ? '🔒 ' : '';
   if (m.scored === 'pure' && !pureNow) return { cls:'impure', text: lock + '→ impure' };
   if (m.scored) return { cls: m.scored, text: lock + '✓ ' + n };
-  if (n >= E.CFG.completeAt) return { cls: pureNow ? 'pure' : 'impure', text: lock + n + ' · end of turn' };
-  return { cls:'', text: n + '/7' };
+  if (E.isComplete(m)) return { cls: pureNow ? 'pure' : 'impure', text: lock + n + ' · end of turn' };
+  return { cls:'', text: n + '/' + (m.need || 7) };
 }
 
 // The meld detail's one-line status, in words
@@ -1527,9 +1648,9 @@ function meldSummary(m) {
   const n = E.meldCards(m).length, pure = E.meldPure(m);
   if (m.scored === 'timpa' || (E.isClosed(m) && E.isTimpa(m))) return 'Timpa: 13 natural cards, locked' + (m.points ? ', ' + m.points + ' points' : '');
   if (m.scored) return 'Completed, ' + (m.scored === 'pure' && !pure ? 'turning impure at the end of the turn' : m.scored + ', ' + m.points + ' points');
-  if (n >= E.CFG.completeAt) return 'Completed: scores ' + (pure ? 'as pure (200)' : 'as impure (100)') + ' at the end of the turn';
-  const left = E.CFG.completeAt - n;
-  return 'Completes at ' + E.CFG.completeAt + ' cards: ' + left + ' more to go';
+  if (E.isComplete(m)) return 'Completed: scores ' + (pure ? 'as pure (200)' : 'as impure (100)') + ' at the end of the turn';
+  const need = m.need || E.CFG.completeAt, left = need - n;
+  return 'Completes at ' + need + ' cards: ' + left + ' more to go';
 }
 
 // A meld in one sentence for screen readers: "Pure run of Spades, 4 cards: 9, 10, Jack, Queen. Completes at 7 cards: 3 more to go"
@@ -1584,6 +1705,7 @@ function renderModal() {
       <div style="text-align:right;margin-top:10px"><button class="btn" data-act="close">Got it</button></div></div></div>`;
   }
   if (M.type === 'avaPick') return renderAvaPick(M);
+  if (M.type === 'house' && UI.lobby) return houseHTML(M);
   if (M.type === 'rules') return howtoHTML(M.page);
   if (M.type === 'quitAsk') return quitAskHTML(M);
   if (M.type === 'confirmImpure') {
@@ -1719,7 +1841,9 @@ function howtoHTML(page) {
   ];
   const pg = pages.map((x, i) => `<section class="ht-page" tabindex="0" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
       <h3 class="ht-t">${x.t}</h3><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
-  const all = `<section class="ht-page ht-all" tabindex="0" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h3 class="ht-t">Every rule</h3>
+  const GR = UI.G && UI.G.rules ? E.makeRules(UI.G.rules) : null;     // a game with other rules says so first
+  const mine = GR && !(GR.players === 4 && E.isStandard(GR)) ? `<p class="ht-this"><b>This game: ${esc(rulesTitle(GR))}</b>${GR.players === 6 ? '3 decks + 6 Jokers (162 cards), 15 cards each, extra decks of 13. ' : ''}${esc(rulesLine(GR))}.</p>` : '';
+  const all = `<section class="ht-page ht-all" tabindex="0" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h3 class="ht-t">Every rule</h3>${mine}
     <h4>Setup</h4><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
     <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
     <h4>Your turn</h4><ul><li><b>Draw</b> (60 s): tap the centre stack, <i>or</i> tap the top discard to take the whole pile. If you take the pile, your first move must meld that top card. If you can't, tap <b>Return pile</b> and draw instead. Run out of time and the game draws and throws for you.</li>
@@ -1734,7 +1858,11 @@ function howtoHTML(page) {
     <h4>Extra deck and going out</h4><ul><li>Empty your hand by melding: claim your team's extra deck and keep playing. Empty it by discarding: you get it next turn.</li>
     <li>Go out (+100, game ends) only after your team has claimed its deck, melded one of its cards, and has 2 completed melds incl. 1 pure. Until then the game won't let you meld your hand down to 0 or 1 cards.</li>
     <li>Unused claimed deck at the end: −100. If the centre runs out, any unclaimed deck is shuffled into the centre and that team gets −100 (and can no longer go out).</li>
-    <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul></section>`;
+    <li>When the centre is empty and no decks remain, the next player takes a final turn: use the discard pile or end the game.</li></ul>
+    <h4>Table rules</h4><ul><li>New game has a <b>rules card</b> under the table. Tap it to change the rules for that table.</li>
+    <li><b>6 players</b> (3 v 3): 3 decks + 6 Jokers (162 cards), 15 cards each, extra decks of 13, 45 in the centre. Melds complete at 9, and going out needs 3 melds, 1 of them pure.</li>
+    <li>You can also change the meld size (5 to 10), the melds needed to go out (how many pure, how many more), and whether unclaimed extra decks go into the centre stack when it runs out.</li>
+    <li>Only the classic 2 v 2 game is rated. Any other rules are practice.</li></ul></section>`;
   const p = Math.max(0, Math.min(HOW_PAGES - 1, page | 0));
   return `<div class="ov"><div class="modal howto" role="dialog" aria-label="How to play">
     <div class="ht-head"><h2>How to play</h2><button class="iconbtn ht-x" data-act="close" aria-label="Close">${ic('x')}</button></div>
@@ -1790,6 +1918,7 @@ app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
   const a = el.dataset.act; const G = UI.G;
+  UI.fx = FX.take(el);
   if (window.Social && Social.act(a, el)) return;
   switch (a) {
     case 'new': UI.lobby = newLobby(); UI.screen = 'lobby'; render(); break;
@@ -1837,6 +1966,18 @@ app.addEventListener('click', (e) => {
     case 'level': UI.lobby.level = el.dataset.level; store.set('level', UI.lobby.level); if (isHost()) broadcastLobby(); render(); break;
     case 'ranked': UI.lobby.ranked = el.dataset.v === 'on'; store.set('ranked', UI.lobby.ranked ? 'on' : 'off'); if (isHost()) broadcastLobby(); render(); break;
     case 'play': startGame(); break;
+    case 'house': UI.modal = { type: 'house' }; render(); break;
+    case 'hPlayers': setRules({ players: +el.dataset.n }); break;
+    case 'hDecks': setRules({ deckToCentre: !E.makeRules(UI.lobby.rules).deckToCentre }); break;
+    case 'hReset': setRules(E.makeRules({ players: E.makeRules(UI.lobby.rules).players }), 'reset'); break;
+    case 'hStep': {
+      const R = E.makeRules(UI.lobby.rules), k = el.dataset.k, d = +el.dataset.d;
+      let pure = R.outPure, more = R.outMelds - R.outPure;
+      if (k === 'completeAt') { setRules({ completeAt: R.completeAt + d }, k); break; }
+      if (k === 'outPure') pure += d; else more += d;
+      if (pure < 0 || more < 0 || pure + more < 1 || pure + more > 4) break;
+      setRules({ outPure: pure, outMelds: pure + more }, k); break;
+    }
     case 'createRoom': createRoom(); break;
     case 'resumeHost': { const h = readJSON('host'); if (h) createRoom(h); break; }
     case 'resumeLocal': { const l = !UI.net && savedLocal(); if (l) { resumeLocal(l); render(); } break; }
@@ -1849,7 +1990,7 @@ app.addEventListener('click', (e) => {
     case 'myAva': { const pf = profile(); const nx = AVATARS[(AVATARS.indexOf(pf.avatar) + 1) % AVATARS.length]; store.set('avatar', nx); if (isHost()) { UI.lobby.seats[0].avatar = nx; broadcastLobby(); } else if (isGuest()) guestSend({ t: 'profile', name: pf.name, avatar: nx }); render(); break; }
     case 'roomSeat': {
       const i = +el.dataset.seat, sp = UI.lobby.seats[i], N = UI.net, mode = el.dataset.mode;
-      if (mode === 'cpu') Object.assign(sp, { bot: true, joined: false, name: BOT_NAMES[i - 1] || 'Computer', avatar: AVATARS[i] });
+      if (mode === 'cpu') Object.assign(sp, botSeat(i), { joined: false });
       else if (mode === 'open') Object.assign(sp, { bot: false, joined: false, name: 'Open seat', avatar: '🍽️' });
       else if (mode === 'kick') { const k = Object.keys(N.peers).find((x) => N.peers[x] === i); if (k) { N.tr.send(k, { t: 'bye' }); hostDropSeat(i, k, false); } break; }
       broadcastLobby(); render(); break;

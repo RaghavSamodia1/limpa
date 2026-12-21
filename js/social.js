@@ -299,7 +299,7 @@
   }
   const soloVsComputer = (G, viewer) => !H().UI.net && G.seats.filter((s) => !s.bot).length === 1 && !G.seats[viewer === undefined ? H().UI.viewer : viewer].bot;
   function rateable(G, viewer) {             // practice games are never sent; ranked ones are online or one person against the computer
-    if (!G.startedAt || !G.ranked) return false;
+    if (!G.startedAt || !G.ranked || G.seats.length !== 4) return false;   // the server rates the classic 2 v 2 game only
     return !!H().UI.net || soloVsComputer(G, viewer);
   }
   const reported = new Set();

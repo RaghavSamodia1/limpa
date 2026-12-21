@@ -21,6 +21,30 @@
     // if another pile card also gets melded that turn, or the player goes out. false = old behaviour.
     botPilePayoff: true,
   };
+  /* House rules (22 Dec 2026). Each game carries its own rules in state.rules; a game saved before then has none and
+     plays the standard 2v2 rules. 6 players (3v3) play with 3 decks, 15-card hands, 13-card extra decks and melds of 9. */
+  const RULES4 = { players: 4, decks: 2, handSize: 13, extraDeckSize: 11, completeAt: 7, outMelds: 2, outPure: 1, deckToCentre: true };
+  const RULES6 = { players: 6, decks: 3, handSize: 15, extraDeckSize: 13, completeAt: 9, outMelds: 3, outPure: 1, deckToCentre: true };
+  const MELD_SIZES = [5, 6, 7, 8, 9, 10];
+  // A full, checked rule set from any partial one: the table size picks the cards; the rest may be changed within limits.
+  function makeRules(o) {
+    o = o || {};
+    const base = o.players === 6 ? RULES6 : RULES4, int = (v, lo, hi, d) => (Number.isInteger(v) && v >= lo && v <= hi ? v : d);
+    const r = Object.assign({}, base);
+    r.completeAt = MELD_SIZES.includes(o.completeAt) ? o.completeAt : base.completeAt;
+    r.outMelds = int(o.outMelds, 1, 4, base.outMelds);
+    r.outPure = int(o.outPure, 0, r.outMelds, Math.min(base.outPure, r.outMelds));
+    r.deckToCentre = o.deckToCentre === undefined ? base.deckToCentre : !!o.deckToCentre;
+    return r;
+  }
+  const rulesOf = (state) => (state && state.rules) || RULES4;
+  // The standard rules for that table size: only these games are rated
+  const isStandard = (r) => { r = makeRules(r); const b = r.players === 6 ? RULES6 : RULES4; return ['completeAt', 'outMelds', 'outPure', 'deckToCentre'].every((k) => r[k] === b[k]); };
+  const nSeats = (state) => state.seats.length;
+  const needOf = (state) => rulesOf(state).completeAt;
+  // cards in the centre stack after the deal: the game's clock (33 for 2v2, 45 for 3v3)
+  const stackStart = (r) => r.decks * 54 - r.players * r.handSize - 2 * r.extraDeckSize - 1;
+
   const WILD_ERR = 'Only one wildcard (Joker or 2) is allowed per meld.';
   const SUITS = ['S', 'H', 'D', 'C'];
   const SUIT_IX = { S: 0, H: 1, D: 2, C: 3 };
@@ -52,14 +76,14 @@
     return a;
   }
 
-  function buildCards() {
+  function buildCards(decks) {
     const cards = []; let id = 0;
-    for (let d = 0; d < 2; d++) {
+    for (let d = 0; d < (decks || 2); d++) {
       for (const s of SUITS) for (let r = 1; r <= 13; r++) cards.push({ id: 'c' + id++, s, r });
       cards.push({ id: 'c' + id++, s: 'J', r: 0 });
       cards.push({ id: 'c' + id++, s: 'J', r: 0 });
     }
-    return cards; // 108
+    return cards; // 108 (162 with 3 decks)
   }
 
   /* ---------------- Meld validation ---------------- */
@@ -200,7 +224,7 @@
     if (rank !== null) {
       const v = validateSet(cards, rank);
       if (v.ok) {
-        if ((setsOnTable || 0) >= CFG.maxSets) return { ok: false, error: 'Your team already has 3 sets on the table.' };
+        if ((setsOnTable || 0) >= CFG.maxSets) return { ok: false, error: 'Your team already has ' + CFG.maxSets + ' sets on the table.' };
         return { ok: true, meld: { type: 'set', rank, cards: cards.slice(), pure: v.pure } };
       }
       if (!seqErr || v.error === WILD_ERR) seqErr = v.error;
@@ -216,7 +240,7 @@
     return m.type === 'seq' && m.slots.length === 13 && m.slots.every((s) => isNaturalAt(s.c, s.r, m.suit));
   }
   function isClosed(m) { return meldCards(m).length >= CFG.maxLen; }
-  function isComplete(m) { return meldCards(m).length >= CFG.completeAt; }
+  function isComplete(m) { return meldCards(m).length >= (m.need || CFG.completeAt); }   // m.need: the game's meld size
   function countsPure(m) { return m.scored === 'timpa' || (m.scored !== 'impure' && meldPure(m)); }
 
   function checkAdd(meld, cards, wildPos) {
@@ -271,12 +295,12 @@
 
   /* ---------------- Game state ---------------- */
   function createGame(opts) {
-    const o = opts || {};
-    const deck = shuffle(buildCards());
+    const o = opts || {}, R = makeRules(o.rules), N = R.players;
+    const deck = shuffle(buildCards(R.decks));
     // Each game gives its cards new ids, in an order of their own (not the deal's): an id says nothing about the card or
     // where it lies, so an id that ever reached another phone could not name a hidden card (online play, Open Items 10)
     const newIds = shuffle(deck.map((c) => c.id)); deck.forEach((c, i) => { c.id = newIds[i]; });
-    const seats = [0, 1, 2, 3].map((i) => ({
+    const seats = Array.from({ length: N }, (_, i) => ({
       name: (o.seats && o.seats[i] && o.seats[i].name) || 'Player ' + (i + 1),
       avatar: (o.seats && o.seats[i] && o.seats[i].avatar) || '🥞',
       bot: !!(o.seats && o.seats[i] && o.seats[i].bot),
@@ -284,16 +308,16 @@
       params: (o.seats && o.seats[i] && o.seats[i].params) || null,
       team: teamOf(i), hand: [],
     }));
-    for (let k = 0; k < CFG.handSize; k++) for (let i = 0; i < 4; i++) seats[i].hand.push(deck.pop());
+    for (let k = 0; k < R.handSize; k++) for (let i = 0; i < N; i++) seats[i].hand.push(deck.pop());
     const teams = [0, 1].map((t) => ({
       name: (o.teamNames && o.teamNames[t]) || (t === 0 ? 'Bhujia' : 'Kachori'),
-      deck: deck.splice(deck.length - CFG.extraDeckSize, CFG.extraDeckSize),
+      deck: deck.splice(deck.length - R.extraDeckSize, R.extraDeckSize),
       deckStatus: 'unclaimed', deckUsed: false, melds: [], penalties: [], bonus: 0,
     }));
     const discard = [deck.pop()];
     const state = {
-      v: 1, gameId: o.gameId || null, seats, teams, stack: deck, discard,
-      turn: Math.floor(Math.random() * 4), phase: 'draw', turnNo: 0,
+      v: 1, gameId: o.gameId || null, rules: R, seats, teams, stack: deck, discard,
+      turn: Math.floor(Math.random() * N), phase: 'draw', turnNo: 0,
       mustUse: null, pileBackup: null, drewFrom: null, pileRefused: false,
       finalTurn: false, nextMeldId: 1, log: [], result: null,
     };
@@ -339,10 +363,10 @@
   }
 
   function canGoOut(state, team) {
-    const t = state.teams[team];
+    const t = state.teams[team], R = rulesOf(state);
     if (t.deckStatus !== 'claimed' || !t.deckUsed) return false;
     const ci = completedInfo(t);
-    return ci.count >= 2 && ci.pure >= 1;
+    return ci.count >= R.outMelds && ci.pure >= R.outPure;
   }
 
   function goOutBlockers(state, team) {
@@ -350,9 +374,9 @@
     if (t.deckStatus === 'forfeited') return ['your extra deck was forfeited, so your team cannot go out'];
     if (t.deckStatus === 'unclaimed') out.push('claim your extra deck');
     else if (!t.deckUsed) out.push('meld at least one extra-deck card');
-    const ci = completedInfo(t);
-    if (ci.count < 2) out.push('complete ' + (2 - ci.count) + ' more meld(s)');
-    if (ci.pure < 1) out.push('complete a pure meld');
+    const ci = completedInfo(t), R = rulesOf(state), np = R.outPure - ci.pure, nm = R.outMelds - ci.count;
+    if (nm > 0) out.push('complete ' + nm + ' more meld' + (nm > 1 ? 's' : ''));
+    if (np > 0) out.push(np === 1 && R.outPure === 1 ? 'complete a pure meld' : 'complete ' + np + ' more pure meld' + (np > 1 ? 's' : ''));
     return out;
   }
 
@@ -395,6 +419,8 @@
     if (state.stack.length) return;
     const pending = [0, 1].filter((i) => state.teams[i].deckStatus === 'unclaimed');
     if (!pending.length) { log(state, events, 'The centre stack is empty and no extra decks remain.', 'warn'); return; }
+    // house rule: unclaimed decks stay out of the centre (they still cost −100 at the end, as never claimed)
+    if (!rulesOf(state).deckToCentre) { log(state, events, 'The centre stack is empty. Extra decks stay out this game.', 'warn'); return; }
     for (const i of pending) {
       const t = state.teams[i];
       t.penalties.push({ reason: 'Extra deck forfeited (centre ran out)', pts: CFG.pts.deckPenalty });
@@ -447,7 +473,7 @@
     scoreMelds(state, teamOf(state.turn), events);
     if (state.phase === 'over') return;
     if (state.finalTurn) { finish(state, events, 'stack'); return; }
-    startTurn(state, (state.turn + 1) % 4, events);
+    startTurn(state, (state.turn + 1) % nSeats(state), events);
   }
 
   function takeFromHand(hand, ids) {
@@ -495,15 +521,16 @@
      lastPlay - the turn of each player's latest meld/throw step (to read "they would have added that by now")
      Memories are copy-on-write: an update replaces the lists it changes, so copies of a game can share them. */
   const ctype = (c) => (c.s === 'J' ? 'J' : c.s + c.r);
-  const newMind = () => ({ known: [[], [], [], []], passed: [[], [], [], []], threw: [[], [], [], []], took: [0, 0, 0, 0], lastPlay: [-1, -1, -1, -1], lastMeld: [-1, -1, -1, -1] });
-  function mindsOf(state) { if (!state.minds) state.minds = [0, 1, 2, 3].map(newMind); return state.minds; }
+  const newMind = (n) => { const a = (v) => Array.from({ length: n }, () => (Array.isArray(v) ? [] : v));
+    return { known: a([]), passed: a([]), threw: a([]), took: a(0), lastPlay: a(-1), lastMeld: a(-1) }; };
+  function mindsOf(state) { if (!state.minds) state.minds = state.seats.map(() => newMind(state.seats.length)); return state.minds; }
   const mindOf = (state, seat) => mindsOf(state)[seat];
   // Everyone at the table watches player p do something; each writes it into their own memory.
   function witness(state, p, changes) {
     state.minds = mindsOf(state).map((m) => {
       if (!m) return m;                               // a phone in an online game only holds its own player's memory
       const n = Object.assign({}, m);
-      for (const f in changes) n[f] = (m[f] || [-1, -1, -1, -1]).map((x, i) => (i === p ? changes[f](x) : x));   // (a game saved before a field existed)
+      for (const f in changes) n[f] = (m[f] || state.seats.map(() => -1)).map((x, i) => (i === p ? changes[f](x) : x));   // (a game saved before a field existed)
       return n;
     });
   }
@@ -573,7 +600,7 @@
         save();
         const vm = v.meld;                              // one fixed shape for every meld (a deleted key makes copies slow)
         const m = { id: 'm' + state.nextMeldId++, team, scored: null, points: 0, lt: state.turnNo, type: vm.type,
-          suit: vm.suit, rank: vm.rank, slots: vm.slots, cards: vm.cards };
+          suit: vm.suit, rank: vm.rank, slots: vm.slots, cards: vm.cards, need: needOf(state) };
         T.melds.push(m);
         const mustName = state.mustUse ? cardName(cards.find((c) => c.id === state.mustUse)) : null;
         me.hand = me.hand.filter((c) => !ids.includes(c.id));
@@ -934,17 +961,17 @@
     } else if (state.seats[seat].level === 'smart' && (state.seats[seat].params || {}).claim === undefined) P.claim = 1;   // goes for the extra deck too (Open Items 3): 54.8% of decisive games vs without (1600), decks never claimed 31 -> 17 per 100
     return P;
   };
-  const urgency = (state) => Math.max(0, Math.min(1, 1 - state.stack.length / 33));   // 0 at the start, 1 when the centre is empty
+  const urgency = (state) => Math.max(0, Math.min(1, 1 - state.stack.length / stackStart(rulesOf(state))));   // 0 at the start, 1 when the centre is empty
 
   // Card counting: two decks, so each suited card exists twice. What the player can see: its own hand, the
   // discard pile and every meld. The rest is unseen (in the stack, the extra decks or other players' hands).
   function seenCounts(state, seat) {
-    const m = new Int8Array(53); const add = (c) => { m[c.s === 'J' ? 0 : SUIT_IX[c.s] * 13 + c.r]++; };   // typed array: much faster than string keys
+    const m = new Int8Array(53); m.decks = rulesOf(state).decks; const add = (c) => { m[c.s === 'J' ? 0 : SUIT_IX[c.s] * 13 + c.r]++; };   // typed array: much faster than string keys
     state.seats[seat].hand.forEach(add); state.discard.forEach(add);
     state.teams.forEach((t) => t.melds.forEach((mm) => meldCards(mm).forEach(add)));
     return m;
   }
-  const unseen = (seen, s, r) => Math.max(0, 2 - seen[SUIT_IX[s] * 13 + r]);
+  const unseen = (seen, s, r) => Math.max(0, (seen.decks || 2) - seen[SUIT_IX[s] * 13 + r]);   // each suited card exists once per deck
   const nbrs = (r) => r === 1 ? [[2, 1], [3, 2], [13, 1], [12, 2]] : r === 2 ? [[1, 1], [3, 1], [4, 2]] : r === 13 ? [[12, 1], [1, 1], [11, 2]] : r === 12 ? [[11, 1], [13, 1], [10, 2], [1, 2]]
     : [[r - 1, 1], [r + 1, 1], [r - 2, 2], [r + 2, 2]].filter((x) => x[0] >= 1 && x[0] <= 13);
   const edgeRank = (r) => goodSetRank(r) || r === 2;
@@ -956,22 +983,22 @@
        - they passed on a top card: cards that would have let them use it
        - they threw a card: its close neighbours (players keep connected cards) */
   const TYPES = (() => { const t = ['J']; for (const su of SUITS) for (let r = 1; r <= 13; r++) t.push(su + r); return t; })();
-  const typeTotal = (k) => (k === 'J' ? 4 : 2);
   function beliefs(state, seat, P) {
     P = P || CFG.smart;
+    const D = rulesOf(state).decks, typeTotal = (k) => (k === 'J' ? 2 * D : D), N = nSeats(state);
     const mem = mindOf(state, seat), turn = state.turnNo;          // this player's own memory, nobody else's
     const seen = {}; const see = (k) => { seen[k] = (seen[k] || 0) + 1; };
     state.seats[seat].hand.forEach((c) => see(ctype(c)));
     state.discard.forEach((c) => see(ctype(c)));
     state.teams.forEach((t) => t.melds.forEach((m) => meldCards(m).forEach((c) => see(ctype(c)))));
-    const seats = [0, 1, 2, 3].map((p) => {
+    const seats = state.seats.map((_, p) => {
       if (p === seat) return null;
       const known = {}; mem.known[p].forEach((x) => { known[x.k] = (known[x.k] || 0) + 1; see(x.k); });
       const n = state.seats[p].hand.length;
       return { n, known, unk: Math.max(0, n - mem.known[p].length), w: {} };
     });
     const mul = (b, k, f) => { b.w[k] = (b.w[k] === undefined ? 1 : b.w[k]) * f; };
-    for (let p = 0; p < 4; p++) {
+    for (let p = 0; p < N; p++) {
       const b = seats[p]; if (!b || !b.unk) continue;
       // their team's melds: anything natural they held that fits would normally have been added already
       if (b.n > 2) for (const m of state.teams[teamOf(p)].melds) {
@@ -1022,9 +1049,13 @@
       // copies of k that can still help this player's team: not seen anywhere and not likely in an opponent's hand,
       // plus the ones the partner is known to hold (the partner can add them to the team's melds)
       free(k) {
-        const o1 = (seat + 1) % 4, o2 = (seat + 3) % 4, pa = (seat + 2) % 4;
-        const i1 = info(o1, k), i2 = info(o2, k);
-        return Math.max(0, i1.u * (1 - i1.share - i2.share)) + ((seats[pa] && seats[pa].known[k]) || 0);
+        let opp = 0, mate = 0, u = 0;
+        for (let q = 0; q < N; q++) {
+          if (q === seat) continue;
+          if (teamOf(q) === teamOf(seat)) { mate += (seats[q] && seats[q].known[k]) || 0; continue; }
+          const i = info(q, k); u = i.u; opp += i.share;
+        }
+        return Math.max(0, u * (1 - opp)) + mate;
       },
     };
   }
@@ -1133,7 +1164,7 @@
   function raceOn(state, seat, P) {
     if (!P.raceHand) return false;
     const o = 1 - teamOf(seat);
-    return canGoOut(state, o) && [0, 1, 2, 3].some((i) => teamOf(i) === o && state.seats[i].hand.length <= P.raceHand);
+    return canGoOut(state, o) && state.seats.some((p, i) => teamOf(i) === o && p.hand.length <= P.raceHand);
   }
   function smartMeldMoves(state, seat, P, B) {
     const me = state.seats[seat], T = state.teams[teamOf(seat)], u = raceOn(state, seat, P) ? Math.max(urgency(state), P.raceU) : urgency(state);
@@ -1149,14 +1180,14 @@
         // card. Hesitate: only to finish the meld or near the end, and rank it lower (Raghav, 4 Dec 2026: "if there is
         // already a 2, try and avoid an additional Joker")
         const onTwo = P.wild2 && isWildType(c) && meldCards(m).some((x) => x.r === 2);
-        if (onTwo && !((len + 1 >= CFG.completeAt && !isComplete(m)) || u > P.wild2U)) continue;
+        if (onTwo && !((len + 1 >= needOf(state) && !isComplete(m)) || u > P.wild2U)) continue;
         let score = P.addBase + len * P.addLenW + (m.type === 'set' ? 4 : 0) - (onTwo ? P.wild2Pen : 0) - (P.jokerFirst && isWildType(c) && c.s !== 'J' ? 2 : 0);
-        if (len + 1 === CFG.completeAt) score += P.completeW + (v.pure ? P.pureW : 0);
+        if (len + 1 === needOf(state)) score += P.completeW + (v.pure ? P.pureW : 0);
         if (P.doneLast && isComplete(m)) score = P.addBase - 10 + (len >= 10 && meldPure(m) ? len : 0);   // a finished meld scores nothing more (a long pure run may still grow into a Timpa): unfinished melds take the card first
         const act = { type: 'addToMeld', meldId: m.id, cardIds: [c.id] };
         if (usesWild) {
           if (!P.wildAdd) continue;
-          const finishing = len + 1 >= CFG.completeAt && !isComplete(m);
+          const finishing = len + 1 >= needOf(state) && !isComplete(m);
           if (isComplete(m)) continue;                            // would turn a scored pure meld impure for nothing
           if (P.wildStrict) {
             // A meld that is still pure is worth double, so a wildcard needs a solid reason to go in (Raghav, 10 Nov 2026):
@@ -1214,7 +1245,7 @@
     const live = (su, r) => (B ? B.free(su + r) : unseen(seen, su, r));
     let keep = 0;
     if (B && P.danger) {                                     // the next player is an opponent: what this card would hand them
-      const q = (seat + 1) % 4, pile = state.discard.length + 1;
+      const q = (seat + 1) % nSeats(state), pile = state.discard.length + 1;
       let use = useChance(state, B, q, c);
       if (P.followMul !== 1 && !isWildType(c)) {                // the next player threw this very card, or declined it on the pile, not long ago: they have no use for it
         const mem = mindOf(state, seat), k = ctype(c), recent = (l) => l && l[q] && l[q].some((e) => e.k === k && state.turnNo - e.t <= P.infAge);
@@ -1222,7 +1253,7 @@
       }
       if (P.dangerShort && state.seats[q].hand.length <= 4) use *= P.dangerShort;   // the next player is close to going out
       keep += P.dangerUse * use * (1 + P.dangerPile * (pile - 1));
-      if (!isWildType(c) && O.melds.some((m) => !isComplete(m) && meldCards(m).length === CFG.completeAt - 1 && addOne(m, c).ok)) keep += P.dangerDone;
+      if (!isWildType(c) && O.melds.some((m) => !isComplete(m) && meldCards(m).length === needOf(state) - 1 && addOne(m, c).ok)) keep += P.dangerDone;
     }
     if (isWildType(c)) keep += (P.spendWild ? P.wildKeep * (1 - u) + P.wildBase : 100) + (P.jokerFirst && c.s !== 'J' ? 3 : 0);
     else {
@@ -1265,9 +1296,9 @@
     shuffle(pool); let k = 0;
     if (B) {
       const mem = mindOf(state, seat), byId = new Map(pool.map((c) => [c.id, c])), used = new Set();
-      const hands = [0, 1, 2, 3].map((i) => (i === seat ? null : mem.known[i].map((x) => byId.get(x.id)).filter(Boolean)));
+      const hands = s.seats.map((_, i) => (i === seat ? null : mem.known[i].map((x) => byId.get(x.id)).filter(Boolean)));
       hands.forEach((h) => h && h.forEach((c) => used.add(c.id)));
-      for (const i of shuffle([0, 1, 2, 3].filter((x) => x !== seat))) {
+      for (const i of shuffle(s.seats.map((_, x) => x).filter((x) => x !== seat))) {
         const need = s.seats[i].hand.length - hands[i].length, w = B.seats[i] ? B.seats[i].w : {};
         const pick = pool.filter((c) => !used.has(c.id)).map((c) => ({ c, key: Math.pow(Math.random(), 1 / Math.max(.02, w[ctype(c)] === undefined ? 1 : w[ctype(c)])) }))
           .sort((a, b) => b.key - a.key).slice(0, need).map((x) => x.c);
@@ -1604,7 +1635,7 @@
   }
 
   return {
-    CFG, SUIT_SYM, rankTxt, rankPlural, cardName, isWildType, isNaturalAt, teamOf,
+    CFG, RULES4, RULES6, MELD_SIZES, makeRules, rulesOf, isStandard, SUIT_SYM, rankTxt, rankPlural, cardName, isWildType, isNaturalAt, teamOf,
     createGame, apply, checkNewMeld, newMeldOptions, checkAdd, meldCards, meldPure, isTimpa, dealOf, fromDeal, cardById, compareMoves,
     beliefs, addOne, prepare, runLines, pickLine,
     isClosed, isComplete, countsPure, breaksPure,

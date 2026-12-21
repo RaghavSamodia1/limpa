@@ -10,7 +10,10 @@ let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core
 const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
-const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings'];
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
+const STATES0 = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings',
+  'lobby6', 'room6', 'house', 'play6', 'watch6'];
+const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0;   // 6 players and the table rules sheet (21 Dec 2026)
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
@@ -18,14 +21,16 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
     const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '?demo'); await pg.waitForTimeout(1500);   // ?demo: pretend accounts, for the profile screens
     for (const st of STATES) {
-      await pg.evaluate(async ([st, LONG]) => {
+      await pg.evaluate(async ([st0, LONG]) => {
         Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
         const L = window.__limpa, UI = L.UI, E = L.E;
+        const six = /6$/.test(st0), st = st0 === 'house' ? 'lobby' : st0.replace(/6$/, ''), rules = E.makeRules({ players: six ? 6 : 4 });
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
-        if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa'].forEach((n, i) => { seats[i].name = n; }); }
+        if (six) seats.push({ name: 'Pappu', avatar: '🧇', bot: true }, { name: 'Guddu', avatar: '🍩', bot: true });
+        if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa', 'Rumpelstiltsk', 'Ottoline_Abcd'].forEach((n, i) => { if (seats[i]) seats[i].name = n; }); }
         const TEAMS = LONG ? ['Bhujia Bhaiyaaaa', 'Kachori Kingssss'] : ['Bhujia', 'Kachori'];
-        UI.net = null; UI.modal = null; UI.cover = null; UI.toasts = [];
-        UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', seats: seats.map((s) => ({ ...s })) };
+        UI.net = null; UI.modal = st0 === 'house' ? { type: 'house' } : null; UI.cover = null; UI.toasts = [];
+        UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', rules, seats: seats.map((s) => ({ ...s })) };
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
@@ -33,7 +38,7 @@ const STATES = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'w
           UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.lobby.ranked = true; UI.screen = 'room'; return L.render(); }   // ranked and signed out: the longest notes
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
-        const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
+        const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, rules, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
         const steps = st === 'table' ? 4000 : st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // table: play to the end, then "View table"   // full: play on until your team has 9 melds (a crowded mat)
         for (let i = 0; i < steps && G.phase !== 'over'; i++) { if (st === 'late' && G.stack.length < 4) break; if (st === 'full' && G.teams[0].melds.length >= 9) break; if (st === 'last' && G.finalTurn && G.turn === 0 && G.phase === 'draw') break; /* last: the stack is empty, your draw (the big piles and a hint) */ const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
         if (st !== 'results' && st !== 'last' && st !== 'table') { G.turn = st === 'watch' || st === 'late' ? 1 : 0; G.phase = st === 'draw' ? 'draw' : 'play'; G.mustUse = null; }
