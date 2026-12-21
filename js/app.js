@@ -1816,7 +1816,7 @@ function renderModal() {
       ${window.Social ? Social.resultLine() : ''}
       <div class="muted" style="text-align:center;font-size:12px">${R.reason==='out'?esc(G.seats[R.outSeat].name)+' went out':'The centre stack ran out'}</div>
       <table class="res">
-        <tr><td></td><th scope="col">${teamSuit(0)} ${esc(b[0].name)}</th><th scope="col">${teamSuit(1)} ${esc(b[1].name)}</th></tr>
+        <tr><td></td><th scope="col">${teamSuit(0)}\u00a0${esc(b[0].name)}</th><th scope="col">${teamSuit(1)}\u00a0${esc(b[1].name)}</th></tr>
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
         ${row('Impure melds', 'impure')}${row('Timpas', 'timpas')}
         <tr><td>Meld points</td><td>${b[0].meldPoints}</td><td>${b[1].meldPoints}</td></tr>

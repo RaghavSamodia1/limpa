@@ -74,3 +74,5 @@ Raghav, 21 Dec 2026: "Unslop this whole app and ui" → the card stock pass ([[D
 Raghav, 21 Dec 2026: "there is another game mode in which all the cards are also scored and the higher score is the win criteria - ace 1.5 points 2 -2 points joker 3 points 3-7 0.5 point 8-k 1 points (all cards used for melds are scored towards you) but any cards still in your hands are counted in your opponent's hand". Asked: classic points too? (yes, on top), unfinished melds? (every melded card counts), unclaimed extra deck? (not counted). Built as the Card points table rule.
 
 Raghav, 21 Dec 2026: "Also make additional assets for app store banners and all". Done in #48: social banners, In-App Event pictures, Play promotional content, promoted-purchase pictures, a Table rules screenshot, link-preview tags on the site, and the store text brought up to 1.1 (see [[Changelog]]).
+
+Raghav, 21 Dec 2026, on a stress-test screenshot (teams "Bhujia Bhaiyaaaa" and "Kachori Kingssss"): "remove kachori kings and bhujia bhaiyaa keep them kachori bhujia". Those names existed only in `check-screens --long`; it now uses Bhujia and Kachori.

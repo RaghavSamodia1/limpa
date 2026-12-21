@@ -7,7 +7,7 @@ const { chromium } = require('playwright');
 // 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
 //    Its contrast rule is off: check 7 does contrast against the real backgrounds.
 let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
-const LONG = process.argv.includes('--long');   // every name at its longest (seat 14, team and account 16): do they still fit?
+const LONG = process.argv.includes('--long');   // every player name at its longest (seat 14, account 16; the teams stay Bhujia and Kachori): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
@@ -28,7 +28,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
         if (six) seats.push({ name: 'Pappu', avatar: '🧇', bot: true }, { name: 'Guddu', avatar: '🍩', bot: true });
         if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa', 'Rumpelstiltsk', 'Ottoline_Abcd'].forEach((n, i) => { if (seats[i]) seats[i].name = n; }); }
-        const TEAMS = LONG ? ['Bhujia Bhaiyaaaa', 'Kachori Kingssss'] : ['Bhujia', 'Kachori'];
+        const TEAMS = ['Bhujia', 'Kachori'];   // the team names stay as they are, even in --long (Raghav, 21 Dec 2026)
         UI.net = null; UI.modal = s0 === 'house' ? { type: 'house' } : null; UI.cover = null; UI.toasts = [];
         UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', rules, seats: seats.map((s) => ({ ...s })) };
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }

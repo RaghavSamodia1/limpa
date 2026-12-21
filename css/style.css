@@ -526,7 +526,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .codebox small::before,.codebox small::after{content:"";display:inline-block;width:2.1em;height:.95em;vertical-align:-.12em;margin-right:.55em;background:var(--suits4) 0 0/200% 100% no-repeat} .codebox small::after{margin:0 0 0 .55em;background-position:100% 0}
 .passbox .ava,.spinner .ava{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(var(--accent-rgb),.35),var(--e2)}
 table.res th .tsuit{margin-right:2px}
-table.res th{white-space:nowrap}
+table.res th{white-space:normal;overflow-wrap:anywhere;line-height:1.2;vertical-align:bottom}   /* a long team name wraps (it was nowrap and pushed the other team off the sheet); short names never need to */
 table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;color:var(--ink-2);margin-top:2px}   /* why a penalty: under the points (it was 10 px, in brackets, beside them) */
 /* the table and hand are 3D-transformed; keep them in their own layer so a sheet or menu always covers them
    (the hand could show through the menu sheet) */
@@ -1017,6 +1017,7 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
   .modal.results .finline{font-size:15px;margin-bottom:4px}
   table.res{font-size:14px;margin-top:6px}
   table.res th,table.res td{padding:5px 6px}
+  table.res th{font-size:13px}
   table.res tr.tot td{font-size:17px;padding-top:8px}
   .modal.results .bigrow{position:sticky;bottom:-20px;z-index:3;margin:8px -20px -20px;padding:14px 20px 16px;gap:8px;
     background:linear-gradient(rgba(255,247,239,0),#FFF7EF 14px)}
