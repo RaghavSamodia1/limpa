@@ -120,6 +120,16 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - Look: deep raspberry radial (#C8325E→#7E1A47→#4A0F2E, as the icon) with faint rays; gold uppercase kicker (#FFD58A); cream Eczar headline, gold (no longer italic) for the key word; the screen in a dark phone frame with a 9:41 status bar and island; 3–4 playing cards and food avatars floating at the edges.
 - Captures swap in a stylesheet with a 54px top safe area, so screen titles sit below the island like on a real iPhone.
 - Keep decor on the frame's outer edge: it must never cover a button, score or label (check each screen after moving anything in `DECOR`).
+- Seven shots: Game, Online room, New game, **Table rules** (3 v 3 with Card points on, the sheet scrolled just far enough to show the five card values), Leaderboard, Friends, Profile. The first kicker says "The team card game" (not "2 v 2").
+
+## Promo artwork (21 Dec 2026, Raghav: "make additional assets for app store banners and all")
+Same world as the screenshots: raspberry with rays, cream and gold Eczar, real phones with the app, cards and breakfast characters.
+- Wide (`promoWide`): three phones fanned (menu in front, a game and New game turned behind) on one side, the words on the other: icon and gold kicker, the name on two lines, the line "Grab a partner, build melds together and outscore the other team.", and chips (4 or 6 players · Play offline · Online with friends). The words take the room the fan leaves, sized to fit both ways, and are centred on their real height (`midY`) so chips that wrap stay inside. Decor never crosses the words.
+- Tall and square (`promoTall`): the words centred on top, the phones rising from the bottom edge.
+- Crops: the Facebook cover keeps 14% clear at each side (phones crop it) and drops the chips; the X header puts the phones left, under the profile picture, and the words right.
+- No words at all on the App Store event pictures and Play promotional content: the stores lay their own title over them.
+- Promoted purchases (1024 square, no words or prices, as Apple asks): a fan of the five card backs (Supporter pack), a big chai with a biscuit (Chai tip), a breakfast spread of characters (Breakfast tip).
+- The link preview is also the site's `icons/og.jpg` (og:image in `index.html`); `tools/build-www.js` leaves it out of the apps.
 
 ## Added 21 Dec 2026 (table rules, 3v3, micro-motion)
 - New game table: felt in the table colour inside a 6 px rim of the chosen card back (`var(--back)`), a soft bevel (`::before`) and a dashed stitched line (`::after`); partner lines at half strength; the team plate in the middle is a double-bordered card. Seat chips are light (`#FFF8F1`, inset line), the computer icon in `--wild`, the person icon in the accent; names on white with a team-tinted outline.

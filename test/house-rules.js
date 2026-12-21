@@ -47,7 +47,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await pg.click('[data-act=hStep][data-k=outMore][data-d="1"]'); await pg.click('[data-act=hStep][data-k=outPure][data-d="-1"]');
   R = await rules(); ok(R.outMelds === 1 && R.outPure === 0 && /Out: 1 meld/.test(await L(() => document.querySelector('.rulecard').textContent)), 'it can be 1 meld of any kind ("Out: 1 meld")');
   await pg.click('[data-act=hDecks]');
-  ok((await rules()).deckToCentre === false && await pg.locator('.modal.house .row[aria-pressed=false]').count() === 1, 'the extra-deck switch turns off');
+  ok((await rules()).deckToCentre === false && await pg.locator('.modal.house [data-act=hDecks][aria-pressed=false]').count() === 1, 'the extra-deck switch turns off');
   ok(await pg.locator('[data-act=hReset]').count() === 1, '"Back to classic" shows once the rules differ');
   await pg.click('[data-act=hReset]'); await sleep(50);
   R = await rules(); ok(R.players === 6 && R.completeAt === 9 && R.outMelds === 3 && R.outPure === 1 && R.deckToCentre === true, 'Back to classic: the classic 3 v 3 rules');
@@ -91,6 +91,36 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(await L(() => __limpa.UI.G.seats.length === 6 && __limpa.UI.G.rules.completeAt === 9) && await L(() => __limpa.UI.G.turnNo) >= before, 'it resumes with six players and its rules');
   ok(pg.errs.length === 0, 'no page errors (' + pg.errs.join('; ') + ')');
   await ctx.close();
+
+  // ---- card points (Raghav, 21 Dec 2026): the classic points plus every card; cards left in a hand go to the other team
+  {
+    const { ctx, pg } = await mk(); const L = (fn, arg) => pg.evaluate(fn, arg);
+    await pg.goto(URL + '?demo'); await sleep(800);
+    await pg.click('[data-act=new]'); await sleep(300); await pg.click('[data-act=house]'); await sleep(300);
+    ok(await pg.locator('.hs-vals').count() === 0 && /Every card scores too/.test(await pg.textContent('.modal.house')), 'card points start off, with a one-line note');
+    await pg.click('[data-act=hCards]'); await sleep(150);
+    const vals = await pg.locator('.hs-vals span').allTextContents();
+    ok(await L(() => __limpa.UI.lobby.rules.cardPoints) === true && vals.join(' ') === 'A1½ 22 3 3–7½ 8–K1', 'the switch turns card points on and shows the five values (' + vals.join(' ') + ')');
+    await pg.click('[data-act=close]'); await sleep(300);
+    ok(/Card points · 2 v 2/.test(await pg.textContent('.rulecard')) && /Card points: practice only/.test(await pg.textContent('.screen')) && await pg.locator('[data-act=ranked][data-v=on]').isDisabled(), 'the rules card says Card points · 2 v 2; practice only');
+    await pg.click('[data-act=play]'); await sleep(4000);
+    ok(await L(() => __limpa.UI.G.rules.cardPoints === true && __limpa.UI.G.teams.every((t) => t.cardPts)), 'the game carries card points');
+    const r = await L(() => { const L = __limpa, G = L.UI.G, E = L.E; G.seats.forEach((s) => { s.bot = true; });
+      for (let i = 0; i < 3000 && G.phase !== 'over'; i++) { const a = E.botNextAction(G, G.turn, true); if (!E.apply(G, G.turn, a).ok) E.apply(G, G.turn, { type: G.phase === 'draw' ? 'timeout' : 'discard', cardId: G.seats[G.turn].hand[0].id }); }
+      G.seats[0].bot = false; L.UI.viewer = 0; L.UI.spinning = false; L.UI.modal = { type: 'results', seen: true }; L.render();
+      const melded = G.teams.map((t) => t.melds.reduce((a, m) => a + E.cardsValue(E.meldCards(m)), 0)), hand = [0, 1].map((i) => G.seats.reduce((a, s) => a + (s.team === i ? E.cardsValue(s.hand) : 0), 0));
+      const classic = G.teams.map((t) => t.melds.reduce((a, m) => a + (m.points || 0), 0) + t.bonus + t.penalties.reduce((a, p) => a + p.pts, 0));
+      return { over: G.phase === 'over', scores: G.result.scores, want: [0, 1].map((i) => classic[i] + melded[i] + hand[1 - i]),
+        rows: [...document.querySelectorAll('table.res tr')].map((tr) => tr.textContent.trim()), tot: [...document.querySelectorAll('table.res tr.tot td[data-n]')].map((td) => td.textContent) };
+    });
+    ok(r.over && r.scores[0] === r.want[0] && r.scores[1] === r.want[1], 'each total is classic + its melded cards + the rivals\' hands (' + r.scores.join(' / ') + ')');
+    const half = (n) => { const a = Math.abs(n), w = Math.floor(a); return (n < 0 ? '-' : '') + (a - w ? (w || '') + '½' : w); };
+    ok(r.rows.some((t) => /^Cards melded/.test(t)) && r.tot.join(' ') === r.scores.map(half).join(' '), 'results: a Cards melded row, and totals in halves (' + r.tot.join(' / ') + ')');
+    await L(() => { __limpa.UI.modal = { type: 'rules', page: 6 }; __limpa.render(); }); await sleep(300);
+    ok(/This game: Card points · 2 v 2/.test(await pg.textContent('.ht-all')) && /Joker 3/.test(await pg.textContent('.ht-all')), 'How to play explains this game\'s card points');
+    ok(pg.errs.length === 0, 'card points: no page errors (' + pg.errs.join('; ') + ')');
+    await ctx.close();
+  }
 
   // ---- online: a room of six; the guest gets the host's rules and a 15-card hand
   const H = await mk(), G2 = await mk(); const host = H.pg, guest = G2.pg;

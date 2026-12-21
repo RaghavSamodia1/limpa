@@ -23,8 +23,8 @@
   };
   /* House rules (22 Dec 2026). Each game carries its own rules in state.rules; a game saved before then has none and
      plays the standard 2v2 rules. 6 players (3v3) play with 3 decks, 15-card hands, 13-card extra decks and melds of 9. */
-  const RULES4 = { players: 4, decks: 2, handSize: 13, extraDeckSize: 11, completeAt: 7, outMelds: 2, outPure: 1, deckToCentre: true };
-  const RULES6 = { players: 6, decks: 3, handSize: 15, extraDeckSize: 13, completeAt: 9, outMelds: 3, outPure: 1, deckToCentre: true };
+  const RULES4 = { players: 4, decks: 2, handSize: 13, extraDeckSize: 11, completeAt: 7, outMelds: 2, outPure: 1, deckToCentre: true, cardPoints: false };
+  const RULES6 = { players: 6, decks: 3, handSize: 15, extraDeckSize: 13, completeAt: 9, outMelds: 3, outPure: 1, deckToCentre: true, cardPoints: false };
   const MELD_SIZES = [5, 6, 7, 8, 9, 10];
   // A full, checked rule set from any partial one: the table size picks the cards; the rest may be changed within limits.
   function makeRules(o) {
@@ -35,11 +35,17 @@
     r.outMelds = int(o.outMelds, 1, 4, base.outMelds);
     r.outPure = int(o.outPure, 0, r.outMelds, Math.min(base.outPure, r.outMelds));
     r.deckToCentre = o.deckToCentre === undefined ? base.deckToCentre : !!o.deckToCentre;
+    r.cardPoints = !!o.cardPoints;
     return r;
   }
   const rulesOf = (state) => (state && state.rules) || RULES4;
   // The standard rules for that table size: only these games are rated
-  const isStandard = (r) => { r = makeRules(r); const b = r.players === 6 ? RULES6 : RULES4; return ['completeAt', 'outMelds', 'outPure', 'deckToCentre'].every((k) => r[k] === b[k]); };
+  const isStandard = (r) => { r = makeRules(r); const b = r.players === 6 ? RULES6 : RULES4; return ['completeAt', 'outMelds', 'outPure', 'deckToCentre', 'cardPoints'].every((k) => r[k] === b[k]); };
+  /* Card points (house rule, Raghav 21 Dec 2026): on top of the classic points every card is worth something. Each card
+     in a team's melds (finished or not) counts for that team; at the end each card left in a hand counts for the other
+     team. An extra deck nobody claimed counts for nobody, nor do the centre stack and the pile. */
+  const cardValue = (c) => (c.s === 'J' ? 3 : c.r === 2 ? 2 : c.r === 1 || c.r === 14 ? 1.5 : c.r <= 7 ? .5 : 1);
+  const cardsValue = (list) => list.reduce((a, c) => a + (c ? cardValue(c) : 0), 0);
   const nSeats = (state) => state.seats.length;
   const needOf = (state) => rulesOf(state).completeAt;
   // cards in the centre stack after the deal: the game's clock (33 for 2v2, 45 for 3v3)
@@ -313,6 +319,7 @@
       name: (o.teamNames && o.teamNames[t]) || (t === 0 ? 'Bhujia' : 'Kachori'),
       deck: deck.splice(deck.length - R.extraDeckSize, R.extraDeckSize),
       deckStatus: 'unclaimed', deckUsed: false, melds: [], penalties: [], bonus: 0,
+      ...(R.cardPoints ? { cardPts: true, fromHands: 0 } : {}),
     }));
     const discard = [deck.pop()];
     const state = {
@@ -348,8 +355,11 @@
   const cardNo = (c) => +String(c.id).slice(1);
   const cardById = (() => { let m = null; return (id) => { if (!m) m = new Map(buildCards().map((c) => [c.id, c])); return m.get(id); }; })();
 
+  // a team's melded cards under card points (live during the game: the melds are on the table for all to see)
+  const meldedValue = (t) => t.melds.reduce((a, m) => a + cardsValue(meldCards(m)), 0);
   function teamScore(t) {
-    return t.melds.reduce((a, m) => a + (m.points || 0), 0) + t.bonus + t.penalties.reduce((a, p) => a + p.pts, 0);
+    return t.melds.reduce((a, m) => a + (m.points || 0), 0) + t.bonus + t.penalties.reduce((a, p) => a + p.pts, 0) +
+      (t.cardPts ? meldedValue(t) + (t.fromHands || 0) : 0);
   }
 
   function completedInfo(t) {
@@ -452,6 +462,10 @@
     } else {
       log(state, events, 'Game over: the centre stack ran out.', 'warn');
     }
+    if (rulesOf(state).cardPoints) state.teams.forEach((t, i) => {   // cards still in a hand count for the other team
+      t.fromHands = state.seats.reduce((a, p) => a + (p.team !== i ? cardsValue(p.hand) : 0), 0);
+      if (t.fromHands) log(state, events, t.name + ' +' + t.fromHands + ' from the cards left in the other team\'s hands', 'info');
+    });
     state.phase = 'over';
     const scores = state.teams.map(teamScore);
     state.result = {
@@ -465,6 +479,7 @@
         timpas: t.melds.filter((m) => m.scored === 'timpa').length,
         meldPoints: t.melds.reduce((a, m) => a + (m.points || 0), 0),
         bonus: t.bonus, penalties: t.penalties.slice(), total: teamScore(t),
+        ...(t.cardPts ? { cardsMelded: meldedValue(t), fromHands: t.fromHands || 0 } : {}),
       })),
     };
   }
@@ -1639,7 +1654,7 @@
     createGame, apply, checkNewMeld, newMeldOptions, checkAdd, meldCards, meldPure, isTimpa, dealOf, fromDeal, cardById, compareMoves,
     beliefs, addOne, prepare, runLines, pickLine,
     isClosed, isComplete, countsPure, breaksPure,
-    canGoOut, goOutBlockers, completedInfo, teamScore, redact, countCards,
+    canGoOut, goOutBlockers, completedInfo, teamScore, cardValue, cardsValue, redact, countCards,
     botNextAction, pilePaysOff, validateSeq, arrangeSeq, validateSet,
   };
 });

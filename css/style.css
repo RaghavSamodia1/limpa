@@ -1133,6 +1133,12 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
 .hs-fixed .ic{display:inline-block;vertical-align:-3px;margin-right:6px;width:16px;height:16px;padding:2px;border-radius:50%;background:var(--good);color:#fff;stroke-width:3;box-sizing:border-box}
 .hs-fixed .hs-cl{margin-left:4px;white-space:nowrap}
 .modal.house .rows{box-shadow:inset 0 0 0 1.5px var(--line);background:#FFF8F1} .modal.house .row{background:transparent}
+/* Card points: the five card values as a row of small place cards under the switch */
+.hs-vals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:2px 12px 12px}
+.hs-vals span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.hs-vals b{display:flex;align-items:center;height:20px;font:600 16px/1 var(--font-display);color:var(--ink);white-space:nowrap}
+.hs-vals b .sg{width:16px;height:16px;color:var(--wild)}
+.hs-vals i{font-style:normal;font-weight:800;font-size:13px;color:var(--ink-2)}
 .hs-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
 .hs-foot .btn.sm{min-width:110px}
 @media (prefers-reduced-motion:reduce){ .hs-n.bump,.hs-tiles i,.hs-opt.on .hs-seats i{animation:none} .hs-cards i{transition:none} }

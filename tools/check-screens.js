@@ -12,7 +12,7 @@ const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
 const STATES0 = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings',
-  'lobby6', 'room6', 'house', 'play6', 'watch6'];
+  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC'];   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
 const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0;   // 6 players and the table rules sheet (21 Dec 2026)
 (async () => {
   const b = await chromium.launch(); const found = {};
@@ -24,12 +24,12 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
       await pg.evaluate(async ([st0, LONG]) => {
         Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
         const L = window.__limpa, UI = L.UI, E = L.E;
-        const six = /6$/.test(st0), st = st0 === 'house' ? 'lobby' : st0.replace(/6$/, ''), rules = E.makeRules({ players: six ? 6 : 4 });
+        const cp = /C$/.test(st0), s0 = st0.replace(/C$/, ''), six = /6$/.test(s0), st = s0 === 'house' ? 'lobby' : s0.replace(/6$/, ''), rules = E.makeRules({ players: six ? 6 : 4, cardPoints: cp });
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
         if (six) seats.push({ name: 'Pappu', avatar: '🧇', bot: true }, { name: 'Guddu', avatar: '🍩', bot: true });
         if (LONG) { ['Bartholomew_12', 'Christopherso', 'Maximilianuss', 'Wilhelminaaa', 'Rumpelstiltsk', 'Ottoline_Abcd'].forEach((n, i) => { if (seats[i]) seats[i].name = n; }); }
         const TEAMS = LONG ? ['Bhujia Bhaiyaaaa', 'Kachori Kingssss'] : ['Bhujia', 'Kachori'];
-        UI.net = null; UI.modal = st0 === 'house' ? { type: 'house' } : null; UI.cover = null; UI.toasts = [];
+        UI.net = null; UI.modal = s0 === 'house' ? { type: 'house' } : null; UI.cover = null; UI.toasts = [];
         UI.lobby = { gameId: '1', teamNames: TEAMS, level: 'expert', rules, seats: seats.map((s) => ({ ...s })) };
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
@@ -52,7 +52,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         UI.sel.clear(); if (st === 'play') UI.sel.add(G.seats[0].hand[0].id);
         L.render();
       }, [st, LONG]);
-      await pg.waitForTimeout(st === 'results' ? 2400 : 450);
+      await pg.waitForTimeout(/^results/.test(st) ? 2400 : 450);
       const issues = await pg.evaluate(([st, LONG]) => {
         const out = [], vw = innerWidth, vh = innerHeight, R = (e) => e.getBoundingClientRect();
         const vis = (e) => { const r = R(e), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && +cs.opacity > .05 && !e.closest('.fan'); };
@@ -90,6 +90,9 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         while (tw2.nextNode()) { const el = tw2.currentNode.parentElement; if (!tw2.currentNode.textContent.trim() || !vis(el) || el.closest('[aria-hidden="true"], .ghost, .card, .back')) continue;
           const px = parseFloat(getComputedStyle(el).fontSize) * (parseFloat(getComputedStyle(el).zoom) || 1); if (px < 11) out.push('tiny text: ' + label(el) + ' ' + px.toFixed(1) + 'px'); }
         // 13 the results total row in view above the pinned buttons, without scrolling (14 Dec: it sat under Play again on 375 x 667)
+        // 13b a table in a sheet that runs past the sheet's edge (21 Dec: the card points rows pushed the second team off a 320 px phone)
+        document.querySelectorAll('.modal table').forEach((t) => { const m = t.closest('.modal'), edge = R(m).right - (parseFloat(getComputedStyle(m).borderRightWidth) || 0) - 4;   // the table may reach into the padding, not past it
+          if (R(t).right > edge) out.push('table wider than its sheet by ' + Math.round(R(t).right - edge) + 'px'); });
         if (st === 'results') { const t = document.querySelector('table.res tr.tot'), br = document.querySelector('.modal.results .bigrow');
           if (t && br && getComputedStyle(br).position === 'sticky' && R(t).bottom > R(br).top + 14) out.push('results total hidden under the buttons by ' + Math.round(R(t).bottom - R(br).top - 14) + 'px'); }
         // 14 the last row of melds clear of the view switcher, with the mat scrolled to its end (14 Dec: on a full mat the
@@ -138,7 +141,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         // 6 the page scrolls sideways
         if (document.documentElement.scrollWidth > vw + 1) out.push('page wider than the screen');
         return [...new Set(out)];
-      }, [st, LONG]);
+      }, [st.replace(/C$/, ''), LONG]);
       for (const i of issues) (found[i] = found[i] || []).push(tag + '/' + st);
       if (AXE && tag === 'iPhone') {
         await pg.addScriptTag({ content: AXE });

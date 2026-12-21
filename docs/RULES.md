@@ -1,4 +1,4 @@
-# Limpa's Breakfast: Rules (v2.1, 2v2 and 3v3)
+# Limpa's Breakfast: Rules (v2.2, 2v2 and 3v3, card points)
 
 These are the rules the game engine enforces. Where they differ from the July 2024 PRD, this file wins.
 
@@ -136,7 +136,7 @@ Wildcards may be thrown, including as the final throw when going out. Wildcards 
 | Going out | Section 8 | +100 |
 | Extra deck penalty | Deck never claimed, or claimed but none of its cards melded | −100 |
 | Unclaimed deck when the centre runs out | Section 9 | −100 |
-| Cards left in hand | Any card, including wildcards | 0 |
+| Cards left in hand | Any card, including wildcards | 0 (with card points on, they count for the other team: 13.1) |
 
 ### 6.1 When scoring happens
 
@@ -262,13 +262,33 @@ Before a game, **New game → the rules card under the table** opens *Table rule
 | Meld completes at | 7 cards | 9 cards | 5 to 10 |
 | To go out: completed melds | 2, at least 1 pure | 3, at least 1 pure | 1 to 4 melds, any number of them pure (up to all) |
 | Unclaimed extra decks when the centre runs out | Shuffled into the centre, −100 now | same | or **stay out** (section 9) |
+| Card points | Off | Off | **On**: the cards themselves score too (section 13.1) |
 
 - **3v3 seating:** seats alternate Bhujia → Kachori around the table, so each player sits between two opponents, and partners sit every other seat. Play goes clockwise as usual.
-- **Changing the number of players** resets the other rules to that size's classic values (meld size, going out). The extra-deck choice is kept.
+- **Changing the number of players** resets the other rules to that size's classic values (meld size, going out). The extra-deck choice and card points are kept.
 - **Back to classic** puts every rule back for the current number of players.
 - **Only the classic 2v2 game is rated.** 3v3, and 2v2 with any rule changed, are practice games: they never change a rating.
-- What stays the same in every table: scoring (200 pure, 100 impure, 500 Timpa, +100 going out, −100 deck penalties), wildcards (one per meld), the 3-set limit per team, 13-card sequences closing, Timpa, and the claim-your-deck-and-meld-a-card conditions for going out.
+- What stays the same in every table: the classic scoring (200 pure, 100 impure, 500 Timpa, +100 going out, −100 deck penalties; card points only add to it), wildcards (one per meld), the 3-set limit per team, 13-card sequences closing, Timpa, and the claim-your-deck-and-meld-a-card conditions for going out.
 - How to play → Every rule shows a *This game* line whenever the game is not classic 2v2.
+
+### 13.1 Card points (Raghav, 21 Dec 2026)
+
+With **Card points** on, every card scores on top of the classic points. The team with the higher total wins; equal totals are a draw.
+
+| Card | Points |
+|---|---|
+| Ace | 1½ |
+| 2 | 2 |
+| Joker | 3 |
+| 3 to 7 | ½ |
+| 8 to King | 1 |
+
+- **Melded cards** count for the team that melded them, whether the meld is finished or not. A wildcard counts at its own value (a 2 is 2, a Joker 3), wherever it sits.
+- **Cards left in a hand** when the game ends count for the **other team**. A player who went out has none.
+- An **extra deck nobody claimed** counts for nobody, and neither do the centre stack and the discard pile. A claimed deck's cards are in a hand or a meld, so they count as above.
+- During the game the score shows the classic points plus the melded cards (they are on the table for everyone to see). The hands are added when the game ends.
+- Totals can end in a half (shown as ½). One deck's cards are worth 54 points in all (108 with two decks, 162 with three).
+- Like any changed rule, a card points game is practice only.
 
 ## 14. Not yet decided
 

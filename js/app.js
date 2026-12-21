@@ -109,6 +109,8 @@ function cardHTML(c, cls, extra, inner) {
 }
 // Suits are drawn (sprite in index.html), not typed: the suit characters come from each phone's own font, where the heart is far wider than the spade
 const suitSvg = (s) => `<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-${s}"/></svg>`;
+// points with card points on can end in a half: 212.5 shows as 212½ (and 0.5 as ½)
+const ptsTxt = (n) => { const a = Math.abs(n), w = Math.floor(a); return (n < 0 ? '-' : '') + (a - w ? (w || '') + '½' : w); };
 
 // Each team has a suit as its emblem: Bhujia the diamond (sharp, spicy), Kachori the club (round, puffed)
 const teamSuit = (t) => `<span class="tsuit t${t}" aria-hidden="true">${suitSvg('DC'[t])}</span>`;
@@ -1216,7 +1218,7 @@ function render(carry) {
     UI.modal.seen = true;
     if (!REDUCED) app.querySelectorAll('.res .tot td[data-n]').forEach((td) => {
       const to = +td.dataset.n, t0 = performance.now(), dur = 900;
-      const tick = (t) => { if (!td.isConnected) return; const k = Math.min(1, (t - t0 - 500) / dur); td.textContent = k <= 0 ? 0 : Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+      const tick = (t) => { if (!td.isConnected) return; const k = Math.min(1, (t - t0 - 500) / dur); td.textContent = k <= 0 ? 0 : k >= 1 ? ptsTxt(to) : Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
       td.textContent = 0; requestAnimationFrame(tick);
     });
   }
@@ -1352,7 +1354,7 @@ const acctIn = () => !!(window.Account && Account.configured && Account.state ==
 function matchState(L, online) {
   if (!window.Account || !Account.configured) return { show: false };
   const R = E.makeRules(L.rules);                 // ratings are for the classic 2 v 2 game only (the server rates 4 seats)
-  if (R.players !== 4 || !E.isStandard(R)) return { show: true, can: false, why: (R.players === 6 ? '6 players' : 'House rules') + ': practice only, not rated.' };
+  if (R.players !== 4 || !E.isStandard(R)) return { show: true, can: false, why: (R.players === 6 ? '6 players' : onlyCards(R) ? 'Card points' : 'House rules') + ': practice only, not rated.' };
   if (online) return { show: true, can: true };
   const people = L.seats.filter((s) => !s.bot).length;
   if (people !== 1) return { show: true, can: false, why: people ? people + ' people sharing this phone: practice only.' : 'Four computers, nobody to rate: practice only.' };
@@ -1403,8 +1405,13 @@ function renderLobby() {
    says the table's rules in one line and opens this sheet. Only the classic 2 v 2 game is rated. */
 const outLine = (R) => { const more = R.outMelds - R.outPure;
   return R.outPure && more ? R.outPure + ' pure + ' + more + ' more' : R.outPure ? R.outPure + ' pure' : more + ' meld' + (more > 1 ? 's' : ''); };
-const rulesTitle = (R) => (E.isStandard(R) ? 'Classic' : 'House rules') + ' · ' + (R.players === 6 ? '3 v 3' : '2 v 2');
-const rulesLine = (R) => `Melds of ${R.completeAt} · Out: ${outLine(R)}${R.deckToCentre ? '' : ' · Decks stay out'}`;
+// classic apart from card points: the card's title names the mode (at the end of the line it was cut off on most phones)
+const onlyCards = (R) => R.cardPoints && E.isStandard(Object.assign({}, R, { cardPoints: false }));
+const rulesTitle = (R) => (E.isStandard(R) ? 'Classic' : onlyCards(R) ? 'Card points' : 'House rules') + ' · ' + (R.players === 6 ? '3 v 3' : '2 v 2');
+const rulesLine = (R) => `${R.cardPoints && !onlyCards(R) ? 'Card points · ' : ''}Melds of ${R.completeAt} · Out: ${outLine(R)}${R.deckToCentre ? '' : ' · Decks stay out'}`;
+// Card points: what each card adds on top of the classic points (engine cardValue)
+const CARD_VALS = [['A', '1½'], ['2', '2'], ['J', '3'], ['3–7', '½'], ['8–K', '1']];
+const cardPointsNote = 'Every card also scores: A 1½, 2 scores 2, Joker 3, 3 to 7 ½, 8 to K 1. Melded cards count for their team, finished melds or not; cards left in a hand count for the other team. An extra deck nobody claimed counts for nobody.';
 function ruleCard(L) {
   const R = E.makeRules(L.rules), edit = !isGuest();
   return `<button class="rulecard ${E.isStandard(R) ? '' : 'house'}" data-act="house" aria-label="${esc(rulesTitle(R) + '. ' + rulesLine(R) + '. ' + (edit ? 'Change the rules' : 'See the rules'))}">
@@ -1440,6 +1447,9 @@ function houseHTML(M) {
       <p class="hs-fixed">${ic('check')}Plus its extra deck claimed, and one of its cards melded. ${R.outMelds === C.outMelds && pure === C.outPure ? '<em class="hs-cl">Classic</em>' : `<em class="hs-cl off">Classic: ${outLine(C)}</em>`}</p></div>
     <h3 class="hs-h">Extra decks</h3>
     <div class="rows"><button class="row" data-act="hDecks" aria-pressed="${R.deckToCentre}" ${edit ? '' : 'disabled'}>${ic('deck')}<span class="rl">Go into the centre stack<small>${deckNote}</small></span><span class="sw" aria-hidden="true"></span></button></div>
+    <h3 class="hs-h">Scoring</h3>
+    <div class="rows"><button class="row" data-act="hCards" aria-pressed="${R.cardPoints}" ${edit ? '' : 'disabled'}>${ic('cards')}<span class="rl">Card points<small>${R.cardPoints ? 'Melded cards count for their team, cards left in a hand for the other team.' : 'Every card scores too, on top of the classic points.'}</small></span><span class="sw" aria-hidden="true"></span></button>
+      ${R.cardPoints ? `<div class="hs-vals" role="img" aria-label="Card values: ace 1 and a half, 2 scores 2, Joker 3, 3 to 7 a half, 8 to king 1">${CARD_VALS.map(([c, v]) => `<span><b>${c === 'J' ? suitSvg('J') : c}</b><i>${v}</i></span>`).join('')}</div>` : ''}</div>
     <div class="hs-foot">${edit && !E.isStandard(R) ? `<button class="btn ghost sm" data-act="hReset">Back to classic</button>` : '<span></span>'}<button class="btn sm" data-act="close">Done</button></div>
   </div></div>`;
 }
@@ -1447,7 +1457,7 @@ function houseHTML(M) {
 function setRules(patch, bump) {
   const L = UI.lobby; if (!L || isGuest()) return;
   const cur = E.makeRules(L.rules);
-  const next = patch.players && patch.players !== cur.players ? E.makeRules({ players: patch.players, deckToCentre: cur.deckToCentre }) : E.makeRules(Object.assign({}, cur, patch));
+  const next = patch.players && patch.players !== cur.players ? E.makeRules({ players: patch.players, deckToCentre: cur.deckToCentre, cardPoints: cur.cardPoints }) : E.makeRules(Object.assign({}, cur, patch));
   if (isHost() && L.seats.slice(next.players).some((s) => s.joined)) { toast('Someone is in seat 5 or 6. Remove them first.', 'err'); return; }
   L.rules = next; fitSeats(L); store.set('rules', JSON.stringify(next));
   if (isHost()) broadcastLobby();
@@ -1488,7 +1498,7 @@ function renderGame() {
 
   const sc = G.teams.map(E.teamScore), was = UI.lastScores && UI.lastScores.g === G ? UI.lastScores.v : sc;   // a score that just changed bumps
   UI.lastScores = { g: G, v: sc };
-  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}" role="img" aria-label="${esc(G.teams[t].name)}${t === myTeam ? ', your team' : ''}: ${sc[t]} points"><span class="tn">${esc(G.teams[t].name)}</span><span class="n ${sc[t] !== was[t] ? (sc[t] > was[t] ? 'up' : 'down') : ''}">${sc[t]}</span></span>`;
+  const scoreChip = (t) => `<span class="score t${t} ${t === myTeam ? 'mine' : ''}" role="img" aria-label="${esc(G.teams[t].name)}${t === myTeam ? ', your team' : ''}: ${ptsTxt(sc[t])} points"><span class="tn">${esc(G.teams[t].name)}</span><span class="n ${sc[t] !== was[t] ? (sc[t] > was[t] ? 'up' : 'down') : ''}">${ptsTxt(sc[t])}</span></span>`;
   const NS = G.seats.length, seatAt = (k) => (viewer + k) % NS;
   const seatChip = (seat, pos) => {
     const s = G.seats[seat];
@@ -1810,8 +1820,9 @@ function renderModal() {
         <tr><td>Pure melds</td><td>${b[0].pure + b[0].timpas}</td><td>${b[1].pure + b[1].timpas}</td></tr>
         ${row('Impure melds', 'impure')}${row('Timpas', 'timpas')}
         <tr><td>Meld points</td><td>${b[0].meldPoints}</td><td>${b[1].meldPoints}</td></tr>
+        ${'cardsMelded' in b[0] ? `<tr><td>Cards melded</td><td>${ptsTxt(b[0].cardsMelded)}</td><td>${ptsTxt(b[1].cardsMelded)}</td></tr>${b[0].fromHands || b[1].fromHands ? `<tr><td>Rivals' hands</td><td>${ptsTxt(b[0].fromHands)}</td><td>${ptsTxt(b[1].fromHands)}</td></tr>` : ''}` : ''}
         ${row('Going-out bonus', 'bonus')}${b[0].penalties.length || b[1].penalties.length ? `<tr><td>Penalties</td><td>${pen(b[0])}</td><td>${pen(b[1])}</td></tr>` : ''}
-        <tr class="tot"><td>Total</td><td data-n="${b[0].total}">${b[0].total}</td><td data-n="${b[1].total}">${b[1].total}</td></tr>
+        <tr class="tot"><td>Total</td><td data-n="${b[0].total}">${ptsTxt(b[0].total)}</td><td data-n="${b[1].total}">${ptsTxt(b[1].total)}</td></tr>
       </table>
       <div class="bigrow">${isGuest() ? '<div class="muted" style="width:100%;text-align:center">Waiting for the host to start another game…</div>' : '<button class="btn" data-act="again">Play again</button>'}<button class="btn ghost" data-act="quit">${UI.net ? 'Leave room' : 'Main menu'}</button><button class="btn ghost" data-act="close">View table</button></div>
     </div></div>`;
@@ -1854,7 +1865,7 @@ function howtoHTML(page) {
   const pg = pages.map((x, i) => `<section class="ht-page" tabindex="0" aria-label="${i + 1} of ${HOW_PAGES}: ${x.t}"><div class="ht-art">${x.art}</div>
       <h3 class="ht-t">${x.t}</h3><ul class="ht-l">${x.l.map((t) => `<li>${t}</li>`).join('')}</ul></section>`).join('');
   const GR = UI.G && UI.G.rules ? E.makeRules(UI.G.rules) : null;     // a game with other rules says so first
-  const mine = GR && !(GR.players === 4 && E.isStandard(GR)) ? `<p class="ht-this"><b>This game: ${esc(rulesTitle(GR))}</b>${GR.players === 6 ? '3 decks + 6 Jokers (162 cards), 15 cards each, extra decks of 13. ' : ''}${esc(rulesLine(GR))}.</p>` : '';
+  const mine = GR && !(GR.players === 4 && E.isStandard(GR)) ? `<p class="ht-this"><b>This game: ${esc(rulesTitle(GR))}</b>${GR.players === 6 ? '3 decks + 6 Jokers (162 cards), 15 cards each, extra decks of 13. ' : ''}${esc(rulesLine(GR))}.${GR.cardPoints ? ' ' + esc(cardPointsNote) : ''}</p>` : '';
   const all = `<section class="ht-page ht-all" tabindex="0" aria-label="${HOW_PAGES} of ${HOW_PAGES}: Every rule"><h3 class="ht-t">Every rule</h3>${mine}
     <h4>Setup</h4><ul><li>2 decks + 4 Jokers (108 cards). 13 cards each, two face-down extra decks of 11 (one per team), 1 card face up to start the discard pile, 33 in the centre.</li>
     <li>Teams sit alternately. A random player starts; play goes clockwise.</li></ul>
@@ -1981,6 +1992,7 @@ app.addEventListener('click', (e) => {
     case 'house': UI.modal = { type: 'house' }; render(); break;
     case 'hPlayers': setRules({ players: +el.dataset.n }); break;
     case 'hDecks': setRules({ deckToCentre: !E.makeRules(UI.lobby.rules).deckToCentre }); break;
+    case 'hCards': setRules({ cardPoints: !E.makeRules(UI.lobby.rules).cardPoints }); break;
     case 'hReset': setRules(E.makeRules({ players: E.makeRules(UI.lobby.rules).players }), 'reset'); break;
     case 'hStep': {
       const R = E.makeRules(UI.lobby.rules), k = el.dataset.k, d = +el.dataset.d;
