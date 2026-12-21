@@ -76,3 +76,5 @@ Raghav, 21 Dec 2026: "there is another game mode in which all the cards are also
 Raghav, 21 Dec 2026: "Also make additional assets for app store banners and all". Done in #48: social banners, In-App Event pictures, Play promotional content, promoted-purchase pictures, a Table rules screenshot, link-preview tags on the site, and the store text brought up to 1.1 (see [[Changelog]]).
 
 Raghav, 21 Dec 2026, on a stress-test screenshot (teams "Bhujia Bhaiyaaaa" and "Kachori Kingssss"): "remove kachori kings and bhujia bhaiyaa keep them kachori bhujia". Those names existed only in `check-screens --long`; it now uses Bhujia and Kachori.
+
+Raghav, 21 Dec 2026: "give me all the new information and images for appstore connect", then "Header / Search Results include these" (the product page's new Header and Search Results slots). Made both pictures to Apple's sizes and safe areas, and a 1.1 package: paste-in text for every changed field, the screenshots, those two pictures and the optional extras.

@@ -312,6 +312,38 @@ function promoTall(raw, W, H, o = {}) {
       <h1 style="font-size:${Math.round(u * 3)}px">Limpa’s <em>Breakfast</em></h1>
       <p style="font-size:${Math.round(u * 1.1)}px;margin:${Math.round(u * .7)}px auto 0;max-width:${Math.round(W * .8)}px">${SUB}</p></div>`) : ''}</body></html>`;
 }
+// The product page's Header (21:9) and Search Results (3:2) pictures, App Store Connect > the version > Header and Search
+// Results. Apple keeps only a centred safe area on every device (SAFE) and asks for one clear idea, no prices, logos or
+// links; the store shows the app's name itself, so no words. Header: the app's A K Q fan between the two teams (a pair of
+// breakfast characters each side), which still reads in a thin strip on a phone. Search results: the game in three phones.
+const PAGE_SAFE = { header: [1097, 493, 1646, 661], search: [836, 765, 2168, 1030] };   // x, y, w, h (Apple's creative assets specifications)
+const mid = (k, cx, cy, w, rot, z) => floatAt(k, cx - w / 2, cy - (k.startsWith('ava:') ? w : w * 1.4) / 2, w, rot, z);
+function headerHTML() {
+  const W = 3840, H = 1646, [sx, sy, sw, sh] = PAGE_SAFE.header, cx = sx + sw / 2, cy = sy + sh / 2, cw = sh * .52;
+  const backAt = (c, x, y, w, rot) => `<div class="dc" style="left:${Math.round(x - w / 2)}px;top:${Math.round(y - w * .7)}px;transform:rotate(${rot}deg);z-index:1">${backC(w, c)}</div>`;
+  const fan = backAt(BACK_COLOURS[2], cx - cw * .95, cy + cw * .1, cw * .92, -26) + backAt(BACK_COLOURS[3], cx + cw * .95, cy + cw * .1, cw * .92, 26)
+    + mid('card:A♠', cx - cw * .5, cy + cw * .02, cw, -13, 2) + mid('card:Q♦', cx + cw * .5, cy + cw * .02, cw, 13, 2) + mid('card:K♥', cx, cy - cw * .06, cw, 0, 3);
+  const a = sh * .4, teams = mid('ava:🥞', sx + a * .62, cy - a * .28, a, -6, 4) + mid('ava:🍳', sx + a * 1.32, cy + a * .42, a * .86, 6, 4)
+    + mid('ava:☕', sx + sw - a * .62, cy - a * .28, a, 6, 4) + mid('ava:🥐', sx + sw - a * 1.32, cy + a * .42, a * .86, -6, 4);
+  // outside the safe area (wide screens only): more of the table, smaller and further out
+  const out = [['card:7♣', .17, .2, .09, -18], ['ava:🫖', .07, .62, .1, -8], ['back', .21, .78, .08, 16], ['card:J♣', .02, .12, .07, -24],
+    ['card:10♥', .8, .14, .09, 16], ['ava:🍩', .92, .58, .1, 8], ['back', .76, .8, .08, -14], ['ava:🧇', .97, .14, .07, 10], ['ava:🍪', .3, .1, .06, -6], ['card:A♥', .68, .9, .07, 12]]
+    .map(([k, fx, fy, fw, r]) => mid(k, W * fx, H * fy, W * fw * (k.startsWith('ava:') ? .5 : .5), r, 0)).join('');   // smaller than the hero
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${promoCSS(W, H, RAYS('50%', '50%', .08) + ',' + 'radial-gradient(70% 120% at 50% 50%,#C8325E 0%,#8E1F4F 55%,#4A0F2E 100%)')}</style></head><body>
+    <div class="glow" style="left:${cx}px;top:${cy}px;width:${sh * 2.2}px;height:${sh * 2.2}px"></div>${out}${fan}${teams}</body></html>`;
+}
+function searchHTML(raw) {
+  const W = 3840, H = 2560, [sx, sy, sw, sh] = PAGE_SAFE.search, cx = sx + sw / 2, cy = sy + sh / 2, ph = sh * .98, dx = ph * .36;
+  const phones = phoneAt(raw.game, ph, cx, cy, 0, 2) + phoneAt(raw.rules, ph * .88, cx - dx, cy + ph * .04, -9, 1) + phoneAt(raw.lobby, ph * .88, cx + dx, cy + ph * .04, 9, 1);
+  const side = (dx + ph * .29), gap = (sw / 2 - side) / 2;   // the room left inside the safe area at each side of the fan
+  const inner = mid('card:A♠', cx - side - gap, cy - sh * .2, gap * 1.25, -14, 3) + mid('ava:🍳', cx - side - gap * .9, cy + sh * .26, gap * 1.4, -6, 3)
+    + mid('card:K♥', cx + side + gap, cy - sh * .2, gap * 1.25, 14, 3) + mid('ava:☕', cx + side + gap * .9, cy + sh * .26, gap * 1.4, 6, 3);
+  const out = [['ava:🥐', .12, .14, .09, -8], ['back', .3, .12, .07, -18], ['card:Q♦', .7, .1, .07, 16], ['ava:🫖', .88, .16, .09, 8],
+    ['card:J♣', .1, .84, .08, -12], ['ava:🍩', .32, .9, .08, 6], ['back', .68, .9, .07, 20], ['ava:🧇', .9, .84, .09, -8], ['ava:🥞', .04, .5, .08, -6], ['card:10♥', .96, .5, .07, 14]]
+    .map(([k, fx, fy, fw, r]) => mid(k, W * fx, H * fy, W * fw * (k.startsWith('ava:') ? .62 : .55), r, 0)).join('');   // smaller than the phones
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${promoCSS(W, H, RAYS('50%', '50%', .07) + ',' + DEEP)}</style></head><body>
+    <div class="glow" style="left:${cx}px;top:${cy - sh * .08}px;width:${sh * 2}px;height:${sh * 2}px"></div>${out}${phones}${inner}</body></html>`;
+}
 // The three promoted in-app purchases (1024 x 1024, no words or prices, as Apple asks)
 function purchaseHTML(kind) {
   const W = 1024, c = W / 2;
@@ -425,6 +457,9 @@ document.addEventListener('click', async (e) => {
   for (const [dir, [W, H]] of Object.entries(FRAMES)) for (const [st, name, cap, kicker] of SHOTS) await shoot(b, frameHTML(raw[st], cap, W, H, st, kicker), W, H, path.join(KIT, dir, name + '.jpg'), { type: 'jpeg', quality: 92 });
   await shoot(b, featureHTML(), 1024, 500, path.join(KIT, 'Google Play', 'Feature graphic 1024x500.jpg'), { type: 'jpeg', quality: 92 });
   for (const [f, W, H, make, o] of PROMO) { fs.mkdirSync(path.dirname(path.join(KIT, f)), { recursive: true }); await shoot(b, make(raw, W, H, o), W, H, path.join(KIT, f), { type: 'jpeg', quality: 90 }); }
+  fs.mkdirSync(path.join(KIT, 'App Store', 'Product page'), { recursive: true });   // PNG for the header (Apple takes only PNG there), no alpha: the page is opaque
+  await shoot(b, headerHTML(), 3840, 1646, path.join(KIT, 'App Store', 'Product page', 'Header 3840x1646.png'), { type: 'png' });
+  await shoot(b, searchHTML(raw), 3840, 2560, path.join(KIT, 'App Store', 'Product page', 'Search results 3840x2560.jpg'), { type: 'jpeg', quality: 90 });
   fs.mkdirSync(path.join(KIT, 'App Store', 'Promoted purchases'), { recursive: true });
   for (const [k, name] of PURCHASES) await shoot(b, purchaseHTML(k), 1024, 1024, path.join(KIT, 'App Store', 'Promoted purchases', name + ' 1024.jpg'), { type: 'jpeg', quality: 92 });
   await shoot(b, `<!doctype html><html><body style="margin:0"><img src="${furl(path.join(ROOT, 'icons', 'icon-512.png'))}" style="display:block;width:512px;height:512px;opacity:.996"></body></html>`, 512, 512, path.join(KIT, 'Google Play', 'App icon 512.png'), { omitBackground: true });   // a hair under opaque, so the PNG keeps its alpha channel: Play asks for a 32-bit PNG
