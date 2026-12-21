@@ -3,25 +3,31 @@
 Same text on both stores unless a line says otherwise. Keep it plain; avoid "for kids" wording (the audience is set to 18+).
 
 - **App name (30):** Limpa's Breakfast
-- **Subtitle, App Store (30):** Team card game for four
-- **Short description, Play (80):** A 2v2 team card game. Play against the computer or with friends, even offline.
+- **Subtitle, App Store (30):** Team card game for four or six
+- **Short description, Play (80):** A team card game for four or six. Play the computer or friends, even offline.
 - **Category:** Games > Card. Secondary (App Store): Games > Board.
 - **Price:** Free, with an optional in-app purchase (Supporter pack) and tips.
-- **Keywords, App Store (100):** `card game,team,partners,2v2,melds,rummy,offline,friends,multiplayer,ranked,leaderboard,bots`
+- **Keywords, App Store (100):** `card game,team,partners,2v2,3v3,melds,rummy,canasta,offline,friends,multiplayer,ranked,leaderboard`
 - **Support URL:** `https://raghavsamodia1.github.io/limpa/` (needs the support email set in `js/config.js` so the privacy page shows it)
 - **Marketing URL:** same.
 - **Copyright:** 2026 Raghav Samodia
 
 ## Promotional text (App Store, 170)
-Bhujia or Kachori? Grab a partner, build melds together and outscore the other team. Play the computer offline, or invite friends online.
+Bhujia or Kachori? Grab a partner, build melds together and outscore the other team. Play 2 v 2 or 3 v 3, against the computer offline or with friends online.
 
 ## Description
-Limpa's Breakfast is a team card game for four: two teams of two, Bhujia against Kachori. Draw, build melds with your partner and throw your way to the higher score.
+Limpa's Breakfast is a team card game for four or six: two teams, Bhujia against Kachori, two or three a side. Draw, build melds with your partners and throw your way to the higher score.
 
 PLAY ANY WAY
 • Against the computer, offline, at Easy, Smart or Expert.
 • On one phone, passing it round the table.
 • Online with friends: share a 6-digit room code and play from your own phones.
+
+YOUR TABLE, YOUR RULES
+• Play 2 v 2, or 3 v 3 with three decks.
+• Change the meld size, what you need to go out and what happens to the extra decks.
+• Card points: every card you meld scores too, and cards left in a hand count for the other team.
+• Ranked games keep the classic 2 v 2 rules; every other table is for practice.
 
 CLIMB THE LEADERBOARD
 • Make a free account (optional) to get a chess-style rating.
@@ -40,8 +46,13 @@ FAIR AND PRIVATE
 • You can play without an account. If you make one, you can download or delete your data any time.
 • Optional Supporter pack adds card backs and table colours; it never changes the game.
 
-## What's new (1.0.0)
-First release: ratings and a leaderboard, friends with an online dot, quick invites, and a new table for setting up a game.
+## What's new (1.1.0)
+Six players: play 3 v 3 with three decks. Table rules: change the meld size, what you need to go out and the extra decks. Card points: a new way to score where every melded card counts. Invite notices when a friend asks you to play, friend codes you can share on WhatsApp, a smoother start and a fresh look.
+
+## In-App Event (App Store, optional)
+- **Event name (30):** Six players and card points
+- **Event short description (50):** Play 3 v 3, and score every card you meld.
+- **Event long description (120):** Table rules are here: six players in teams of three, longer melds, your own going-out rules and a new Card points mode.
 
 ## App Review notes (App Store)
 - The full game works offline with computer players: tap "Play on this phone", then "Play".

@@ -253,6 +253,53 @@ Part 1, step 7, and the descriptions from there. Then **Activate** each one.
 After the 14 days: **Dashboard > Apply for production** and answer the questions about your test. Once Google says yes:
 **Production > Create new release > Add from library** (the same bundle) > release notes as above > **Start rollout**.
 
+# Part 3: Extra artwork (optional)
+
+None of this is needed to go live. Each picture is made by `npm run store:kit` from the app itself, so it stays current.
+
+## App Store: an In-App Event for 1.1
+
+An event card shows on your product page, in search and on the Today and Games tabs, with its own page behind it.
+Open the app in App Store Connect, then **In-App Events** in the left column (under Features) and **+**, once version 1.1.0 is live. Badge: **Major Update**. Event start and end: up to 31 days,
+starting the day 1.1.0 goes live. Purpose: **Appropriate for all users**. Leave the deep link empty (the event opens the app).
+
+Text (in English, U.S.):
+
+{{copy:ev_name}}
+
+{{copy:ev_short}}
+
+{{copy:ev_long}}
+
+- **Event card media (16:9):** `App Store/In-App Event/Event card 1920x1080.jpg`
+- **Event details page media (9:16):** `App Store/In-App Event/Event details 1080x1920.jpg`
+
+Neither picture has words on it: Apple lays the event name and description over them. The event goes to App Review like an update.
+
+## App Store: promoted in-app purchases
+
+Lets the three purchases show on your product page and in search. For each purchase:
+**Monetization > In-App Purchases > (the purchase) > App Store Promotion > Promotional Image**, then upload its picture
+(1024 × 1024, no words or prices, as Apple asks). If App Store Connect then offers a **Promote** switch or an order for promoted purchases, turn all three on. The app already finishes a purchase that starts in the App Store.
+
+{{shots:App Store/Promoted purchases}}
+
+## Google Play: promotional content
+
+If **Grow users > Promotional content** shows in your Console, make an offer or a **Major update** for 1.1 and use
+`Google Play/Promotional content 1920x1080.jpg` as its image (no words on it, for the same reason).
+
+## Social banners
+
+In the `Social` folder, ready to post:
+
+- **Link preview 1200x630:** already on the site; WhatsApp, iMessage, X and Facebook show it when someone shares `raghavsamodia1.github.io/limpa`.
+- **Instagram post 1080x1080** and **Story and WhatsApp status 1080x1920.**
+- **X header 1500x500** (the words sit right, clear of your profile picture) and **Facebook cover 1640x624** (the words stay clear of the phone crop).
+- **Banner 1920x1080:** anywhere wide, such as YouTube, Discord or a press note.
+
+{{shots:Social}}
+
 # Every update after this
 
 1. Run the release checklist in `vault/Workflow.md`.

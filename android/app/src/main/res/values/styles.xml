@@ -18,5 +18,8 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
+        <!-- Android 12+ draws its own launch screen (the icon on this colour); without it the colour follows the
+             system theme, black in dark mode, before the peach web view. Same colour as capacitor.config.json. -->
+        <item name="windowSplashScreenBackground">#FFE3C4</item>
     </style>
 </resources>

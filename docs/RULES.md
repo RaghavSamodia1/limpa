@@ -1,4 +1,4 @@
-# Limpa's Breakfast: Rules (v2.0, 2v2)
+# Limpa's Breakfast: Rules (v2.2, 2v2 and 3v3, card points)
 
 These are the rules the game engine enforces. Where they differ from the July 2024 PRD, this file wins.
 
@@ -10,6 +10,7 @@ These are the rules the game engine enforces. Where they differ from the July 20
 ## 1. Overview
 
 - Team card game for 4 players: **two teams of two (2v2)**. Scores are kept per team, and the higher total wins.
+- A table can also seat **6 players, two teams of three (3v3)**, and can change a few rules first. See section 13. Everything below describes the classic 2v2 game unless it says otherwise.
 - Default team names are **Bhujia** and **Kachori**, editable in the lobby.
 - Seats alternate Bhujia → Kachori → Bhujia → Kachori. Play goes **clockwise**.
 - Played on a phone held sideways (landscape). Players see only their own hand. Hand counts are not shown.
@@ -73,7 +74,7 @@ The timer covers only this step. Melding and throwing have no time limit.
 | Ace | High (Q K A) or low (A 2 3), never both. No wrap-around: K A 2 is invalid. | Normal rank |
 | Max size | 13 cards | Limited only by the cards available |
 | Team limit | None | **Max 3 sets per team** on the table, finished or not. A 4th set is blocked. |
-| Completed at | 7+ cards | 7+ cards |
+| Completed at | 7+ cards (9+ in 3v3; a table can set 5 to 10) | 7+ cards (same) |
 | Wildcards | 1 per meld | 1 per meld |
 
 - A meld needs at least 3 cards. A team's first meld has no minimum size or points.
@@ -135,7 +136,7 @@ Wildcards may be thrown, including as the final throw when going out. Wildcards 
 | Going out | Section 8 | +100 |
 | Extra deck penalty | Deck never claimed, or claimed but none of its cards melded | −100 |
 | Unclaimed deck when the centre runs out | Section 9 | −100 |
-| Cards left in hand | Any card, including wildcards | 0 |
+| Cards left in hand | Any card, including wildcards | 0 (with card points on, they count for the other team: 13.1) |
 
 ### 6.1 When scoring happens
 
@@ -183,8 +184,10 @@ A player may go out only when **all** of these are true for their team:
 
 1. The team has claimed its extra deck.
 2. At least one extra-deck card has been melded.
-3. The team has at least **2 completed melds**.
+3. The team has at least **2 completed melds** (3 in 3v3).
 4. At least one completed meld is **pure**. A Timpa counts; a meld turned impure by a wildcard doesn't.
+
+A table can change points 3 and 4 (section 13). Points 1 and 2 always apply.
 
 - To go out, meld every card. The final throw is optional: you can meld all but one card and throw it.
 - Going out earns **+100** and ends the game immediately. The team's melds are scored first.
@@ -195,11 +198,13 @@ A player may go out only when **all** of these are true for their team:
 
 ## 9. When the centre stack runs out
 
-1. **If any extra deck is unclaimed:** each unclaimed deck (one or both) is shuffled face down into the centre stack. For each team affected:
+1. **If any extra deck is unclaimed** (and the table lets extra decks into the centre, which is the classic rule): each unclaimed deck (one or both) is shuffled face down into the centre stack. For each team affected:
    - It gets **−100** immediately.
    - It **can no longer go out**.
 
    The discard pile stays as it is, and play continues.
+
+   If the table has turned this off (section 13), unclaimed decks stay out: nothing is added, no −100 is given now, and play goes straight to step 2. A deck that is still never claimed gets its −100 at the end as usual (section 7).
 2. **If no unclaimed decks remain:** the next player takes the **final turn**. They may:
    - pick up the discard pile (the top card must still be melded first) and meld
    - or tap **End game**.
@@ -243,12 +248,50 @@ A player may go out only when **all** of these are true for their team:
 | Player disconnects (online) | Game waits; computer takes over after 3 minutes until they rejoin |
 | Equal scores | Draw |
 
-## 13. Not yet decided
+## 13. Table rules and 3v3
 
-- **3v3 mode**, not built yet. The PRD suggests:
-  - 162 cards, 15-card hands and 13-card extra decks
-  - melds completed at 9 cards
-  - 3 completed melds needed to go out.
+Before a game, **New game → the rules card under the table** opens *Table rules*. In an online room only the host can change them; guests can read them. The rules travel with the game, so a saved or online game keeps the rules it started with.
+
+| Rule | Classic 2v2 | Classic 3v3 | Can be set to |
+|---|---|---|---|
+| Players | 4 (two teams of two) | 6 (two teams of three) | 4 or 6 |
+| Decks | 2 decks + 4 Jokers = 108 | 3 decks + 6 Jokers = 162 | follows the players |
+| Hand | 13 cards | 15 cards | follows the players |
+| Extra decks | 2 × 11 | 2 × 13 | follows the players |
+| Centre stack at the start | 33 | 45 | follows the players |
+| Meld completes at | 7 cards | 9 cards | 5 to 10 |
+| To go out: completed melds | 2, at least 1 pure | 3, at least 1 pure | 1 to 4 melds, any number of them pure (up to all) |
+| Unclaimed extra decks when the centre runs out | Shuffled into the centre, −100 now | same | or **stay out** (section 9) |
+| Card points | Off | Off | **On**: the cards themselves score too (section 13.1) |
+
+- **3v3 seating:** seats alternate Bhujia → Kachori around the table, so each player sits between two opponents, and partners sit every other seat. Play goes clockwise as usual.
+- **Changing the number of players** resets the other rules to that size's classic values (meld size, going out). The extra-deck choice and card points are kept.
+- **Back to classic** puts every rule back for the current number of players.
+- **Only the classic 2v2 game is rated.** 3v3, and 2v2 with any rule changed, are practice games: they never change a rating.
+- What stays the same in every table: the classic scoring (200 pure, 100 impure, 500 Timpa, +100 going out, −100 deck penalties; card points only add to it), wildcards (one per meld), the 3-set limit per team, 13-card sequences closing, Timpa, and the claim-your-deck-and-meld-a-card conditions for going out.
+- How to play → Every rule shows a *This game* line whenever the game is not classic 2v2.
+
+### 13.1 Card points (Raghav, 21 Dec 2026)
+
+With **Card points** on, every card scores on top of the classic points. The team with the higher total wins; equal totals are a draw.
+
+| Card | Points |
+|---|---|
+| Ace | 1½ |
+| 2 | 2 |
+| Joker | 3 |
+| 3 to 7 | ½ |
+| 8 to King | 1 |
+
+- **Melded cards** count for the team that melded them, whether the meld is finished or not. A wildcard counts at its own value (a 2 is 2, a Joker 3), wherever it sits.
+- **Cards left in a hand** when the game ends count for the **other team**. A player who went out has none.
+- An **extra deck nobody claimed** counts for nobody, and neither do the centre stack and the discard pile. A claimed deck's cards are in a hand or a meld, so they count as above.
+- During the game the score shows the classic points plus the melded cards (they are on the table for everyone to see). The hands are added when the game ends.
+- Totals can end in a half (shown as ½). One deck's cards are worth 54 points in all (108 with two decks, 162 with three).
+- Like any changed rule, a card points game is practice only.
+
+## 14. Not yet decided
+
 - **Turn length online:** only the draw step is timed. A limit on the whole turn may be needed.
 - **Timer after Return pile:** it currently restarts at 60 seconds. Alternatively, it could keep counting down from where it was.
 - **Wildcard dropped between two cards:** decide whether to keep this option or allow drops at the high or low end only.

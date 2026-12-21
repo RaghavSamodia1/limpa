@@ -19,7 +19,7 @@ On a phone, "Add to Home Screen" installs it full-screen with its own icon.
 ## What is in the game
 
 - **A calm, modern table.** A warm, light table with a gentle tilt: the piles in the middle, a mat for each team's melds, your hand fanned at the bottom and the other players as name pills. Cards glide between the piles, hands and melds. One look only ("Morning", see `vault/Design System.md`).
-- **Easy to read.** Large type (Figtree, with a Fraunces wordmark), strong contrast, big buttons and touch targets, selected cards that lift and get a ring, real on/off switches in the menu.
+- **Easy to read.** Large type (Figtree, with an Eczar wordmark), strong contrast, big buttons and touch targets, selected cards that lift and get a ring, real on/off switches in the menu.
 - **Computer players.** *Expert* (default: table memory, team play and lookahead), *Smart* or *Easy*, chosen in the lobby. See below.
 - **One play step.** Draw a card or take the pile; then *New meld* and *Throw* are both on screen. A switcher shows *Your melds*, *Their melds*, the *Pile* up close, or *All* of the table.
 - **Help.** With *New player help* on, a suggestion at every step in plain words, with the cards or meld lit up and a *Do it* button. Off by default.

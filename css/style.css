@@ -1,7 +1,7 @@
 /* Fonts live in the app (fonts/, SIL Open Font License): they work offline and no player's address goes to a font server */
 @font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/figtree.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/fraunces-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(../fonts/fraunces-600-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Eczar";font-style:normal;font-weight:600;font-display:swap;ascent-override:95%;descent-override:30%;line-gap-override:0%;src:url(../fonts/eczar-600.woff2) format("woff2")}
+@font-face{font-family:"Eczar";font-style:normal;font-weight:800;font-display:swap;ascent-override:95%;descent-override:30%;line-gap-override:0%;src:url(../fonts/eczar-800.woff2) format("woff2")}   /* Eczar (Rosetta, made for Indian printing) since 21 Dec 2026; was Fraunces */
 /* Limpa's Breakfast: "Morning", the one theme (see vault/Design System.md).
    A calm, warm, modern tabletop. The table is still a CSS 3D scene: .stage sets the perspective and .plane is the table
    top, tilted back gently with rotateX; everything lying on the table (piles, melds, extra decks, the other players'
@@ -35,7 +35,7 @@
   --e3:0 12px 28px rgba(120,40,10,.14),0 30px 60px rgba(120,40,10,.20);
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
   --font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --font-display:"Eczar",Georgia,"Times New Roman",serif;
   /* layout */
   --appw:min(100vw,480px);
   /* table cards. --mh is worked out here, once: any rule that changes --mw must also set --mh:calc(var(--mw)*1.4), or cards stretch */
@@ -526,7 +526,7 @@ table.res tr.tot td{font-weight:700;font-size:19px;color:var(--ink);border-botto
 .codebox small::before,.codebox small::after{content:"";display:inline-block;width:2.1em;height:.95em;vertical-align:-.12em;margin-right:.55em;background:var(--suits4) 0 0/200% 100% no-repeat} .codebox small::after{margin:0 0 0 .55em;background-position:100% 0}
 .passbox .ava,.spinner .ava{box-shadow:0 0 0 4px #fff,0 0 0 8px rgba(var(--accent-rgb),.35),var(--e2)}
 table.res th .tsuit{margin-right:2px}
-table.res th{white-space:nowrap}
+table.res th{white-space:normal;overflow-wrap:anywhere;line-height:1.2;vertical-align:bottom}   /* a long team name wraps (it was nowrap and pushed the other team off the sheet); short names never need to */
 table.res .penwhy{display:block;font-size:12px;line-height:1.25;font-weight:500;color:var(--ink-2);margin-top:2px}   /* why a penalty: under the points (it was 10 px, in brackets, beside them) */
 /* the table and hand are 3D-transformed; keep them in their own layer so a sheet or menu always covers them
    (the hand could show through the menu sheet) */
@@ -1017,6 +1017,7 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
   .modal.results .finline{font-size:15px;margin-bottom:4px}
   table.res{font-size:14px;margin-top:6px}
   table.res th,table.res td{padding:5px 6px}
+  table.res th{font-size:13px}
   table.res tr.tot td{font-size:17px;padding-top:8px}
   .modal.results .bigrow{position:sticky;bottom:-20px;z-index:3;margin:8px -20px -20px;padding:14px 20px 16px;gap:8px;
     background:linear-gradient(rgba(255,247,239,0),#FFF7EF 14px)}
@@ -1029,3 +1030,262 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
   table.res th,table.res td{padding:4px 6px}
 }
 .pushrow{margin:4px 0 6px}.pushrow .pic{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(226,83,31,.12);color:var(--accent)}.pushrow .pic svg{width:20px;height:20px}.pushrow .ln{flex:1;min-width:0}
+
+/* ---------------- Six seats and table rules (21 Dec 2026) ---------------- */
+/* New game, 3 v 3: you at the bottom, partners at the top corners. Each team's lines make a triangle; the two cross. */
+.ntable.n6 .felt{inset:12% 13% 12%;border-radius:44%/40%}
+.ntable .tri{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ntable .tri polygon{fill:none;stroke:currentColor;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linejoin:round;opacity:.35}
+.ntable .tri .t0{color:var(--t0)} .ntable .tri .t1{color:var(--t1)}
+.ntable.n6 .nseat{width:30%;max-width:118px;gap:3px}
+.nseat.pos-tl{left:0;top:23%;transform:translateY(-50%)}
+.nseat.pos-tr{right:0;top:23%;transform:translateY(-50%)}
+.nseat.pos-bl{left:0;top:73%;transform:translateY(-50%)}
+.nseat.pos-br{right:0;top:73%;transform:translateY(-50%)}
+.ntable.n6 .ava.big{width:clamp(44px,12.5vw,54px);height:clamp(44px,12.5vw,54px);box-shadow:0 0 0 2.5px #fff,0 0 0 5px var(--tc),var(--e2)}
+.ntable.n6 .ava.big::after{width:17px;height:17px;background-size:11px}
+.ntable.n6 .sname{font-size:14px;padding:3px 6px;border-radius:10px}
+.ntable.n6 .mode{min-height:26px;font-size:12px;padding:0 9px 0 7px} .ntable.n6 .mode .ic{width:15px;height:15px}
+.ntable.n6 .tcentre{width:min(34%,132px);padding:6px 6px 7px}
+.ntable.n6 .tname .team-name,.ntable.n6 .tname b{font-size:16px}
+@container (max-height:400px){
+  .ntable.n6 .ava.big{width:38px;height:38px}
+  .ntable.n6 .sname{font-size:13px;padding:2px 5px}
+  .ntable.n6 .mode{min-height:23px;font-size:11px}
+}
+@container (max-height:310px){
+  .ntable.n6 .ava.big{width:32px;height:32px} .ntable.n6 .ava.big::after{width:14px;height:14px;background-size:9px}
+  .ntable.n6 .nseat{gap:2px} .ntable.n6 .sname{font-size:12px;padding:1px 5px}
+  .ntable.n6 .mode{min-height:21px;font-size:11px;padding:0 6px 0 5px} .ntable.n6 .mode .ic{width:13px;height:13px}
+}
+
+/* The game, 3 v 3: five slim name pills across the top (the same height as the 2 v 2 ones, so the mats keep their place);
+   every avatar is ringed in its team's colour, so your two partners stand out */
+.seats.n6 .seat{top:calc(var(--sat,0px) + 68px)}
+@media (max-height:620px){ .seats.n6 .seat{top:calc(var(--sat,0px) + 62px)} }
+.seats.n6 .p1{left:10.5%} .seats.n6 .p2{left:30.25%} .seats.n6 .p3{left:50%} .seats.n6 .p4{left:69.75%} .seats.n6 .p5{left:89.5%}
+.seats.n6 .seat .nm{gap:4px;max-width:19vw;padding:2px 8px 2px 2px;font-size:12.5px}
+.seats.n6 .sava{width:24px;height:24px;font-size:13px;box-shadow:0 0 0 2px rgb(var(--tcrgb))}
+@media (max-width:420px){ .seats.n6 .seat .nm{gap:3px;max-width:19.5vw;padding:2px 6px 2px 2px;font-size:12px;letter-spacing:-.01em} .seats.n6 .sava{width:20px;height:20px;font-size:11px} }   /* names first: "Chunnu" was cut to "Chu…" */
+
+/* The table's rules in one line, printed like a place card; it opens the rules sheet */
+.rulecard{width:100%;max-width:420px;flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px 8px 10px;text-align:left;color:var(--ink);
+  border-radius:16px;background:#FFFAF4;box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.08),inset 0 0 0 4px #FFFAF4,inset 0 0 0 5px rgba(var(--ink-rgb),.07),var(--e1);
+  transition:transform 140ms var(--ease-out),box-shadow 140ms}
+.rulecard:active{transform:scale(.985)}
+.rulecard.house{background:#FFF4E2;box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.28),inset 0 0 0 4px #FFF4E2,inset 0 0 0 5px rgba(var(--accent-rgb),.18),var(--e1)}
+.rc-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rc-t b{font-family:var(--font-display);font-weight:600;font-size:17px;line-height:1.15;letter-spacing:-.01em}
+.rc-t small{font-size:13px;font-weight:600;color:var(--ink-2);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-go{flex:none;display:flex;align-items:center;gap:1px;font-size:14px;font-weight:800;color:var(--accent)} .rc-go .ic{width:17px;height:17px;stroke-width:2.6}
+/* a tiny table with a dot per seat, in team colours */
+.rc-mini,.hs-seats{position:relative;flex:none;width:38px;height:30px;border-radius:50%/50%;background:linear-gradient(160deg,var(--table),var(--table-2));box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 3px rgba(120,40,10,.18)}
+.rc-mini i,.hs-seats i{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--t0);box-shadow:0 0 0 1.5px #FFFAF4}
+.rc-mini i.t1,.hs-seats i.t1{background:var(--t1)}
+.n4>i:nth-child(1){left:50%;top:100%} .n4>i:nth-child(2){left:0;top:50%} .n4>i:nth-child(3){left:50%;top:0} .n4>i:nth-child(4){left:100%;top:50%}
+.n6>i:nth-child(1){left:50%;top:100%} .n6>i:nth-child(2){left:8%;top:78%} .n6>i:nth-child(3){left:8%;top:22%} .n6>i:nth-child(4){left:50%;top:0} .n6>i:nth-child(5){left:92%;top:22%} .n6>i:nth-child(6){left:92%;top:78%}
+@media (max-height:700px){ .rulecard{padding:6px 10px 6px 9px} .rc-t b{font-size:16px} .rc-t small{font-size:12.5px} }
+@media (max-height:600px){ .rc-mini{width:32px;height:25px} .rc-t b{font-size:15px} }
+
+/* The rules sheet */
+.modal.house{padding:18px 18px 16px;text-align:left}
+.hs-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hs-head h2{margin:0;font-size:26px}
+.hs-head .iconbtn{width:40px;height:40px;background:var(--paper);box-shadow:none;color:var(--ink-2)}
+.hs-sub{margin:2px 0 4px;font-size:14px;color:var(--ink-2)}
+.hs-h{margin:16px 0 8px;font-size:13px;font-weight:800;letter-spacing:.02em;color:var(--ink-2)}
+.hs-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hs-opt{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px;border-radius:16px;text-align:left;background:#FFF8F1;box-shadow:inset 0 0 0 1.5px var(--line);
+  transition:box-shadow 180ms var(--ease-out),background-color 180ms,transform 140ms var(--ease-out)}
+.hs-opt:active{transform:scale(.97)}
+.hs-opt b{font-family:var(--font-display);font-weight:600;font-size:19px;line-height:1.1}
+.hs-opt small{font-size:12.5px;font-weight:600;color:var(--ink-2);line-height:1.3}
+.hs-opt.on{background:#fff;box-shadow:inset 0 0 0 2.5px var(--ink),var(--e2)}
+.hs-opt .hs-seats{width:52px;height:38px}
+.hs-opt.on .hs-seats i{animation:seatpop 360ms var(--ease-out) backwards;animation-delay:calc(var(--k,0) * 40ms)}
+.hs-opt .hs-seats i:nth-child(2){--k:1} .hs-opt .hs-seats i:nth-child(3){--k:2} .hs-opt .hs-seats i:nth-child(4){--k:3} .hs-opt .hs-seats i:nth-child(5){--k:4} .hs-opt .hs-seats i:nth-child(6){--k:5}
+@keyframes seatpop{from{transform:scale(0)}60%{transform:scale(1.35)}to{transform:none}}
+.hs-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:16px;background:#FFF8F1;box-shadow:inset 0 0 0 1.5px var(--line)}
+/* the meld size as a fan of little cards, one per card needed */
+.hs-cards{position:relative;flex:1;min-width:0;height:44px}
+.hs-cards i{position:absolute;left:calc(var(--i) * 8%);top:4px;width:26px;height:36px;border-radius:5px;background:linear-gradient(180deg,#fff,#FFF1E2);
+  box-shadow:inset 0 0 0 1px #E9D3BD,0 1px 2px rgba(120,40,10,.14);transform:rotate(calc((var(--i) - 4) * 2deg));transition:left 220ms var(--ease-out)}
+.hs-cards i:last-child{background:linear-gradient(155deg,var(--back-2),var(--back));box-shadow:0 1px 3px rgba(120,40,10,.25)}
+.hs-val{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.hs-val small{font-size:12.5px;font-weight:700;color:var(--ink-2);display:flex;gap:6px;align-items:center}
+.hs-step{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.stp{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--paper);transition:transform 120ms var(--ease-out),background-color 120ms,opacity 120ms}
+.stp:active{transform:scale(.88)} .stp:disabled{opacity:.3} .stp .ic{width:18px;height:18px;stroke-width:2.6}
+.hs-n{min-width:30px;text-align:center;font-family:var(--font-display);font-weight:600;font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.hs-n.bump{animation:bump 320ms var(--ease-out)}
+@keyframes bump{from{transform:translateY(-7px) scale(1.25);color:var(--accent)}to{transform:none}}
+.hs-cl{font-style:normal;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:var(--good-soft);color:var(--good)}
+.hs-cl.off{background:var(--paper);color:var(--ink-2)}
+.hs-out{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;background:#FFF8F1;box-shadow:inset 0 0 0 1.5px var(--line)}
+/* one tile per meld needed: gold for pure, cream for pure or impure */
+.hs-tiles{display:flex;flex-wrap:wrap;gap:6px}
+.hs-tiles i{font-style:normal;font-size:12px;font-weight:800;padding:6px 10px;border-radius:9px;color:var(--ink-2);background:#fff;box-shadow:inset 0 0 0 1.5px var(--line-2);animation:tilein 260ms var(--ease-out) backwards}
+.hs-tiles i.p{color:#6B4300;background:linear-gradient(180deg,#FFE7A8,#FFD37A);box-shadow:inset 0 0 0 1.5px #E9B44C}
+@keyframes tilein{from{transform:scale(.6);opacity:0}}
+.hs-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hs-line>span:first-child{display:flex;flex-direction:column;font-size:15px;font-weight:800}
+.hs-line>span:first-child small{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.hs-fixed{margin:2px 0 0;font-size:13px;color:var(--ink-2);line-height:1.45}
+.hs-fixed .ic{display:inline-block;vertical-align:-3px;margin-right:6px;width:16px;height:16px;padding:2px;border-radius:50%;background:var(--good);color:#fff;stroke-width:3;box-sizing:border-box}
+.hs-fixed .hs-cl{margin-left:4px;white-space:nowrap}
+.modal.house .rows{box-shadow:inset 0 0 0 1.5px var(--line);background:#FFF8F1} .modal.house .row{background:transparent}
+/* Card points: the five card values as a row of small place cards under the switch */
+.hs-vals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:2px 12px 12px}
+.hs-vals span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 6px;border-radius:9px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.hs-vals b{display:flex;align-items:center;height:20px;font:600 16px/1 var(--font-display);color:var(--ink);white-space:nowrap}
+.hs-vals b .sg{width:16px;height:16px;color:var(--wild)}
+.hs-vals i{font-style:normal;font-weight:800;font-size:13px;color:var(--ink-2)}
+.hs-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
+.hs-foot .btn.sm{min-width:110px}
+@media (prefers-reduced-motion:reduce){ .hs-n.bump,.hs-tiles i,.hs-opt.on .hs-seats i{animation:none} .hs-cards i{transition:none} }
+
+/* New game, made a real card table (Raghav, 21 Dec 2026: "this looks ai slop"): the felt in the chosen table colour inside
+   a padded rim in the chosen card-back colour, with a stitched line and faint suits; the seat chips are light, so the
+   people read first, not five dark "Computer" pills */
+.ntable .felt{background:
+    radial-gradient(ellipse 70% 55% at 50% 38%,rgba(255,255,255,.5),rgba(255,255,255,0) 72%),
+    radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 55%,rgba(120,40,10,.10) 100%),
+    linear-gradient(160deg,var(--table),var(--table-2));
+  box-shadow:0 0 0 6px var(--back),0 0 0 7px rgba(0,0,0,.18),inset 0 0 0 1px rgba(0,0,0,.08),inset 0 8px 18px rgba(255,255,255,.35),0 16px 30px rgba(120,40,10,.22)}
+.ntable .felt::before{content:"";position:absolute;inset:-6px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 40%,rgba(0,0,0,.14));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:6px}
+.ntable .felt::after{inset:9px;border:1.5px dashed rgba(var(--ink-rgb),.16)}
+.ntable .pline{opacity:.5} .ntable .tri polygon{opacity:.5;stroke-width:3.5}
+.tcentre{background:linear-gradient(180deg,#fff,#FFF6EC);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.06),inset 0 0 0 4px #fff,inset 0 0 0 5px rgba(var(--ink-rgb),.06),var(--e2)}
+.ntable .mode{background:#FFF8F1;color:var(--ink-2);box-shadow:inset 0 0 0 1.5px var(--line),var(--e1)}
+.ntable .mode.cpu{background:#FFF8F1;color:var(--ink-2)} .ntable .mode.cpu .ic{color:var(--wild)}
+.ntable .mode:not(.cpu) .ic{color:var(--accent)}
+.ntable .mode.host,.ntable .mode.me{background:var(--accent-soft);color:#7A3A06;box-shadow:none}
+.ntable .sname{background:#fff;box-shadow:inset 0 0 0 1.5px rgba(var(--tcrgb),.35),var(--e1)}
+@media (max-width:380px){ .seats.n6 .sava{display:none} .seats.n6 .seat .nm{padding:4px 6px 4px 8px;box-shadow:inset 3px 0 0 rgb(var(--tcrgb)),var(--e1)} }   /* narrow phones: a team stripe stands in for the avatar */
+@media (max-height:600px){ .lobby .ntable{min-height:226px} .lobby .ntable.n4{min-height:206px} .lobby .rulecard{padding:4px 9px;gap:9px} .lobby .rc-t small{display:none} .lobby .rc-mini{width:28px;height:22px} .lobby .rc-mini i{width:7px;height:7px;margin:-3.5px 0 0 -3.5px} }   /* 4-inch phones: the rules card is one line */
+
+/* ---------------- micro-motion (see FX in js/app.js) ---------------- */
+/* the selected pill of a segmented control slides to its new place (a stand-in slides; the real pill shows when it lands) */
+.fx-sliding{position:relative}
+.fx-sliding>:not(.fx-thumb){position:relative;z-index:1}
+.fx-thumb{position:absolute;z-index:0;pointer-events:none}
+.segs .seg.fx-under,.views .vchip.fx-under{background:transparent!important;box-shadow:none!important;color:var(--ink);transition:none}
+.segs .seg,.views .vchip{transition:color 160ms,transform 120ms var(--ease-out)}
+/* a switch: the knob travels and stretches a little on the way, the track's colour fades */
+.row.fx-sw .sw::after{animation:swoff 260ms var(--ease-out)}
+.row.fx-sw[aria-pressed="true"] .sw::after{animation-name:swon}
+.row.fx-sw .sw{animation:swbgoff 260ms}
+.row.fx-sw[aria-pressed="true"] .sw{animation-name:swbgon}
+@keyframes swon{0%{transform:translateX(0)}50%{transform:translateX(8px) scaleX(1.28)}100%{transform:translateX(20px)}}
+@keyframes swoff{0%{transform:translateX(20px)}50%{transform:translateX(12px) scaleX(1.28)}100%{transform:translateX(0)}}
+@keyframes swbgon{from{background:var(--line-2)}} @keyframes swbgoff{from{background:var(--good)}}
+.row[aria-pressed="true"] .sw::before{content:"";position:absolute;left:9px;top:9px;width:10px;height:10px;background:rgba(255,255,255,.9);-webkit-mask:var(--mD) center/contain no-repeat;mask:var(--mD) center/contain no-repeat}
+.row.fx-sw[aria-pressed="true"] .sw::before{animation:tilein 300ms 120ms var(--ease-out) backwards}
+/* a chip or option that changed pops */
+.fx-pop{animation:fxpop 300ms var(--ease-out)}
+@keyframes fxpop{0%{transform:scale(.9)}55%{transform:scale(1.05)}100%{transform:none}}
+/* rows and cards come in one after another when a screen opens */
+.fx-in{animation:fxin 380ms var(--ease-out) backwards;animation-delay:calc(var(--fi,0) * 32ms + 40ms)}
+@keyframes fxin{from{opacity:0;transform:translateY(10px)}}
+.fx-seat{animation:fxseat 420ms var(--ease-out) backwards;animation-delay:calc(var(--fi,0) * 45ms + 60ms)}
+@keyframes fxseat{from{opacity:0;scale:.82}}
+/* list rows answer a press */
+.row{transition:background-color 140ms,transform 140ms var(--ease-out)}
+.row:active:not([aria-disabled]){background:#FFF3E8} .rows .row:active .ic{transform:scale(.9)} .rows .row .ic{transition:transform 140ms var(--ease-out)}
+.row .go{transition:transform 160ms var(--ease-out)} .row:active .go{transform:translateX(3px)}
+/* the game: a score that changes bumps up (green) or down (red) */
+.score .n.up{animation:scup 600ms var(--ease-out)} .score .n.down{animation:scdown 600ms var(--ease-out)}
+@keyframes scup{0%{transform:translateY(6px) scale(.9);color:var(--good)}45%{transform:translateY(-3px) scale(1.18);color:var(--good)}100%{transform:none}}
+@keyframes scdown{0%{transform:translateY(-6px) scale(.9);color:var(--bad)}45%{transform:translateY(2px) scale(1.12);color:var(--bad)}100%{transform:none}}
+.score .n{display:inline-block}
+/* the seat chip on New game: tapping a picture squeezes it */
+.ava.big{transition:transform 140ms var(--ease-out)} .ava.big:active{transform:scale(.92)}
+.rulecard .rc-go .ic{transition:transform 160ms var(--ease-out)} .rulecard:active .rc-go .ic{transform:translateX(3px)}
+@media (prefers-reduced-motion:reduce){ .fx-in,.fx-seat,.fx-pop,.row.fx-sw .sw,.row.fx-sw .sw::after,.row.fx-sw .sw::before,.score .n.up,.score .n.down{animation:none} }
+.ht-this{margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:#FFF4E2;box-shadow:inset 0 0 0 1.5px rgba(var(--accent-rgb),.25);font-size:14px;line-height:1.45;color:var(--ink-2)}
+.ht-this b{display:block;color:var(--ink);font-size:15px}
+
+/* ================= Card stock (Raghav, 21 Dec 2026: "Unslop this whole app and ui") =================
+   VOICE   everyday: a family card game at the breakfast table
+   IDEA    the printed things on a card table: playing-card stock with its fine frame line, and the scorepad
+   COLOUR  the morning sky stays (Raghav chose it, 4 Dec); panels are warm card stock with a hairline edge and a short,
+           crisp shadow, not a soft glow; one raspberry for actions, ink for type; no gradient text, no coloured glows
+   TYPE    Eczar for titles, numbers and the name; Figtree for the rest; headings in sentence case, never small capitals
+   SHAPE   the corner of a playing card (12 to 14 px) for buttons and panels; round pills only for small chips
+   Each list is one panel ruled by hairlines (a scorepad), not a stack of floating boxes. Rows carry words, not icons. */
+:root{
+  --stock:#FFFBF5; --hair:rgba(var(--ink-rgb),.085);
+  --e1:0 0 0 1px rgba(var(--ink-rgb),.08),0 1px 0 rgba(var(--ink-rgb),.05),0 8px 16px -12px rgba(110,30,20,.42);
+  --e2:0 0 0 1px rgba(var(--ink-rgb),.07),0 2px 0 rgba(var(--ink-rgb),.04),0 18px 30px -20px rgba(110,30,20,.5);
+  --glass:rgba(255,251,245,.9);
+  --grad-go:linear-gradient(180deg,#C0264F 0%,#A91D45 100%);
+  --grad-ink:linear-gradient(180deg,#3E2015 0%,#2C150B 100%);
+}
+/* type */
+.modal h2,.wordmark,.lrt,.stats4 b{font-variation-settings:normal}
+.wordmark{font-weight:800;letter-spacing:-.02em;line-height:.98}
+.wordmark em{font-style:normal;background:none;color:var(--back);padding:0}
+.vs{font-style:normal;font-weight:600}
+.card .face b,.back::after,.fin .fc2,#splash .c2{font-style:normal}
+/* buttons: printed, with a pressed bottom edge instead of a glow */
+.btn{border-radius:13px;letter-spacing:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.16),0 1px 0 rgba(var(--ink-rgb),.08),0 8px 14px -12px rgba(120,20,50,.7)}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 1px 0 rgba(var(--ink-rgb),.08)}
+.btn.big{border-radius:15px} .btn.sm{border-radius:11px}
+.btn.ghost,.btn.ghost.danger{background:var(--stock);box-shadow:var(--e1)}
+.btn.ghost:active:not(:disabled){box-shadow:var(--e1)}
+.btn.green{background:linear-gradient(180deg,#2A7D50,#226A44)} .btn.red{background:linear-gradient(180deg,#B52A33,#9C1F2B)}
+.btn.green,.btn.red{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.16),0 1px 0 rgba(var(--ink-rgb),.08)}
+.btn:disabled{background:rgba(255,251,245,.6);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.08)}
+.btn.big .ic{width:22px;height:22px;padding:0;margin-left:0;background:none;border-radius:0}
+.btn.big.ghost .ic{background:none;color:var(--back)}
+.iconbtn{border-radius:13px}
+/* pickers: a printed tab strip */
+.segs{border-radius:14px;background:rgba(255,251,245,.72);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.08)}
+.segs .seg,.seg{border-radius:10px}
+.toggle,.tag{border-radius:10px}
+/* panels and lists: card stock, ruled like a scorepad */
+.rows{border-radius:14px;background:var(--stock);box-shadow:var(--e1)}
+.rows .row{background:var(--stock)}
+.row+.row{box-shadow:inset 0 1px 0 var(--hair)}
+.rows .row>.ic:first-child{display:none}
+.row .rl small{color:var(--ink-3)}
+.row:not(.off):active{background:#FBEFE2}
+.lboard,.flist{gap:0;border-radius:14px;background:var(--stock);box-shadow:var(--e1)}
+.lboard{overflow:visible}
+.lrow,.frow{border-radius:0;background:none;box-shadow:none;min-height:58px}
+.lrow+.lrow,.frow+.frow{box-shadow:inset 0 1px 0 var(--hair)}
+.lboard>:first-child,.flist>:first-child{border-radius:14px 14px 0 0} .lboard>:last-child,.flist>:last-child{border-radius:0 0 14px 14px}
+.lboard>:only-child,.flist>:only-child{border-radius:14px}
+.lrow.p0{background:linear-gradient(90deg,rgba(244,201,93,.24),transparent 70%)}
+.lrow.mine{background:linear-gradient(90deg,rgba(var(--accent-rgb),.13),transparent 80%);box-shadow:inset 3px 0 0 var(--accent)}
+.lrow.mine+.lrow,.lrow+.lrow.mine{box-shadow:inset 3px 0 0 var(--accent),inset 0 1px 0 var(--hair)}
+.lrow.pinned{background:#FFF1E6;border-radius:14px;box-shadow:inset 3px 0 0 var(--accent),0 0 0 1px rgba(var(--accent-rgb),.3),0 -10px 18px -10px rgba(120,40,10,.25)}
+.frow.inv{background:linear-gradient(90deg,rgba(46,139,87,.12),transparent 80%)}
+.codecard,.stats4>div,.panel{border-radius:14px}
+.codecard{background:var(--stock)}
+/* the profile's numbers: one scorepad line, not four tiles */
+.stats4{gap:0;border-radius:14px;background:var(--stock);box-shadow:var(--e1);overflow:hidden}
+.stats4>div{border-radius:0;background:none;box-shadow:none;padding:10px 4px 9px}
+.stats4>div+div{box-shadow:inset 1px 0 0 var(--hair)}
+.stats4 b{font-family:var(--font-display);font-weight:800;font-size:23px;line-height:1.05}
+.stats4 small{font-weight:600}
+/* headings: sentence case in Eczar, marked with a suit in turn (spades, hearts, clubs, diamonds) */
+.soc .sh,.modal h3:not(.ht-t),.ht-all h4{font-family:var(--font-display);font-weight:600;font-size:18px;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink)}
+.soc .sh{display:flex;align-items:center;gap:8px;margin:10px 0 -2px;padding-left:2px}
+.soc .sh::before{content:"";flex:none;width:11px;height:11px;background:var(--suit-black);-webkit-mask:var(--mS) center/contain no-repeat;mask:var(--mS) center/contain no-repeat}
+.soc .sh:nth-of-type(4n+2)::before{background:var(--suit-red);-webkit-mask-image:var(--mH);mask-image:var(--mH)}
+.soc .sh:nth-of-type(4n+3)::before{-webkit-mask-image:var(--mC);mask-image:var(--mC)}
+.soc .sh:nth-of-type(4n)::before{background:var(--suit-red);-webkit-mask-image:var(--mD);mask-image:var(--mD)}
+.soc .sh small{font-family:var(--font);font-size:13px}
+.modal h3:not(.ht-t)::before{width:11px;height:11px}
+.modal h2,.modal .winner,.hs-head h2{line-height:1.25}   /* Eczar's metrics are trimmed in its @font-face (it reserves room for Devanagari); accents still need 1.25 */
+button.rated{color:#A8401A}   /* the accent was 3.4:1 on card stock */
+/* sheets: card stock too, with a card's corner */
+.modal{border-radius:24px;background:var(--stock)}
+/* menu: the name and the cards fill the space the tagline left (it said what the buttons below say) */
+.screen.menu .wordmark{font-size:min(62px,15.6vw)}
+@media (min-height:700px){ .screen.menu .fan3{zoom:1.12} .screen.menu .brand{gap:14px;padding-top:44px} }   /* the sun fills the top, so sit the brand a little lower and even out the band above the buttons */
+/* Join: the same header as every other screen, the form under it */
+.screen.join{justify-content:flex-start;gap:22px}
+.screen.join .menu-col{margin-top:8px}
