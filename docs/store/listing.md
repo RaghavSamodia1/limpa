@@ -61,6 +61,7 @@ Six players: play 3 v 3 with three decks. Table rules: change the meld size, wha
 - Account deletion: Settings > Delete my account (5.1.1(v)). Download my data: Settings > Download my data.
 - Players see each other's usernames and pictures. There is no chat. Name filter, Block and Report are on every player card (1.2).
 - Export compliance: only standard HTTPS (`ITSAppUsesNonExemptEncryption` = NO).
+- New in 1.1: on New game, the rules card under the table opens Table rules (6 players, meld size, what going out needs, Card points). Only the classic 2 v 2 game is rated. Invite notices: the app asks for notification permission only when the player taps Turn on in Friends.
 
 ## In-app purchases
 Same ids, names and prices on both stores. Apple allows 30 characters for a name and 45 for a description.

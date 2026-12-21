@@ -127,6 +127,13 @@ Review note (the same for all three):
 
 {{shots:App Store/Screenshots iPhone 6.9}}
 
+   **Header and Search Results** (the tab next to the screenshots under Product Page Information, where your
+   App Store Connect shows it): **Header** takes `App Store/Product page/Header 3840x1646.png`, **Search Results** takes
+   `App Store/Product page/Search results 3840x2560.jpg`. Both are made for Apple's safe area, so nothing that matters
+   is lost when a phone crops them. Use the **Preview** there to see them in place. They go to review with the version.
+
+{{shots:App Store/Product page}}
+
 2. Promotional text:
 
 {{copy:promo}}
