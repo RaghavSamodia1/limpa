@@ -3,6 +3,7 @@
 - After a squash merge, restart the branch from main: `git fetch origin main && git checkout -B claude/upbeat-gates-mkbevl origin/main`. Force-push is denied, so push with `git merge -s ours origin/<branch>` first to make a fast-forward. **That makes the next push replace the PR content with your tree: make sure unmerged work is in your tree.**
 - Commit trailers: Co-Authored-By and Claude-Session lines (see session reminder). PR bodies end with the generated-with line.
 - GitHub: `gh api` REST only (GraphQL porcelain like `gh pr` fails); the GitHub MCP tools are retired.
+- PR notices: the session starts watching each PR it opens, so marking it ready and merging it come back as GitHub notices, and Raghav doesn't want messages about those echoes (21 Dec 2026). This repo runs no PR checks and he merges by asking, so call `unsubscribe_pr_activity` right after opening a PR (and before any merge), and set no check-ins for it.
 - Never `sleep` in Bash waiting; use `until` loops with run_in_background, and never pipe long test output through `tail` (buffers).
 - `pkill -f name` kills your own shell if the command line contains the name. Use a script file.
 - Screenshots: Playwright is preinstalled; scripts used `/…/scratchpad/shot.js` (modes mid, draw, big, watch, menu). Recreate if lost.
