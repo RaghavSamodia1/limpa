@@ -59,8 +59,8 @@ const swRow = (act, key, on, icon, label, note) => `<button class="row" data-act
 const settingsRows = () => `<div class="rows">
     ${UI.screen === 'game' && UI.G && UI.G.ranked   // a ranked game gives no move help, whatever the switch says: show it as off and say why
       ? `<div class="row off" aria-disabled="true">${ic('bulb')}<span class="rl">New player help<small>Off in ranked games</small></span><span class="sw" aria-hidden="true"></span></div>`
-      : swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Suggests a move at every step')}
-    ${UI.net ? '' : swRow('setting', 'timer', store.get('timer') !== 'off', 'timer', 'Draw timer', '60 seconds to draw a card')}
+      : swRow('setting', 'hints', setting.hints(), 'bulb', 'New player help', 'Shows a good move each turn')}
+    ${UI.net ? '' : swRow('setting', 'timer', store.get('timer') !== 'off', 'timer', 'Draw timer (60 s)')}
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
 
@@ -1146,11 +1146,24 @@ const FX = {
     app.querySelectorAll(':scope > .screen .nseat').forEach((e, i) => { e.style.setProperty('--fi', i); e.classList.add('fx-seat'); });
   },
 };
+// A redraw rebuilds the screen, so it keeps where you had scrolled to: the screen itself, an open sheet, and the long pages
+// inside them (Raghav, 21 Dec 2026: Settings jumped back to the top every 20 s, when the friends heartbeat redrew it)
+const SCROLL_IN = '.doc .tw, .ht-page';
+function scrollSave() {
+  const pick = (root) => (root ? [root, ...root.querySelectorAll(SCROLL_IN)].map((e) => [e.scrollTop, e.scrollLeft]) : null);
+  return { screen: UI.screen, s: pick(app.querySelector(':scope > .screen')), mkey: UI.lastModalKey, m: pick(app.querySelector(':scope > .ov > .modal')) };
+}
+function scrollRestore(k, mkey) {
+  const put = (root, v) => { if (root && v) [root, ...root.querySelectorAll(SCROLL_IN)].forEach((e, i) => { if (v[i] && (v[i][0] || v[i][1])) { e.scrollTop = v[i][0]; e.scrollLeft = v[i][1]; } }); };
+  if (k.screen === UI.screen) put(app.querySelector(':scope > .screen'), k.s);
+  if (k.mkey && k.mkey === mkey) put(app.querySelector(':scope > .ov > .modal'), k.m);
+}
 function render(carry) {
   if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); }   // which screens get used (js/metrics.js)
   const before = carry ? carry.before : snapshot();
   const keep = {};
   ['oppArea','ownArea','history'].forEach((id)=>{ const el=document.getElementById(id); if (el) keep[id]=[el.scrollLeft, el.scrollTop]; });
+  const scrolled = carry ? carry.scrolled : scrollSave();
   let html = '';
   if (UI.screen === 'menu') html = renderMenu();
   else if (UI.screen === 'join') html = renderJoin();
@@ -1189,6 +1202,7 @@ function render(carry) {
     const h = m.querySelector('h2'); if (h && !m.hasAttribute('aria-label')) { h.id = h.id || 'sheet' + i; m.setAttribute('aria-labelledby', h.id); }
   });
   if (mkey && mkey !== UI.lastModalKey) UI.sheetFocus = true;   // (moved in at the end: a game can lay itself out twice)
+  scrollRestore(scrolled, mkey);
   UI.lastModalKey = mkey;
   // glows and pulses run on one clock, so a redraw picks them up mid-beat instead of restarting them
   const now = performance.now();
@@ -1207,7 +1221,7 @@ function render(carry) {
     });
   }
   // Too many melds for the mat: tip the table flatter (more depth per row) and lay it out again.
-  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing }); return; }
+  if (UI.screen === 'game' && fitMelds() < .85 && UI.tilt > TILT_MIN) { UI.tilt = Math.max(TILT_MIN, UI.tilt - 6); render({ before, oldGame, closing, scrolled }); return; }
   if (UI.screen === 'game') fitPiles();
   if (before) { playFlights(before); if (oldStage && before.view !== UI.lastView) fadeLeavingMats(oldStage, oldGame.className, before.shown); }
   if (UI.sheetFocus) { UI.sheetFocus = false; const m = app.querySelector(':scope > .ov > .modal'); if (m) m.focus({ preventScroll: true }); }
@@ -1229,7 +1243,6 @@ function renderMenu() {
       <div class="fan3" aria-hidden="true">${fan}</div>
       <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
       <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
-      <p class="sub">A team card game for four or six. Play on this phone, against the computer, or online with friends.</p>
     </header>
     <div class="menu-col">
       ${resumeButtons()}
@@ -1250,7 +1263,7 @@ function resumeButtons() {
 function renderJoin() {
   const pf = profile();
   return `<div class="screen join"><div class="room"></div>
-    <h1 class="logo" style="font-size:36px;margin:0"><span class="hsuit" aria-hidden="true">${suitSvg('C')}</span> Join a game</h1>
+    <header class="topbar"><button class="iconbtn" data-act="home" aria-label="Back">${ic('back')}</button><h1>Join a game</h1><span class="tb-sp"></span></header>
     <div class="menu-col" style="align-items:stretch">
       <label for="nameIn" class="muted jl">Your name</label>
       <div class="namerow"><button class="ava" data-act="myAva" aria-label="Change your picture">${avaArt(pf.avatar)}</button><input id="nameIn" class="textin" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="next" data-next="gidIn" value="${esc(pf.name)}" maxlength="14" autocomplete="off" /></div>
@@ -1258,7 +1271,6 @@ function renderJoin() {
       <input id="gidIn" class="textin code" placeholder="123456" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="go" data-enter="doJoin" value="${esc(UI.joinCode || '')}" />
       <button class="btn big" data-act="doJoin">Join</button>
       <div class="joinmsg">${esc(UI.joinMsg)}</div>
-      <button class="btn ghost sm" data-act="home" style="align-self:center">${ic('back')}Back</button>
     </div></div>`;
 }
 
@@ -2224,7 +2236,7 @@ window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, schedu
     const tap = (sel) => { const el = app && app.querySelector(sel); if (el) { el.click(); return true; } return false; };
     if (UI.modal) { tap('.ov [data-act="close"]'); return; }
     if (UI.screen === 'game') { UI.modal = UI.G && UI.G.phase === 'over' ? { type: 'results', seen: true } : { type: 'menu' }; render(); return; }
-    if (tap('.topbar .iconbtn[data-act]') || tap('.roomback') || tap('.screen.join [data-act="home"]')) return;   // a screen's own back button
+    if (tap('.topbar .iconbtn[data-act]') || tap('.roomback') || tap('.screen.join .topbar [data-act="home"]')) return;   // a screen's own back button
     if (UI.screen === 'menu') CapApp.exitApp();
   });
 }
@@ -2242,6 +2254,6 @@ if (window.Shop && Shop.init) Shop.init();
 render();
 { // the loading screen stays long enough to be seen (not a flash), then fades into the menu
   const sp = document.getElementById('splash');
-  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 440); }, Math.max(0, 1100 - performance.now())); }
+  if (sp) { const gone = () => sp.remove(); if (REDUCED) gone(); else setTimeout(() => { sp.classList.add('out'); setTimeout(gone, 400); }, Math.max(0, 1100 - performance.now())); }
 }
 })();

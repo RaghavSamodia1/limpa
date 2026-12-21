@@ -115,8 +115,10 @@ async function capture(b) {
   return files;
 }
 
-const fontFace = (fam, file, style = 'normal', weight = 600) => `@font-face{font-family:${fam};font-style:${style};font-weight:${weight};src:url("${furl(path.join(ROOT, 'fonts', file))}")}`;
-const FONTS = fontFace('Fraunces', 'fraunces-600.woff2') + fontFace('Fraunces', 'fraunces-600-italic.woff2', 'italic') + fontFace('Figtree', 'figtree.woff2', 'normal', '300 900');
+// Eczar is the app's display face; its own line metrics are very tall (room for Devanagari), so trim them as css/style.css does.
+const EZ = 'ascent-override:95%;descent-override:30%;line-gap-override:0%;';
+const fontFace = (fam, file, style = 'normal', weight = 600) => `@font-face{font-family:${fam};font-style:${style};font-weight:${weight};${fam === 'Eczar' ? EZ : ''}src:url("${furl(path.join(ROOT, 'fonts', file))}")}`;
+const FONTS = fontFace('Eczar', 'eczar-600.woff2') + fontFace('Eczar', 'eczar-800.woff2', 'normal', 800) + fontFace('Figtree', 'figtree.woff2', 'normal', '300 900');
 // Shared look with the app icon (tools/make-icon.js): deep raspberry, faint morning rays and a glow, cream and gold type.
 const DEEP = 'radial-gradient(120% 80% at 50% 38%,#C8325E 0%,#8E1F4F 55%,#4A0F2E 100%)';
 const RAYS = (cx, cy, op) => `repeating-conic-gradient(from 0deg at ${cx} ${cy},rgba(255,201,138,${op}) 0deg 4deg,transparent 4deg 22.5deg)`;
@@ -159,8 +161,8 @@ body{position:relative;background:${RAYS('50%', '58%', .07)},${DEEP};font-family
   background:radial-gradient(circle,rgba(255,226,170,.55) 0,rgba(255,190,120,.22) 38%,rgba(255,170,110,0) 68%)}
 .k{position:absolute;left:0;right:0;top:${top}px;text-align:center;font:800 ${ksz}px/1 Figtree,Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#FFD58A}
 h1{position:absolute;left:${Math.round(W * 0.06)}px;right:${Math.round(W * 0.06)}px;top:${Math.round(top + ksz * 1.6)}px;height:${capH}px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;
-  font:600 ${fsz}px/1.1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#FFF6EA;text-wrap:balance;text-shadow:0 ${Math.round(W * .006)}px ${Math.round(W * .02)}px rgba(40,4,22,.45)}
-h1 em{font-style:italic;color:#FFD58A}
+  font:600 ${fsz}px/1.12 Eczar,Georgia,serif;letter-spacing:-.02em;color:#FFF6EA;text-wrap:balance;text-shadow:0 ${Math.round(W * .006)}px ${Math.round(W * .02)}px rgba(40,4,22,.45)}
+h1 em{font-style:normal;color:#FFD58A}
 .phone{position:absolute;z-index:2;left:50%;top:${head + gap}px;width:${pw}px;height:${ph}px;transform:translateX(-50%);box-sizing:border-box;padding:${bez}px;border-radius:${Math.round(pw * .13)}px;
   background:linear-gradient(145deg,#3A2430,#120910 60%,#2A1820);box-shadow:inset 0 0 0 ${Math.max(2, Math.round(W * .003))}px rgba(255,255,255,.16),0 ${Math.round(W * .04)}px ${Math.round(W * .09)}px rgba(30,2,16,.6),0 0 0 ${Math.max(2, Math.round(W * .002))}px rgba(0,0,0,.5)}
 .phone img{display:block;width:${sw}px;height:${sh}px;border-radius:${Math.round(sw * .115)}px}
@@ -169,12 +171,12 @@ h1 em{font-style:italic;color:#FFD58A}
 .island{position:absolute;left:50%;top:${bez + Math.round(sw * .028)}px;width:${Math.round(sw * .28)}px;height:${Math.round(sw * .082)}px;transform:translateX(-50%);border-radius:999px;background:#0A0508}
 .dc{position:absolute;filter:drop-shadow(0 ${Math.round(W * .014)}px ${Math.round(W * .022)}px rgba(30,2,16,.5))}
 .pc{position:relative;box-sizing:border-box;background:linear-gradient(180deg,#fff,#FFF3E6);border:${Math.max(2, Math.round(W * .002))}px solid #E9D9C6;display:grid;place-items:center}
-.pc b{position:absolute;left:9%;top:5%;font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1;display:flex;flex-direction:column;align-items:center}
+.pc b{position:absolute;left:9%;top:5%;font-family:Eczar,Georgia,serif;font-weight:600;line-height:1;display:flex;flex-direction:column;align-items:center}
 .pc b i{font-style:normal;font-family:Arial,sans-serif;margin-top:4%}
 .pc b.rv{left:auto;top:auto;right:9%;bottom:5%;transform:rotate(180deg)}
 .pc>span{font-family:Arial,sans-serif;line-height:1}
 .pc.back{background:radial-gradient(circle at 50% 50%,transparent 0 30%,rgba(255,226,190,.0) 31%),repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,226,190,.2) 0 7deg,transparent 7deg 20deg),linear-gradient(155deg,#D23A63,#7E1A47);border-color:rgba(255,226,190,.5)}
-.pc.back span{display:grid;place-items:center;border-radius:50%;background:#FFD9A0;color:#8E1F4F;font-family:Fraunces,Georgia,serif;font-style:italic;font-weight:600}
+.pc.back span{display:grid;place-items:center;border-radius:50%;background:#FFD9A0;color:#8E1F4F;font-family:Eczar,Georgia,serif;font-weight:800}
 .av svg{width:100%;height:100%;display:block}
 </style></head><body><div class="glow"></div><div class="k">${esc(kicker || '')}</div><h1><span>${cap}</span></h1>${decor}
 <div class="phone"><img src="${furl(img)}"><div class="island"></div><div class="sb"><b>9:41</b><span>${SB_ICONS}</span></div></div></body></html>`;   // one span: the em must not become its own flex item
@@ -189,11 +191,11 @@ html,body{margin:0;width:1024px;height:500px;overflow:hidden} body{position:rela
 .bg i{position:absolute;font:700 150px/1 Arial,sans-serif;color:rgba(185,36,92,.07);font-style:normal}
 .icon{position:absolute;left:96px;top:110px;width:280px;height:280px;border-radius:62px;box-shadow:0 18px 40px rgba(120,30,40,.30),0 0 0 6px rgba(255,255,255,.85)}
 .t{position:absolute;left:430px;right:60px;top:124px}
-h1{margin:0;font:600 70px/1.02 Fraunces,Georgia,serif;letter-spacing:-.02em;color:#3A1F12}
+h1{margin:0;font:800 70px/1.05 Eczar,Georgia,serif;letter-spacing:-.02em;color:#3A1F12}
 p{margin:14px 0 26px;font-weight:700;font-size:30px;color:#7A3A20}
 .chips{display:flex;gap:12px;flex-wrap:wrap} .chips span{font-weight:800;font-size:21px;color:#3A1F12;background:rgba(255,255,255,.78);border-radius:999px;padding:9px 18px;box-shadow:0 4px 12px rgba(120,30,40,.12)}
 </style></head><body><div class="bg">${suits}</div><img class="icon" src="${furl(path.join(ROOT, 'assets', 'icon-only.png'))}">
-<div class="t"><h1>Limpa’s Breakfast</h1><p>The team card game for four</p><div class="chips"><span>Play offline</span><span>Online with friends</span><span>Ranked</span></div></div></body></html>`;
+<div class="t"><h1>Limpa’s Breakfast</h1><p>The team card game for four or six</p><div class="chips"><span>Play offline</span><span>Online with friends</span><span>Ranked</span></div></div></body></html>`;
 }
 
 async function shoot(b, html, W, H, file, opts = {}) {
@@ -240,17 +242,17 @@ function guideHTML(T) {
   }
   flush();
   const b64 = (f) => fs.readFileSync(path.join(ROOT, 'fonts', f)).toString('base64');
-  const face = (fam, f, style, weight) => `@font-face{font-family:${fam};font-style:${style};font-weight:${weight};src:url(data:font/woff2;base64,${b64(f)}) format("woff2")}`;
+  const face = (fam, f, style, weight) => `@font-face{font-family:${fam};font-style:${style};font-weight:${weight};${fam === 'Eczar' ? EZ : ''}src:url(data:font/woff2;base64,${b64(f)}) format("woff2")}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Store listing guide</title><style>
-${face('Fraunces', 'fraunces-600.woff2', 'normal', 600)}${face('Fraunces', 'fraunces-600-italic.woff2', 'italic', 600)}${face('Figtree', 'figtree.woff2', 'normal', '300 900')}
+${face('Eczar', 'eczar-600.woff2', 'normal', 600)}${face('Figtree', 'figtree.woff2', 'normal', '300 900')}
 :root{--bg:#FFF8F1;--ink:#3A1F12;--ink2:#6A4632;--line:#EAD7C6;--card:#fff;--acc:#B9245C;--accsoft:#FBE3EA;--code:#F6EADF}
 *{box-sizing:border-box} html{scroll-padding-top:70px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Figtree,system-ui,sans-serif}
 nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:10px max(16px,calc(50% - 400px));background:rgba(255,248,241,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav b{font:600 18px Fraunces,Georgia,serif;margin-right:auto} nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--code)} nav a:hover{background:var(--accsoft)}
+nav b{font:600 18px Eczar,Georgia,serif;margin-right:auto} nav a{color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--code)} nav a:hover{background:var(--accsoft)}
 main{max-width:800px;margin:0 auto;padding:24px 16px 80px}
-h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.15;letter-spacing:-.015em}
+h1,h2,h3{font-family:Eczar,Georgia,serif;font-weight:600;line-height:1.2;letter-spacing:-.015em}
 h1{font-size:40px;margin:56px 0 8px;padding-top:28px;border-top:2px solid var(--line)} main>h1:first-child{border:0;padding:0;margin-top:8px;font-size:44px}
 h2{font-size:26px;margin:40px 0 8px} h3{font-size:20px;margin:28px 0 6px}
 p,li{max-width:68ch} li{margin:4px 0} p.cont{margin-left:2.2em}

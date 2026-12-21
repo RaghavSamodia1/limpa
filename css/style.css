@@ -1,7 +1,7 @@
 /* Fonts live in the app (fonts/, SIL Open Font License): they work offline and no player's address goes to a font server */
 @font-face{font-family:"Figtree";font-style:normal;font-weight:300 900;font-display:swap;src:url(../fonts/figtree.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(../fonts/fraunces-600.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(../fonts/fraunces-600-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Eczar";font-style:normal;font-weight:600;font-display:swap;ascent-override:95%;descent-override:30%;line-gap-override:0%;src:url(../fonts/eczar-600.woff2) format("woff2")}
+@font-face{font-family:"Eczar";font-style:normal;font-weight:800;font-display:swap;ascent-override:95%;descent-override:30%;line-gap-override:0%;src:url(../fonts/eczar-800.woff2) format("woff2")}   /* Eczar (Rosetta, made for Indian printing) since 21 Dec 2026; was Fraunces */
 /* Limpa's Breakfast: "Morning", the one theme (see vault/Design System.md).
    A calm, warm, modern tabletop. The table is still a CSS 3D scene: .stage sets the perspective and .plane is the table
    top, tilted back gently with rotateX; everything lying on the table (piles, melds, extra decks, the other players'
@@ -35,7 +35,7 @@
   --e3:0 12px 28px rgba(120,40,10,.14),0 30px 60px rgba(120,40,10,.20);
   --ease-out:cubic-bezier(.23,1,.32,1); --ease-in-out:cubic-bezier(.77,0,.175,1);
   --font:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  --font-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --font-display:"Eczar",Georgia,"Times New Roman",serif;
   /* layout */
   --appw:min(100vw,480px);
   /* table cards. --mh is worked out here, once: any rule that changes --mw must also set --mh:calc(var(--mw)*1.4), or cards stretch */
@@ -1198,3 +1198,87 @@ body:has(#app.ingame) #sbar{background-image:var(--sky);background-size:100% 100
 @media (prefers-reduced-motion:reduce){ .fx-in,.fx-seat,.fx-pop,.row.fx-sw .sw,.row.fx-sw .sw::after,.row.fx-sw .sw::before,.score .n.up,.score .n.down{animation:none} }
 .ht-this{margin:4px 0 10px;padding:10px 12px;border-radius:14px;background:#FFF4E2;box-shadow:inset 0 0 0 1.5px rgba(var(--accent-rgb),.25);font-size:14px;line-height:1.45;color:var(--ink-2)}
 .ht-this b{display:block;color:var(--ink);font-size:15px}
+
+/* ================= Card stock (Raghav, 21 Dec 2026: "Unslop this whole app and ui") =================
+   VOICE   everyday: a family card game at the breakfast table
+   IDEA    the printed things on a card table: playing-card stock with its fine frame line, and the scorepad
+   COLOUR  the morning sky stays (Raghav chose it, 4 Dec); panels are warm card stock with a hairline edge and a short,
+           crisp shadow, not a soft glow; one raspberry for actions, ink for type; no gradient text, no coloured glows
+   TYPE    Eczar for titles, numbers and the name; Figtree for the rest; headings in sentence case, never small capitals
+   SHAPE   the corner of a playing card (12 to 14 px) for buttons and panels; round pills only for small chips
+   Each list is one panel ruled by hairlines (a scorepad), not a stack of floating boxes. Rows carry words, not icons. */
+:root{
+  --stock:#FFFBF5; --hair:rgba(var(--ink-rgb),.085);
+  --e1:0 0 0 1px rgba(var(--ink-rgb),.08),0 1px 0 rgba(var(--ink-rgb),.05),0 8px 16px -12px rgba(110,30,20,.42);
+  --e2:0 0 0 1px rgba(var(--ink-rgb),.07),0 2px 0 rgba(var(--ink-rgb),.04),0 18px 30px -20px rgba(110,30,20,.5);
+  --glass:rgba(255,251,245,.9);
+  --grad-go:linear-gradient(180deg,#C0264F 0%,#A91D45 100%);
+  --grad-ink:linear-gradient(180deg,#3E2015 0%,#2C150B 100%);
+}
+/* type */
+.modal h2,.wordmark,.lrt,.stats4 b{font-variation-settings:normal}
+.wordmark{font-weight:800;letter-spacing:-.02em;line-height:.98}
+.wordmark em{font-style:normal;background:none;color:var(--back);padding:0}
+.vs{font-style:normal;font-weight:600}
+.card .face b,.back::after,.fin .fc2,#splash .c2{font-style:normal}
+/* buttons: printed, with a pressed bottom edge instead of a glow */
+.btn{border-radius:13px;letter-spacing:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.16),0 1px 0 rgba(var(--ink-rgb),.08),0 8px 14px -12px rgba(120,20,50,.7)}
+.btn:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 1px 0 rgba(var(--ink-rgb),.08)}
+.btn.big{border-radius:15px} .btn.sm{border-radius:11px}
+.btn.ghost,.btn.ghost.danger{background:var(--stock);box-shadow:var(--e1)}
+.btn.ghost:active:not(:disabled){box-shadow:var(--e1)}
+.btn.green{background:linear-gradient(180deg,#2A7D50,#226A44)} .btn.red{background:linear-gradient(180deg,#B52A33,#9C1F2B)}
+.btn.green,.btn.red{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.16),0 1px 0 rgba(var(--ink-rgb),.08)}
+.btn:disabled{background:rgba(255,251,245,.6);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.08)}
+.btn.big .ic{width:22px;height:22px;padding:0;margin-left:0;background:none;border-radius:0}
+.btn.big.ghost .ic{background:none;color:var(--back)}
+.iconbtn{border-radius:13px}
+/* pickers: a printed tab strip */
+.segs{border-radius:14px;background:rgba(255,251,245,.72);box-shadow:inset 0 0 0 1px rgba(var(--ink-rgb),.08)}
+.segs .seg,.seg{border-radius:10px}
+.toggle,.tag{border-radius:10px}
+/* panels and lists: card stock, ruled like a scorepad */
+.rows{border-radius:14px;background:var(--stock);box-shadow:var(--e1)}
+.rows .row{background:var(--stock)}
+.row+.row{box-shadow:inset 0 1px 0 var(--hair)}
+.rows .row>.ic:first-child{display:none}
+.row .rl small{color:var(--ink-3)}
+.row:not(.off):active{background:#FBEFE2}
+.lboard,.flist{gap:0;border-radius:14px;background:var(--stock);box-shadow:var(--e1)}
+.lboard{overflow:visible}
+.lrow,.frow{border-radius:0;background:none;box-shadow:none;min-height:58px}
+.lrow+.lrow,.frow+.frow{box-shadow:inset 0 1px 0 var(--hair)}
+.lboard>:first-child,.flist>:first-child{border-radius:14px 14px 0 0} .lboard>:last-child,.flist>:last-child{border-radius:0 0 14px 14px}
+.lboard>:only-child,.flist>:only-child{border-radius:14px}
+.lrow.p0{background:linear-gradient(90deg,rgba(244,201,93,.24),transparent 70%)}
+.lrow.mine{background:linear-gradient(90deg,rgba(var(--accent-rgb),.13),transparent 80%);box-shadow:inset 3px 0 0 var(--accent)}
+.lrow.mine+.lrow,.lrow+.lrow.mine{box-shadow:inset 3px 0 0 var(--accent),inset 0 1px 0 var(--hair)}
+.lrow.pinned{background:#FFF1E6;border-radius:14px;box-shadow:inset 3px 0 0 var(--accent),0 0 0 1px rgba(var(--accent-rgb),.3),0 -10px 18px -10px rgba(120,40,10,.25)}
+.frow.inv{background:linear-gradient(90deg,rgba(46,139,87,.12),transparent 80%)}
+.codecard,.stats4>div,.panel{border-radius:14px}
+.codecard{background:var(--stock)}
+/* the profile's numbers: one scorepad line, not four tiles */
+.stats4{gap:0;border-radius:14px;background:var(--stock);box-shadow:var(--e1);overflow:hidden}
+.stats4>div{border-radius:0;background:none;box-shadow:none;padding:10px 4px 9px}
+.stats4>div+div{box-shadow:inset 1px 0 0 var(--hair)}
+.stats4 b{font-family:var(--font-display);font-weight:800;font-size:23px;line-height:1.05}
+.stats4 small{font-weight:600}
+/* headings: sentence case in Eczar, marked with a suit in turn (spades, hearts, clubs, diamonds) */
+.soc .sh,.modal h3:not(.ht-t),.ht-all h4{font-family:var(--font-display);font-weight:600;font-size:18px;line-height:1.2;letter-spacing:0;text-transform:none;color:var(--ink)}
+.soc .sh{display:flex;align-items:center;gap:8px;margin:10px 0 -2px;padding-left:2px}
+.soc .sh::before{content:"";flex:none;width:11px;height:11px;background:var(--suit-black);-webkit-mask:var(--mS) center/contain no-repeat;mask:var(--mS) center/contain no-repeat}
+.soc .sh:nth-of-type(4n+2)::before{background:var(--suit-red);-webkit-mask-image:var(--mH);mask-image:var(--mH)}
+.soc .sh:nth-of-type(4n+3)::before{-webkit-mask-image:var(--mC);mask-image:var(--mC)}
+.soc .sh:nth-of-type(4n)::before{background:var(--suit-red);-webkit-mask-image:var(--mD);mask-image:var(--mD)}
+.soc .sh small{font-family:var(--font);font-size:13px}
+.modal h3:not(.ht-t)::before{width:11px;height:11px}
+.modal h2,.modal .winner,.hs-head h2{line-height:1.25}   /* Eczar's metrics are trimmed in its @font-face (it reserves room for Devanagari); accents still need 1.25 */
+button.rated{color:#A8401A}   /* the accent was 3.4:1 on card stock */
+/* sheets: card stock too, with a card's corner */
+.modal{border-radius:24px;background:var(--stock)}
+/* menu: the name and the cards fill the space the tagline left (it said what the buttons below say) */
+.screen.menu .wordmark{font-size:min(62px,15.6vw)}
+@media (min-height:700px){ .screen.menu .fan3{zoom:1.12} .screen.menu .brand{gap:14px;padding-top:44px} }   /* the sun fills the top, so sit the brand a little lower and even out the band above the buttons */
+/* Join: the same header as every other screen, the form under it */
+.screen.join{justify-content:flex-start;gap:22px}
+.screen.join .menu-col{margin-top:8px}

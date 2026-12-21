@@ -58,7 +58,7 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 
 ## Type
 - **Figtree** for everything (400 / 500 / 700 / 800): large x-height, open shapes, plain numerals. Atkinson Hyperlegible was tried first and dropped: its slashed zero made scores read "Bhujia Ø" and tens "1Ø".
-- **Fraunces** (soft serif) for the wordmark, headings like "New game" / the winner line, the court-card letters and the "L" on card backs.
+- **Eczar** (since 21 Dec 2026; was Fraunces) for the wordmark (800), headings, the winner line, the court-card letters and the "L" on card backs (600). Rosetta drew it for Indian printing, which suits a family game from Indian breakfasts; it has no italic, so nothing is set in italics any more. Its own line metrics are very tall (room for Devanagari), so its `@font-face` trims them (`ascent-override:95%; descent-override:30%; line-gap-override:0%`) or headings clip and lines sit too far apart. `tools/make-icon.js` keeps Fraunces for the approved icon (the files stay in `fonts/` for it).
 
 ## Components
 - **Buttons:** primary = ink with white text (Draw card, Throw, Play); secondary = white with outline (Take pile, New meld, Return, Help); positive = green (Place ✓ when the meld is valid, resume a room); danger = solid red for End game, outlined red text for Quit / Leave / Close room. Disabled = paper with readable grey text (#6F655B), no shadow.
@@ -86,12 +86,12 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - **Icons:** one hand-drawn stroke set in `index.html` (`#i-…` symbols), used through `<svg class="ic"><use href="#i-…"/></svg>`.
 
 ## Added for the launch (12 Dec 2026)
-- Fonts are bundled in `fonts/` (Figtree variable 300-900, Fraunces 600 and 600 italic, Latin only) and declared at the top of `css/style.css`. No Google Fonts request: works offline in the store apps and sends no player's address to Google.
+- Fonts are bundled in `fonts/` (Figtree variable 300-900, Eczar 600 and 800 (was Fraunces 600 and 600 italic, kept for the icon), Latin only) and declared at the top of `css/style.css`. No Google Fonts request: works offline in the store apps and sends no player's address to Google.
 - New icons in `index.html`: cpu, gear, trophy, bell, mail, shield, plus, check, x, out, trash, down, doc, heart, lock, restore.
 - Rank chip colours `.rank.r0` (Beginner) to `.r7` (Grandmaster), warm to deep.
 - Online dot `.odot.on` (green), `.odot.busy` (in a game, amber).
 - Looks: card backs Berry (default), Espresso, Indigo, Leaf, Saffron; tables Peach (default), Mint, Sky, Rose. Each is a pair of CSS variables (`--back/--back-2`, `--table/--table-2`).
-- Privacy pages (`css/legal.css`) follow the same paper, ink and Fraunces headings, with a dark version.
+- Privacy pages (`css/legal.css`) follow the same paper, ink and Eczar headings (Fraunces before 21 Dec 2026), with a dark version.
 
 ## Added 13 Dec 2026 (Ranked / Practice, duos, glitch fixes)
 - **Trap:** `.screen>:where(:not(.room)){position:relative;z-index:2}` must stay inside `:where()`. Written as `.screen>*:not(.room)` it outweighed every one-class rule, so the menu's top bar (`position:absolute`) dropped into the flow and floated mid-screen on iPhones (Raghav's screenshot, 12 Dec). Any part that sets its own `position` now wins.
@@ -117,13 +117,23 @@ A calm, warm, modern tabletop for a breakfast-named family game. **Removed casin
 - `tools/check-screens.js` also reports text under WCAG AA contrast (4.5:1, large text 3:1) against its nearest solid background, and any see-through label with an edge running under it (it samples points inside the label and compares what lies behind each, including shapes drawn by a parent's `::before`/`::after`), plus axe-core's accessibility rules when axe-core is installed.
 
 ## Store screenshots
-- Look: deep raspberry radial (#C8325E→#7E1A47→#4A0F2E, as the icon) with faint rays; gold uppercase kicker (#FFD58A); cream Fraunces headline, gold italic for the key word; the screen in a dark phone frame with a 9:41 status bar and island; 3–4 playing cards and food avatars floating at the edges.
+- Look: deep raspberry radial (#C8325E→#7E1A47→#4A0F2E, as the icon) with faint rays; gold uppercase kicker (#FFD58A); cream Eczar headline, gold (no longer italic) for the key word; the screen in a dark phone frame with a 9:41 status bar and island; 3–4 playing cards and food avatars floating at the edges.
 - Captures swap in a stylesheet with a 54px top safe area, so screen titles sit below the island like on a real iPhone.
 - Keep decor on the frame's outer edge: it must never cover a button, score or label (check each screen after moving anything in `DECOR`).
 
 ## Added 21 Dec 2026 (table rules, 3v3, micro-motion)
 - New game table: felt in the table colour inside a 6 px rim of the chosen card back (`var(--back)`), a soft bevel (`::before`) and a dashed stitched line (`::after`); partner lines at half strength; the team plate in the middle is a double-bordered card. Seat chips are light (`#FFF8F1`, inset line), the computer icon in `--wild`, the person icon in the accent; names on white with a team-tinted outline.
 - 6 seats: `.ntable.n6` with `.tri` (two crossing triangles in the team colours) and positions t, tl, tr, bl, br, b.
-- Rules card (`.rulecard`): a place card with a mini seat-dot table (`.rc-mini`), the title (Fraunces) and one line; amber double edge when not classic. One line on 4-inch phones.
+- Rules card (`.rulecard`): a place card with a mini seat-dot table (`.rc-mini`), the title (display face) and one line; amber double edge when not classic. One line on 4-inch phones.
 - Table rules sheet (`.modal.house`): option cards (`.hs-opt`), steppers (`.stp`, the number bumps), going-out tiles (`.hs-tiles`: gold for pure), a switch row, "Classic" tags (`.hs-cl`).
 - Micro-motion (`FX` in `js/app.js`): `.fx-thumb` (the selected pill slides from the old option, 300 ms), `fx-sw` (switch spring, diamond on the on-track), `fx-pop` (chips and steppers), `fx-in` (screen entry stagger, at most 12 items), `fx-seat` (New game seats), `.n.up`/`.n.down` (score bump). All off under `prefers-reduced-motion` and the app's Reduce motion.
+
+## Card stock (21 Dec 2026, Raghav: "Unslop this whole app and ui")
+The last section of `css/style.css` (it starts with the plan in a comment). The app read as made by a machine: soft pills everywhere, a glow under every button, an icon in front of every row, grey capital labels, italic serif. The idea now is printed card stock: what a box of playing cards and its scorepad would look like.
+- Surfaces: `--stock` #FFFBF5 for panels and sheets, `--hair` (ink at 8.5%) for the rules between rows, `--e1`/`--e2` a hairline ring plus a short shadow (no blurry halos). Sheets have 24 px corners on stock.
+- Buttons are card-shaped: 13 px corners (big 15, small 11), a darker pressed bottom edge (inset) instead of a coloured glow, `--grad-go` raspberry #C0264F to #A91D45; ghost buttons on stock; no circle behind a button's icon. Pickers (`.segs`) 14 px with 10 px segments.
+- Lists (`.rows`): one stock panel ruled by hairlines; the leading icon on a row is hidden (`.rows .row>.ic:first-child`), the words carry it. The leaderboard (`.lboard`) and friends (`.flist`) are one ruled panel each; your own row has an accent bar.
+- Section headings (`.soc .sh`, `.modal h3`, How to play's `h4`): Eczar 600, 18 px, sentence case, with a small suit before them that turns ♠ ♥ ♣ ♦ down the page (masks `--mS` `--mH` `--mC` `--mD`).
+- Profile numbers (`.stats4`) are one scorepad strip, the figures in Eczar 800.
+- Copy: no tagline under the menu's wordmark, no note that repeats its row's label ("Draw timer (60 s)", not a note saying 60 seconds).
+- Screens with a back action use the standard top bar (`.topbar`: back arrow, title, spacer), Join included.
