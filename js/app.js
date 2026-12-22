@@ -1,4 +1,4 @@
-/* Limpa's Breakfast — 3D table UI.
+/* Limpa Canasta — 3D table UI.
    Game flow, bots, timer, drag & drop and modals are carried over from the 2D prototype;
    the rendering layer (3D table scene, card faces, hand fan, layout) is new.
    All rules live in js/engine.js, which this file never modifies. */
@@ -441,7 +441,7 @@ const profile = () => ({ name: (store.get('name') || 'Player').slice(0, 14), ava
 const SITE = 'https://raghavsamodia1.github.io/limpa/';
 const siteBase = () => (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.href.split('#')[0].split('?')[0] : SITE);
 const roomLink = (code) => siteBase() + '#room=' + code;
-const shareText = (code) => `Join my game of Limpa's Breakfast! Room code: ${code}\n${roomLink(code)}`;
+const shareText = (code) => `Join my game of Limpa Canasta! Room code: ${code}\n${roomLink(code)}`;
 const normCode = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 6);
 const readJSON = (k) => { try { return JSON.parse(store.get(k)); } catch (e) { return null; } };
 const fresh = (x) => x && Date.now() - (x.at || 0) < 8 * 3600 * 1000;
@@ -745,7 +745,7 @@ function leaveRoom(msg, silent) {
   render(); if (msg) toast(msg, silent ? 'err' : 'good');
 }
 function shareRoom() {
-  const code = UI.net.code, data = { title: "Limpa's Breakfast", text: shareText(code), url: roomLink(code) };
+  const code = UI.net.code, data = { title: "Limpa Canasta", text: shareText(code), url: roomLink(code) };
   if (navigator.share) { navigator.share({ title: data.title, text: shareText(code) }).catch(() => {}); return; }
   copyText(shareText(code), 'Invite copied. Paste it into a message.');
 }
@@ -1243,7 +1243,7 @@ function renderMenu() {
     ${window.Social ? Social.menuBar() : ''}
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
-      <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
+      <h1 class="wordmark">Limpa<br><em>Canasta</em></h1>
       <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
     </header>
     <div class="menu-col">
@@ -1981,7 +1981,7 @@ app.addEventListener('click', (e) => {
     case 'ava': { const s = UI.lobby.seats[+el.dataset.seat]; s.avatar = AVATARS[(AVATARS.indexOf(s.avatar)+1)%AVATARS.length]; render(); break; }
     case 'botToggle': { const s = UI.lobby.seats[+el.dataset.seat]; s.bot = !s.bot; if (!s.bot && BOT_NAMES.includes(s.name)) s.name = 'Player ' + (+el.dataset.seat+1); render(); break; }
     case 'copy': {
-      const txt = `Join my Limpa's Breakfast game! Game ID: ${UI.lobby.gameId}`;
+      const txt = `Join my Limpa Canasta game! Game ID: ${UI.lobby.gameId}`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(()=>toast('Invite copied','good')).catch(()=>toast('Game ID: '+UI.lobby.gameId));
       break;
     }

@@ -11,12 +11,12 @@ The store apps are the same web game inside Capacitor (`capacitor.config.json`, 
 2. SQL editor: paste and run each file in `supabase/migrations/`, oldest first: `20261212000000_accounts_ratings_friends.sql`, then `20261213000000_ranked_duos.sql` (duo ratings). Each is safe to run again.
 3. Authentication > Sign In / Providers > Email: on. "Confirm email": on. Email OTP length 6, expiry 600 s.
 4. Authentication > Emails > Templates > **Magic Link** and **Confirm signup**: the body must show the code, for example
-   `<h2>Your Limpa's Breakfast code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p><p>It works for 10 minutes. If you did not ask for it, ignore this email.</p>`
+   `<h2>Your Limpa Canasta code</h2><p style="font-size:28px;letter-spacing:4px"><b>{{ .Token }}</b></p><p>It works for 10 minutes. If you did not ask for it, ignore this email.</p>`
    (The app signs in with the code; it never uses the link.)
 4b. Authentication > URL Configuration: **Site URL** `https://raghavsamodia1.github.io/limpa/`, and add the Redirect URL `https://raghavsamodia1.github.io/limpa/**`.
    Until custom SMTP is on, Supabase sends its default email, which has a sign-in **link** instead of a code. The game accepts that link (it comes back to the page it was asked from, signed in), but only on the web and only if these URLs are set.
 5. Authentication > Emails > **SMTP settings: custom SMTP** (templates can only be edited once this is on).
-   **Fastest, no domain:** make a Gmail for the game (it can also be the support email), turn on 2-Step Verification, then Google Account > Security > App passwords > create one. In Supabase: host `smtp.gmail.com`, port `465`, username = that Gmail, password = the 16-letter app password, sender = that Gmail, sender name `Limpa's Breakfast`. Gmail allows about 500 emails a day; fine for launch. Supabase's own sender only mails the project's team, so real players get nothing without this.
+   **Fastest, no domain:** make a Gmail for the game (it can also be the support email), turn on 2-Step Verification, then Google Account > Security > App passwords > create one. In Supabase: host `smtp.gmail.com`, port `465`, username = that Gmail, password = the 16-letter app password, sender = that Gmail, sender name `Limpa Canasta`. Gmail allows about 500 emails a day; fine for launch. Supabase's own sender only mails the project's team, so real players get nothing without this.
    Cheapest reliable route: a domain (about $10 a year, also gives the support address) and Resend's free plan (3,000 emails a month, 100 a day).
    Verify the domain in Resend, then enter its SMTP host, port 465, user `resend`, the API key as password, sender `codes@<domain>`.
    Then Authentication > Rate limits: emails per hour, raise to about 100.
@@ -46,7 +46,7 @@ login that lasts 6 hours (`supabase/functions/turn/index.ts`). The app already a
 5. In the game: join a room from a phone, then Settings shows *Last online join: 1.2 s, direct* (or *through the relay*).
 
 ## 0c. Once: invite notices (iPhone; Android later)
-When a friend invites you, your phone shows "Sam invited you to play Limpa's Breakfast. Tap to join room 482913",
+When a friend invites you, your phone shows "Sam invited you to play Limpa Canasta. Tap to join room 482913",
 even with the app closed. The app keeps its phone's notification address on the server (only after the player taps
 **Turn on** on the Friends screen), and `supabase/functions/push/index.ts` sends the notice through Apple. Until these
 steps are done, invites still work exactly as before (the banner while the app is open); nothing breaks.

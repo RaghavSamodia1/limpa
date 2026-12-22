@@ -1,0 +1,37 @@
+-- Limpa usage summary. Supabase > SQL Editor > New query: paste all of this, then Run.
+-- Online games: both phones count a game, so the guest's copy is left out and each game counts once.
+select substr(label, 4) as "What",
+  coalesce(sum(n) filter (where day >= current_date - 6), 0) as "Last 7 days",
+  sum(n) as "All time",
+  coalesce(sum(n) filter (where platform = 'ios'), 0) as "iPhone",
+  coalesce(sum(n) filter (where platform = 'android'), 0) as "Android app",
+  coalesce(sum(n) filter (where platform = 'web'), 0) as "Website"
+from (
+  select day, platform, n, case
+    when name = 'install'                                  then '01 New phones (first open)'
+    when name = 'day'                                      then '02 Active phones, added up by day'
+    when name = 'open'                                     then '04 App opens'
+    when name = 'game_start' and key like 'computer.%'     then '05 Games vs computer'
+    when name = 'game_start' and key like 'pass.%'         then '06 Games on one phone'
+    when name = 'game_start' and key like 'host.%'         then '07 Online games'
+    when name = 'game_end' and key not like 'guest.%'      then '09 Games finished'
+    when name = 'game_quit' and key <> 'guest'             then '11 Games quit midway'
+    when name = 'room_join' and key = 'failed'             then '13 Online joins that failed'
+    when name = 'room_join'                                then '12 Online joins'
+    when name = 'signup'                                   then '14 New accounts'
+    when name = 'signin'                                   then '15 Sign-ins'
+    when name = 'howto'                                    then '16 How to play opened'
+    when name = 'purchase'                                 then '17 Purchases and tips'
+    when name = 'error'                                    then '18 Errors'
+  end as label
+  from usage_daily
+  union all   -- lines that count some of the same rows a second way
+  select day, platform, n, case
+    when name = 'day' and key = '1'                        then '03 Came back the next day'
+    when name = 'game_start' and key like '%.ranked' and key not like 'guest.%' then '08 Ranked games (part of 05-07)'
+    when name = 'game_end' and key like 'computer.%.win'   then '10 Wins vs computer'
+  end
+  from usage_daily
+) x
+where label is not null
+group by label order by label;

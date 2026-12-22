@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: computer players think here, in background threads, so a long think never freezes the game.
+/* Limpa Canasta: computer players think here, in background threads, so a long think never freezes the game.
    The page keeps a few of these (one per spare processor core). For a move it asks one thread to 'prepare': that thread
    either answers with the move (and the computer's plan for the rest of its turn) or lists the options worth searching.
    Then every thread plays those options out on its own imagined deals ('run') and the page pools the totals.

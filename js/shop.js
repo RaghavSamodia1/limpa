@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: looks and the Supporter pack.
+/* Limpa Canasta: looks and the Supporter pack.
    The game is free in full, with no ads. One optional purchase, the Supporter pack, unlocks extra card backs and table
    colours (looks only, never an edge in the game), and two tips say thank you. It is there to pay the yearly store fees
    and the server, nothing more (vault/Launch.md has the sums).
@@ -107,7 +107,7 @@
     let sell;
     if (has) sell = `<div class="supcard own">${L.ic('heart')}<div><b>You are a Supporter</b><small>Thank you. Every card back and table colour is yours.</small></div></div>`;
     else if (S.store) sell = `<div class="supcard"><div class="sup-art">${BACKS.slice(1, 4).map((b, i) => `<span class="lk-back" style="--b1:${b.c[0]};--b2:${b.c[1]};--i:${i}"></span>`).join('')}</div>
-        <div class="sup-txt"><b>Supporter pack</b><small>Limpa's Breakfast is free with no ads. The pack adds ${BACKS.length - 1} card backs and ${TABLES.length - 1} table colours, and pays for the servers.</small></div>
+        <div class="sup-txt"><b>Supporter pack</b><small>Limpa Canasta is free with no ads. The pack adds ${BACKS.length - 1} card backs and ${TABLES.length - 1} table colours, and pays for the servers.</small></div>
         <button class="btn sm" data-act="shopBuy" data-id="${PACK}" ${S.busy || !S.ready ? 'disabled' : ''}>${price(PACK) ? 'Get it · ' + L.esc(price(PACK)) : 'Get it'}</button></div>`;
     else sell = `<p class="fine">The Supporter pack, which opens every card back and table colour, is in the App Store and Google Play apps.</p>`;
     const tips = S.store ? `<div class="tips">${TIPS.map((id) => `<button class="btn ghost sm" data-act="shopBuy" data-id="${id}" ${S.busy || !S.ready ? 'disabled' : ''}>${L.esc(TIP_NAME[id])}${price(id) ? ' · ' + L.esc(price(id)) : ''}</button>`).join('')}</div>

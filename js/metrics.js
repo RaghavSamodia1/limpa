@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: anonymous usage counts (Raghav, 15 Dec 2026: "Add basic tracking and use metrics logging").
+/* Limpa Canasta: anonymous usage counts (Raghav, 15 Dec 2026: "Add basic tracking and use metrics logging").
    This phone adds up what happens each day (app opens, games started and finished, screens opened, room joins, errors)
    and sends only the day's totals, with the platform and app version, to log_usage on our own server
    (supabase/migrations/20261215000000_usage_counts.sql). Nothing that could point to a person is sent: no account,

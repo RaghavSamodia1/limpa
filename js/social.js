@@ -187,7 +187,7 @@
       <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" value="${esc(UI.addCode || '')}" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
       ${a.pushState === 'off' ? `<div class="frow pushrow"><span class="pic">${ic('bell')}</span><span class="ln"><b>Invite notices</b><small>Get a notice when a friend invites you, even with the app closed</small></span><button class="btn sm" data-act="pushOn">Turn on</button></div>`
-        : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa's Breakfast, Notifications.</p>` : ''}
+        : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa Canasta, Notifications.</p>` : ''}
       ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
       ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
       <h2 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h2>
@@ -228,7 +228,7 @@
         ${root.Metrics && Metrics.usable ? L.swRow('metrics', '', Metrics.on(), 'shield', 'Share usage counts', 'Daily totals only, never who you are') : ''}
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
       </div>
-      <p class="fine center">Limpa's Breakfast ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
+      <p class="fine center">Limpa Canasta ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
   }
 
   // ------------------------------------------------------------------ privacy policy and terms, from privacy.html / terms.html
@@ -349,7 +349,7 @@
   // The message is written for WhatsApp, where most of it goes: *bold* name, the code alone on its own line in
   // ```monospace``` (a long press on it picks just the code), and a link that opens Friends with the code filled in.
   // A banner picture goes with it where the phone can share pictures from a web page.
-  const shareMsg = (p) => `Add me on Limpa's Breakfast 🃏\nName: *${p.username}*\nFriend code:\n\`\`\`${p.friend_code}\`\`\`\nOr tap to add me: ${H().siteBase()}#add=${p.friend_code}`;
+  const shareMsg = (p) => `Add me on Limpa Canasta 🃏\nName: *${p.username}*\nFriend code:\n\`\`\`${p.friend_code}\`\`\`\nOr tap to add me: ${H().siteBase()}#add=${p.friend_code}`;
   async function shareCode() {
     const p = A().profile; if (!p) return;
     const text = shareMsg(p);
@@ -384,7 +384,7 @@
     if (pic) { g.save(); g.beginPath(); g.arc(270, 315, 152, 0, Math.PI * 2); g.clip(); g.drawImage(pic, 118, 163, 304, 304); g.restore(); }
     // words
     const x = 510; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#FFE2BE'; g.font = '600 38px Figtree, sans-serif'; g.fillText("Add me on Limpa's Breakfast", x, 150);
+    g.fillStyle = '#FFE2BE'; g.font = '600 38px Figtree, sans-serif'; g.fillText("Add me on Limpa Canasta", x, 150);
     g.fillStyle = '#FFFFFF'; g.font = '800 88px Eczar, Georgia, serif';
     let name = p.username; while (g.measureText(name).width > W - x - 60 && name.length > 3) name = name.slice(0, -2) + '…';
     g.fillText(name, x, 250);

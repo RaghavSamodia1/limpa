@@ -1,8 +1,8 @@
 {
   "name": "limpas-breakfast",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "Limpa's Breakfast: a 2v2 team card game.",
+  "description": "Limpa Canasta: a team card game for four or six.",
   "engines": {
     "node": ">=24"
   },

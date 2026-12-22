@@ -1,5 +1,5 @@
 # Product
-- **Name:** **Limpa Canasta** on the App Store (live with 1.1, 22 Dec 2026) and in the store kit, listing and link previews. The app itself (menu wordmark, home-screen name, site title, privacy and terms, sign-in emails, invite notices) still says Limpa's Breakfast: see [[Open Items]] 30. A 2v2 team card game (2 decks + 4 Jokers, 108 cards). Rules: `docs/RULES.md`.
+- **Name:** **Limpa Canasta** (Limpa's Breakfast until 22 Dec 2026, when 1.1 went live on the App Store under the new name; Raghav: "Rename to Limpa Canasta", then yes to renaming the app itself). From 1.1.1 the app, the home-screen name, the site, privacy and terms, the store kit and listing all say it. The breakfast characters, the "Morning" theme and the Breakfast tip keep the old name's flavour. A 2v2 team card game (2 decks + 4 Jokers, 108 cards). Rules: `docs/RULES.md`.
 - **Owner:** Raghav (raghavsamodia1). Launch target was early November 2026.
 - **Platform:** mobile web app, installable to the home screen (PWA). Live: https://raghavsamodia1.github.io/limpa/ (GitHub Pages, deployed from `main` by `.github/workflows/pages.yml`).
 - **Players:** family and friends, including older people, on iPhones. So: big targets, few fine movements, little text.
