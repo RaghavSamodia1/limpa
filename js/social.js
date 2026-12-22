@@ -225,6 +225,7 @@
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
+        ${rateRow()}
         ${root.Metrics && Metrics.usable ? L.swRow('metrics', '', Metrics.on(), 'shield', 'Share usage counts', 'Daily totals only, never who you are') : ''}
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
       </div>
@@ -251,7 +252,49 @@
   }
 
   // ------------------------------------------------------------------ pop-ups and banners
+  // ------------------------------------------------------------------ asking: sign in, and a rating in the App Store or Google Play
+  // Sign in: a signed-out player who keeps playing is asked after their 3rd finished game, then the 10th and the 25th, at least
+  // 3 days apart, each time when the menu shows (never mid-game). "Not now" is always there; after 3 asks it stops for good.
+  // Rating: Apple's own rating window (Google's in the Android app) after a win, from the 5th finished game, at most once per
+  // version and 60 days apart. Apple shows it at most 3 times a year and may not show it at all (and never in TestFlight).
+  // Apple doesn't allow an app's own "rate us" pop-up (App Review Guideline 5.6.1), so there is none; Settings has a Rate row.
+  const ASK_AT = [3, 10, 25], DAY = 864e5;
+  const num = (k) => +(H().store.get(k) || 0);
+  const tally = (k) => { if (root.Metrics) Metrics.count('screen', k); };   // the server's 'screen' list; keys 'ask.*'
+  const reviewer = () => { const C = root.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.InAppReview; };
+  function gameDone(win) {   // app.js, once for each finished game on this phone
+    const L = H(); L.store.set('done', num('done') + 1);
+    if (win) setTimeout(askRating, 1800);   // once the confetti and the totals counting up are done
+  }
+  function askRating() {
+    const L = H(), R = reviewer(), v = root.LIMPA_VERSION || '';
+    if (!R || num('done') < 5 || L.store.get('rateAskV') === v || Date.now() - num('rateAskAt') < 60 * DAY) return;
+    if (!L.UI.modal || L.UI.modal.type !== 'results' || (root.document && document.hidden)) return;   // they've moved on
+    L.store.set('rateAskV', v); L.store.set('rateAskAt', String(Date.now())); tally('ask.rating');
+    try { Promise.resolve(R.requestReview()).catch(() => {}); } catch (e) {}
+  }
+  function onMenu() {   // app.js, a moment after the menu shows
+    const a = A(), L = H(), UI = L.UI, n = num('signAsks');
+    if (!a || !a.configured || a.state !== 'out' || UI.screen !== 'menu' || UI.modal || UI.net || UI.addCode || (root.document && document.hidden)) return;
+    if (n >= ASK_AT.length || num('done') < ASK_AT[n] || Date.now() - num('signAskAt') < 3 * DAY) return;
+    L.store.set('signAsks', String(n + 1)); L.store.set('signAskAt', String(Date.now())); tally('ask.signin');
+    UI.modal = { type: 'askSignIn' }; render();
+  }
+  // Settings > About: rate the app (a plain link to the store's review page, which Apple allows; only in the store apps)
+  function rateRow() {
+    const C = root.Capacitor, p = C && C.isNativePlatform && C.isNativePlatform() ? C.getPlatform() : '', id = (root.LIMPA_CONFIG || {}).appStoreId;
+    const url = p === 'ios' && id ? `https://apps.apple.com/app/id${id}?action=write-review` : p === 'android' ? 'https://play.google.com/store/apps/details?id=io.github.raghavsamodia1.limpa' : '';
+    return url ? `<a class="row" href="${esc(url)}" data-act="rateTap">${ic('star')}<span class="rl">Rate Limpa Canasta<small>${p === 'ios' ? 'On the App Store' : 'On Google Play'}</small></span>${ic('chev', 'go')}</a>` : '';
+  }
+
   function modal(M) {
+    if (M.type === 'askSignIn') return `<div class="ov"><div class="modal sheet center asksign"><div class="hero-ic">${ic('trophy')}</div>
+      <h2>Play ranked, add friends</h2>
+      <ul class="perks"><li>${ic('trophy')}<span><b>A rating</b> that rises as you win ranked games, and a place on the leaderboard</span></li>
+        <li>${ic('friends')}<span><b>Friends</b>: see who's online and invite them to your table</span></li>
+        <li>${ic('user')}<span><b>Your name and look</b> on any phone you sign in on</span></li></ul>
+      <p class="fine">We send you a code. No password, and your games on this phone stay as they are.</p>
+      <div class="bigrow"><button class="btn" data-act="askSignInYes">Sign in</button><button class="btn ghost" data-act="askSignInNo">Not now</button></div></div></div>`;
     if (M.type === 'friend') return friendSheet();
     if (M.type === 'rename') return `<div class="ov"><div class="modal sheet"><h2>Change your name</h2>
       <input id="rnIn" class="textin" maxlength="16" enterkeyhint="done" data-enter="renameDo" autocorrect="off" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
@@ -410,6 +453,9 @@
       case 'goBoard': if (a.state !== 'in') { go('acct'); return true; } S.board = {}; go('board'); return true;
       case 'goFriends': if (a.state !== 'in') { if (UI.addCode) L.toast('Sign in to add your friend'); go('acct'); return true; } a.beat().then(render); go('friends'); return true;
       case 'goSettings': go('settings'); return true;
+      case 'askSignInYes': tally('ask.signin.yes'); S.fromAsk = true; UI.acct = null; S.ret = null; go('acct'); return true;
+      case 'askSignInNo': tally('ask.signin.no'); UI.modal = null; render(); return true;
+      case 'rateTap': tally('ask.rating.settings'); return false;   // the link itself opens the store
       case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
       case 'legalBack': UI.screen = UI.legalFrom || 'settings'; render(); return true;
@@ -442,7 +488,7 @@
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
         if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the 6-digit code.'; render(); return true; }   // Supabase can send 6 to 10 digits
-        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + (a.pendingVia || 'email')); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + (a.pendingVia || 'email') + (S.fromAsk ? '.ask' : '')); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctEmail': UI.acct.step = 'email'; UI.acct.msg = ''; render(); return true;
@@ -519,5 +565,5 @@
     if (H().UI.addCode) setTimeout(() => act('goFriends'), 500);
   }
 
-  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, _S: S };
+  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, gameDone, onMenu, _S: S };
 })(window);

@@ -14,6 +14,8 @@
 | Hand cards glide (FLIP), no whole-table fade | "Animation not smooth, cards snapping" |
 | Card flights start on the next frame and ease in from rest (.3,.2,.2,1, 400 ms) | "Card played to the middle is very choppy" (jump then creep) |
 | Install button + PWA | Raghav wants it on the home screen |
+| Asking to sign in: a sheet on the menu after the 3rd, 10th and 25th finished game, 3+ days apart, "Not now" always, at most 3 times | Raghav, 22 Dec 2026: "add prompt to sign in". 12 sign-ups but only 5 profiles and 3 ranked players; never mid-game, never once signed in |
+| Asking for a rating: Apple's / Google's own window after a win, from the 5th game, once per version; plus Settings > Rate Limpa Canasta | Raghav: "prompt … to review on app store". Apple forbids a custom rating pop-up (Guideline 5.6.1) and limits its own to 3 a year; the App Store page has too few ratings to show a score |
 
 ## Principles from Raghav
 Big, simple, older-player friendly. Minimal text. Use the space. Don't regress size: check screenshots at 390x844 and 393x852 before claiming a layout is better.

@@ -23,7 +23,7 @@
 
 ## Release checklist (each store upload)
 1. `main` has everything: the last PR is merged and the site serves its `sw.js` CACHE (`curl https://raghavsamodia1.github.io/limpa/sw.js`).
-2. Tests: `npm test`, `node test/engine-smoke.js 20`, `node test/launch.js`, `npm run test:online`, `node test/local-resume.js`, `node test/accounts-ui.js`, and `npm run test:store` (builds `www/`, the folder the store apps are made from, and plays a game against Expert and one against Smart on it with the real config: no page errors, no missing files).
+2. Tests: `npm test`, `node test/engine-smoke.js 20`, `node test/launch.js`, `npm run test:online`, `node test/local-resume.js`, `node test/accounts-ui.js`, `node test/asks.js` (the sign-in and rating asks), and `npm run test:store` (builds `www/`, the folder the store apps are made from, and plays a game against Expert and one against Smart on it with the real config: no page errors, no missing files).
 3. Server: `curl <supabaseUrl>/auth/v1/health -H "apikey: <key>"` answers 200 (a free project pauses after a week with no traffic; wake it in the Supabase dashboard).
 4. Store kit: `npm run store:kit`, then send `store-kit/Limpa store kit.zip`; its `START HERE.html` is the upload guide.
 5. A later version (not the first upload): bump `LIMPA_VERSION` in `js/config.js`, `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in the Xcode project and `versionName`/`versionCode` in `android/app/build.gradle`.

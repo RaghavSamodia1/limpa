@@ -6,6 +6,8 @@ window.LIMPA_CONFIG = {
   supabaseUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co',
   supabaseKey: 'sb_publishable_sE1VUC-__FGkgbJXFAqIsA_e9OPDXln',
   supportEmail: 'ferretchaapgames@gmail.com',
+  // the App Store's number for the app (apps.apple.com/app/id6848096141): Settings > Rate Limpa Canasta opens its review page
+  appStoreId: '6848096141',
   // Relay logins for online rooms (supabase/functions/turn). Until that function is deployed this answers with an
   // error, and rooms connect without a relay, as before. Empty = never ask.
   relayUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn',

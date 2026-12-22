@@ -25,6 +25,9 @@ from (
     when name = 'howto'                                    then '16 How to play opened'
     when name = 'purchase' and key in ('supporter_pack', 'tip_small', 'tip_large') then '17 Purchases and tips'
     when name = 'error'                                    then '18 Errors'
+    when name = 'screen' and key = 'ask.signin'            then '19 Sign-in asks shown (from 1.1.1)'
+    when name = 'screen' and key = 'ask.signin.yes'        then '20 Sign-in asks: tapped Sign in'
+    when name = 'screen' and key = 'ask.rating'            then '21 Rating windows asked for (Apple may not show them)'
   end as label
   from usage_daily
   union all   -- lines that count some of the same rows a second way
@@ -32,6 +35,7 @@ from (
     when name = 'day' and key = '1'                        then '03 Came back the next day'
     when name = 'game_start' and key like '%.ranked' and key not like 'guest.%' then '08 Ranked games (part of 05-07)'
     when name = 'game_end' and key like 'computer.%.win'   then '10 Wins vs computer'
+    when name = 'signin' and key like '%.ask'              then '22 Sign-ins that came from the ask (part of 15)'
   end
   from usage_daily
 ) x

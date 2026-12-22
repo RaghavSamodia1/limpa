@@ -771,6 +771,12 @@ a.row{text-decoration:none;color:inherit}
 .exportbox{width:100%;height:42vh;font:12px/1.4 ui-monospace,Menlo,monospace;border-radius:14px;border:1.5px solid rgba(var(--ink-rgb),.12);padding:10px;background:#fff;color:var(--ink);resize:none}
 .modal.sheet.center{text-align:center}
 .modal.sheet .textin{width:100%;margin:6px 0}
+/* the sign-in ask (js/social.js): three reasons, each with its icon */
+.perks{list-style:none;margin:6px 0 2px;padding:0;display:grid;gap:12px;text-align:left}
+.perks li{display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.4;color:var(--ink-2)}
+.perks li b{color:var(--ink);font-weight:700}
+.perks .ic{flex:none;width:22px;height:22px;margin-top:1px;color:var(--accent)}
+.asksign .fine{margin-top:4px}
 /* privacy and terms */
 .doc{background:rgba(255,255,255,.8);border-radius:22px;padding:18px 18px 24px;box-shadow:var(--e1);font-size:15px;line-height:1.55;color:var(--ink)}
 .doc h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:18px 0 6px}

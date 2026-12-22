@@ -18,6 +18,7 @@ apply from: "../capacitor-cordova-android-plugins/cordova.variables.gradle"
 dependencies {
     implementation project(':capacitor-cordova-android')
     implementation project(':capacitor-cordova-android-plugins')
+    implementation project(':capacitor-community-in-app-review')
     implementation project(':capacitor-app')
     implementation project(':capacitor-push-notifications')
     implementation "com.android.billingclient:billing:9.0.0"

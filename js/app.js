@@ -126,6 +126,7 @@ function countEnd(G) {
   count('game_end', gameMode() + '.' + lv + '.' + (gameMode() === 'pass' ? 'done' : w === null || w === undefined ? 'draw' : w === E.teamOf(UI.viewer) ? 'win' : 'loss'));
   const m = (Date.now() - (G.startedAt || Date.now())) / 60000;
   if (G.startedAt) count('game_minutes', m < 5 ? '<5' : m < 10 ? '5-10' : m < 20 ? '10-20' : m < 30 ? '20-30' : m < 45 ? '30-45' : '45+');
+  if (window.Social && Social.gameDone) Social.gameDone(gameMode() !== 'pass' && w !== null && w !== undefined && w === E.teamOf(UI.viewer));   // the sign-in and rating asks
 }
 const countStart = () => count('game_start', gameMode() + '.' + ((UI.lobby && UI.lobby.level) || 'mixed') + '.' + (UI.G && UI.G.ranked ? 'ranked' : 'practice'));
 function toast(text, kind) {
@@ -724,7 +725,7 @@ function applyRemote(m) {
   }
   if (!first) checkDeckReminder(m.events);
   if (G.phase === 'over') {
-    if (!UI.modal || UI.modal.type !== 'results') { UI.modal = { type: 'results' }; Sound.play(G.result.winner === E.teamOf(me) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); }
+    if (!UI.modal || UI.modal.type !== 'results') { UI.modal = { type: 'results' }; Sound.play(G.result.winner === E.teamOf(me) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); if (!first && window.Social && Social.gameDone) Social.gameDone(G.result.winner === E.teamOf(me)); }
     UI.deadline = null; render(); return;
   }
   if (first || G.turnNo !== prevTurn) onTurnChange(); else armTimer();
@@ -1168,7 +1169,7 @@ function scrollRestore(k, mkey) {
   if (k.mkey && k.mkey === mkey) put(app.querySelector(':scope > .ov > .modal'), k.m);
 }
 function render(carry) {
-  if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); }   // which screens get used (js/metrics.js)
+  if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); if (UI.screen === 'menu' && window.Social && Social.onMenu) setTimeout(Social.onMenu, 900); }   // which screens get used (js/metrics.js)
   const before = carry ? carry.before : snapshot();
   const keep = {};
   ['oppArea','ownArea','history'].forEach((id)=>{ const el=document.getElementById(id); if (el) keep[id]=[el.scrollLeft, el.scrollTop]; });
