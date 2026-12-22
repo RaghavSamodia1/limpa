@@ -1,5 +1,7 @@
 -- Limpa usage summary. Supabase > SQL Editor > New query: paste all of this, then Run.
 -- Online games: both phones count a game, so the guest's copy is left out and each game counts once.
+-- Purchases: only the three product ids. Before 1.1.1 the app also counted its own App Store receipt (named
+-- io.github.raghavsamodia1.limpa) as a purchase; those rows are left out.
 select substr(label, 4) as "What",
   coalesce(sum(n) filter (where day >= current_date - 6), 0) as "Last 7 days",
   sum(n) as "All time",
@@ -21,7 +23,7 @@ from (
     when name = 'signup'                                   then '14 New accounts'
     when name = 'signin'                                   then '15 Sign-ins'
     when name = 'howto'                                    then '16 How to play opened'
-    when name = 'purchase'                                 then '17 Purchases and tips'
+    when name = 'purchase' and key in ('supporter_pack', 'tip_small', 'tip_large') then '17 Purchases and tips'
     when name = 'error'                                    then '18 Errors'
   end as label
   from usage_daily

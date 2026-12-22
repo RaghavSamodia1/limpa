@@ -68,7 +68,9 @@
       .concat(TIPS.map((id) => ({ id, type: C.ProductType.CONSUMABLE, platform }))));
     // no receipt server: the store has already charged, so grant and finish (finishing consumes a tip, acknowledges the pack)
     store.when()
-      .approved((t) => { (t.products || []).forEach((p) => { if (root.Metrics && (p.id !== PACK || !supporter())) Metrics.count('purchase', p.id); grant(p.id); }); t.finish(); })
+      // only our three products: the App Store's receipt for the app itself also arrives here, as a product named
+      // io.github.raghavsamodia1.limpa, and was counted as a purchase (22 Dec 2026: 11 "purchases", none real)
+      .approved((t) => { (t.products || []).filter((p) => p.id === PACK || TIPS.includes(p.id)).forEach((p) => { if (root.Metrics && (p.id !== PACK || !supporter())) Metrics.count('purchase', p.id); grant(p.id); }); t.finish(); })
       .productUpdated((p) => { const o = p.getOffer && p.getOffer(); const pr = o && o.pricingPhases && o.pricingPhases[0]; if (pr && pr.price) S.prices[p.id] = pr.price; if (p.id === PACK && p.owned) grant(PACK); redraw(); });
     store.error((e) => { if (e && e.code !== C.ErrorCode.PAYMENT_CANCELLED) { try { H().toast('The store said: ' + (e.message || 'something went wrong'), 'err'); } catch (x) {} } });
     store.initialize([platform]).then(() => { S.ready = true; if (store.owned(PACK)) grant(PACK); redraw(); });
