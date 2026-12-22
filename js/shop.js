@@ -28,10 +28,10 @@
     { id: 'saffron', name: 'Saffron', c: ['#A9470A', '#E07A1F'] },
   ];
   const TABLES = [
-    { id: 'peach', name: 'Peach', c: ['#FFE7C4', '#FFC9A0'] },
-    { id: 'mint', name: 'Mint', c: ['#E3F5E6', '#B9E3C4'] },
-    { id: 'sky', name: 'Sky', c: ['#E4EEFF', '#BFD3F7'] },
-    { id: 'rose', name: 'Rose', c: ['#FFE6EC', '#F7BED0'] },
+    { id: 'peach', name: 'Peach', c: ['#FFE7C4', '#FFC9A0'], d: ['#4A2B1D', '#2C1911'] },   // d: the same felt in dark mode
+    { id: 'mint', name: 'Mint', c: ['#E3F5E6', '#B9E3C4'], d: ['#22402D', '#14281C'] },
+    { id: 'sky', name: 'Sky', c: ['#E4EEFF', '#BFD3F7'], d: ['#24304C', '#161D31'] },
+    { id: 'rose', name: 'Rose', c: ['#FFE6EC', '#F7BED0'], d: ['#4A2532', '#2D1620'] },
   ];
 
   const S = { store: null, kind: 'none', prices: {}, busy: false, ready: false };
@@ -41,12 +41,14 @@
   const current = () => ({ back: pick(BACKS, get('back')), table: pick(TABLES, get('table')) });
   const canUse = (list, id) => free(list, id) || supporter();
 
+  const felt = (t) => (document.documentElement.getAttribute('data-theme') === 'dark' ? t.d : t.c);   // Settings > Appearance
   // paint the chosen looks: the card back and table colours are CSS variables (css/style.css)
   function apply() {
     const cur = current(), st = document.documentElement.style;
     const back = canUse(BACKS, cur.back.id) ? cur.back : BACKS[0], table = canUse(TABLES, cur.table.id) ? cur.table : TABLES[0];
     if (back === BACKS[0]) { st.removeProperty('--back'); st.removeProperty('--back-2'); } else { st.setProperty('--back', back.c[0]); st.setProperty('--back-2', back.c[1]); }
-    if (table === TABLES[0]) { st.removeProperty('--table'); st.removeProperty('--table-2'); } else { st.setProperty('--table', table.c[0]); st.setProperty('--table-2', table.c[1]); }
+    const tc = felt(table);
+    if (table === TABLES[0]) { st.removeProperty('--table'); st.removeProperty('--table-2'); } else { st.setProperty('--table', tc[0]); st.setProperty('--table-2', tc[1]); }
   }
 
   function grant(id) {
@@ -97,12 +99,12 @@
       const locked = !canUse(list, x.id), on = x.id === curId;
       const art = which === 'back'
         ? `<span class="lk-back" style="--b1:${x.c[0]};--b2:${x.c[1]}"></span>`
-        : `<span class="lk-table" style="--t1:${x.c[0]};--t2:${x.c[1]}"></span>`;
+        : `<span class="lk-table" style="--t1:${felt(x)[0]};--t2:${felt(x)[1]}"></span>`;
       return `<button class="lk${on ? ' on' : ''}${locked ? ' locked' : ''}" role="radio" aria-checked="${on}" data-act="shopLook" data-kind="${which}" data-id="${x.id}" aria-label="${x.name}${locked ? ', Supporter pack' : ''}"><span class="lk-art">${art}${locked ? `<i class="lk-lock">${H().ic('lock')}</i>` : ''}</span><small>${x.name}</small></button>`;
     }).join('')}</div>`;
   }
   // the chosen card back on the chosen table, so the two can be judged together
-  const preview = (cur) => `<div class="lk-prev" aria-hidden="true" style="--t1:${cur.table.c[0]};--t2:${cur.table.c[1]};--b1:${cur.back.c[0]};--b2:${cur.back.c[1]}">${
+  const preview = (cur) => `<div class="lk-prev" aria-hidden="true" style="--t1:${felt(cur.table)[0]};--t2:${felt(cur.table)[1]};--b1:${cur.back.c[0]};--b2:${cur.back.c[1]}">${
     [0, 1, 2, 3].map((i) => `<span class="lk-back" style="--i:${i}"></span>`).join('')}</div>`;
   function settingsHTML() {
     const cur = current(), L = H(), has = supporter();

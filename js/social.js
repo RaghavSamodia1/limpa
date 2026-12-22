@@ -219,6 +219,7 @@
     const shop = root.Shop && root.Shop.settingsHTML ? root.Shop.settingsHTML() : '';
     return screen('settings', `${top('Settings')}
       <h2 class="sh">Account</h2>${acctRows}
+      <h2 class="sh">Appearance</h2><div class="rows">${L.themeRow()}</div>
       <h2 class="sh">Game</h2>${L.settingsRows()}
       ${shop}
       <h2 class="sh">About</h2><div class="rows">

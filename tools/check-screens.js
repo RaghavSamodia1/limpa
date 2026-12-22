@@ -2,11 +2,12 @@
 // cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
 // to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
 // scrolling at all, melds hidden under the view switcher, and (with axe-core installed) accessibility rules.
-// node tools/check-screens.js [screenshotFolder] [--long]
+// node tools/check-screens.js [screenshotFolder] [--long] [--dark]
 const { chromium } = require('playwright');
 // 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
 //    Its contrast rule is off: check 7 does contrast against the real backgrounds.
 let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
+const DARK = process.argv.includes('--dark');   // the phone in dark mode: Appearance is Automatic by default, so the app is dark (Dec 2026)
 const LONG = process.argv.includes('--long');   // every player name at its longest (seat 14, account 16; the teams stay Bhujia and Kachori): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
@@ -17,7 +18,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
-    const pg = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
+    const pg = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: DARK ? 'dark' : 'light' })).newPage();
     const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '?demo'); await pg.waitForTimeout(1500);   // ?demo: pretend accounts, for the profile screens
     for (const st of STATES) {
@@ -148,7 +149,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         const v = await pg.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((x) => 'a11y ' + x.impact + ': ' + x.help + ' (' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ') + ')'));
         for (const i of v) (found[i] = found[i] || []).push(tag + '/' + st);
       }
-      if (OUT) await pg.screenshot({ path: `${OUT}/${tag}-${st}.png` });
+      if (OUT) await pg.screenshot({ path: `${OUT}/${tag}${DARK ? '-dark' : ''}-${st}.png` });
     }
     if (errs.length) found['PAGE ERROR ' + errs[0]] = [tag];
     await pg.close();

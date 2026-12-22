@@ -64,6 +64,31 @@ const settingsRows = () => `<div class="rows">
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
 
+/* Appearance: Light, Dark or Automatic (the phone's own setting, the default). index.html sets it before the first frame;
+   this keeps it current: the phone switching at sunset, the status bar's colour, and the table Looks' night colours. */
+const Theme = (() => {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const pref = () => { const p = store.get('theme'); return p === 'light' || p === 'dark' ? p : 'auto'; };
+  const now = () => { const p = pref(); return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p; };
+  function apply() {
+    const t = now(), doc = document.documentElement;
+    if (doc.getAttribute('data-theme') !== t) doc.setAttribute('data-theme', t);
+    const tc = document.querySelector('meta[name=theme-color]'), cs = document.querySelector('meta[name=color-scheme]');
+    if (tc) tc.content = t === 'dark' ? '#2C1B14' : '#FFE3C4';
+    if (cs) cs.content = t === 'dark' ? 'dark' : 'only light';
+    const C = window.Capacitor, SB = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.StatusBar;
+    if (SB) { try { Promise.resolve(SB.setStyle({ style: t === 'dark' ? 'DARK' : 'LIGHT' })).catch(() => {}); } catch (e) {} }   // DARK: light text, for a dark screen
+    if (window.Shop && Shop.apply) Shop.apply();
+  }
+  const follow = () => { if (pref() === 'auto') { apply(); render(); } };
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow); }
+  return { pref, now, apply, set(p) { store.set('theme', p); apply(); } };
+})();
+Theme.apply();
+// Settings > Appearance: three choices in one row
+const themeRow = () => `<div class="row themerow">${ic(Theme.now() === 'dark' ? 'moon' : 'sun')}<span class="rl">Light or dark<small>Automatic follows your phone</small></span>
+  <div class="segs" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Automatic']].map(([k, l]) => `<button class="seg ${Theme.pref() === k ? 'on' : ''}" role="radio" aria-checked="${Theme.pref() === k}" data-act="theme" data-key="${k}">${l}</button>`).join('')}</div></div>`;
+
 /* Comfort settings (saved on this phone) */
 const setting = {
   hints: () => store.get('hints') === 'on',                         // suggestions: off unless a new player turns them on
@@ -1953,6 +1978,7 @@ app.addEventListener('click', (e) => {
   if (window.Social && Social.act(a, el)) return;
   switch (a) {
     case 'new': UI.lobby = newLobby(); UI.screen = 'lobby'; render(); break;
+    case 'theme': Theme.set(el.dataset.key); render(); break;
     case 'join': UI.screen = 'join'; UI.joinMsg = ''; UI.joinCode = ''; warmNet(); render(); break;
     case 'doJoin': {
       const nm = (document.getElementById('nameIn').value || '').trim().slice(0, 14) || 'Player';
@@ -2242,7 +2268,7 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, siteBase, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
+  esc, ic, avaArt, toast, store, profile, siteBase, settingsRows, themeRow, Theme, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; warmNet(); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // a friend's "add me" link (#add=6R2BTV): Friends opens with their code filled in (after signing in, if needed)

@@ -148,3 +148,12 @@ The last section of `css/style.css` (it starts with the plan in a comment). The 
 - Profile numbers (`.stats4`) are one scorepad strip, the figures in Eczar 800.
 - Copy: no tagline under the menu's wordmark, no note that repeats its row's label ("Draw timer (60 s)", not a note saying 60 seconds).
 - Screens with a back action use the standard top bar (`.topbar`: back arrow, title, spacer), Join included.
+
+## Dark mode (22 Dec 2026, Raghav: "also add a dark mode")
+- **Choice:** Settings > Appearance: Light, Dark or Automatic (the default: follows the phone, and switches live when the phone does). Saved as `limpa.theme`. `index.html` sets `<html data-theme>` before the first frame; `Theme` in `js/app.js` keeps it current.
+- **Tokens:** `:root[data-theme=dark]` near the top of `css/style.css` redefines the colour tokens: warm browns for paper, surfaces and felt (`--paper #1F140F`, `--surface #33231C`, `--stock #2E1F18`, `--table #4A2B1D → #2C1911`), light ink (`--ink #F7EADF`), brighter accent and team colours. Rules use tokens, not written-in colours: `--cream`/`--cream-2` (the cream panels), `--hi-rgb` (the white glass layers, as `rgba(var(--hi-rgb),a)`), `--sh-rgb` (shadows), `--stock-rgb`. **A new rule must use these, or it stays light at night.** The few colours that can't be tokens are in the "dark: what tokens don't cover" block at the end.
+- **Cards stay paper** (a little dimmer, `#F4ECE3`), so they read as real cards on the dark felt. Table Looks each have a night felt (`d` in `js/shop.js` TABLES).
+- **Launch:** the store app's launch screen and web view stay peach (`#FFE3C4`); the loading screen opens in that colour and a night sky fades in, so there's no hard cut. A dark launch screen would need new splash images (Open Items 30).
+- **Status bar:** `@capacitor/status-bar` gives light text on the dark app in the store apps; the browser bar follows `theme-color`. `color-scheme` is "dark" only when ours is, so Chrome's forced dark never applies.
+- **Checks:** `node tools/check-screens.js --dark` runs every layout and contrast check on a phone in dark mode; `node test/theme.js` covers the switch.
+
