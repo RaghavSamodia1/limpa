@@ -2,12 +2,12 @@
 
 Same text on both stores unless a line says otherwise. Keep it plain; avoid "for kids" wording (the audience is set to 18+).
 
-- **App name (30):** Limpa's Breakfast
+- **App name (30):** Limpa Canasta
 - **Subtitle, App Store (30):** Team card game for four or six
 - **Short description, Play (80):** A team card game for four or six. Play the computer or friends, even offline.
 - **Category:** Games > Card. Secondary (App Store): Games > Board.
 - **Price:** Free, with an optional in-app purchase (Supporter pack) and tips.
-- **Keywords, App Store (100):** `card game,team,partners,2v2,3v3,melds,rummy,canasta,offline,friends,multiplayer,ranked,leaderboard`
+- **Keywords, App Store (100):** `card game,team,partners,2v2,3v3,melds,rummy,breakfast,offline,friends,multiplayer,ranked,leaderboard`
 - **Support URL:** `https://raghavsamodia1.github.io/limpa/` (needs the support email set in `js/config.js` so the privacy page shows it)
 - **Marketing URL:** same.
 - **Copyright:** 2026 Raghav Samodia
@@ -16,7 +16,7 @@ Same text on both stores unless a line says otherwise. Keep it plain; avoid "for
 Bhujia or Kachori? Grab a partner, build melds together and outscore the other team. Play 2 v 2 or 3 v 3, against the computer offline or with friends online.
 
 ## Description
-Limpa's Breakfast is a team card game for four or six: two teams, Bhujia against Kachori, two or three a side. Draw, build melds with your partners and throw your way to the higher score.
+Limpa Canasta is a team card game for four or six: two teams, Bhujia against Kachori, two or three a side. Draw, build melds with your partners and throw your way to the higher score.
 
 PLAY ANY WAY
 • Against the computer, offline, at Easy, Smart or Expert.

@@ -1,4 +1,4 @@
-# Putting Limpa's Breakfast on the App Store and Google Play
+# Putting Limpa Canasta on the App Store and Google Play
 
 This guide goes with the store kit (`npm run store:kit` makes it; it is the folder **Limpa store kit**). Follow it top to
 bottom. Every piece of store text is in a box with a **Copy** button: copy, then paste into the store's field.
