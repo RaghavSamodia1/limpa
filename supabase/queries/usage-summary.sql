@@ -18,7 +18,7 @@ from (
     when name = 'game_start' and key like 'host.%'         then '07 Online games'
     when name = 'game_end' and key not like 'guest.%'      then '09 Games finished'
     when name = 'game_quit' and key <> 'guest'             then '11 Games quit midway'
-    when name = 'room_join' and key = 'failed'             then '13 Online joins that failed'
+    when name = 'room_join' and key like 'failed%'         then '13 Online joins that failed'
     when name = 'room_join'                                then '12 Online joins'
     when name = 'signup'                                   then '14 New accounts'
     when name = 'signin'                                   then '15 Sign-ins'

@@ -644,23 +644,30 @@ function guestConnect() {
   const N = UI.net; if (!isGuest()) return;
   if (N.tr) { try { N.tr.close(); } catch (e) {} }
   N.tr = LimpaNet.join(N.code, {
-    onStage(st) { if (N === UI.net && !N.joined) { N.stage = st; if (UI.screen === 'room') render(); } },
+    onStage(st) { if (N === UI.net && !N.joined) { N.stage = N.waited && (st === 'broker' || st === 'dialing') ? 'waiting' : st; if (UI.screen === 'room') render(); } },
     onOpen() {
       const pf = profile(); N.lastMsg = Date.now(); N.stage = 'hello'; if (UI.screen === 'room' && !N.joined) render();
       const tr = N.tr, stamp = N.lastMsg;
       const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token, uid: myUid() }); setTimeout(hello, 4000); } };
       hello();
     },
-    onRoute(via, ms) { if (N === UI.net && via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); count('room_join', via); } },
+    // every join is counted, also when the browser won't say which way it went (those were missed before 1.1.1)
+    onRoute(via, ms) { if (N !== UI.net) return; if (via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); } count('room_join', (via || 'unknown') + (N.waited ? '.after-wait' : '')); },
     onMessage: guestMessage,
     onClose() { if (N === UI.net) guestLost(); },
     onError(kind) {
       if (N !== UI.net) return;
       if (N.joined) { guestLost(); return; }
+      // The host's phone drops off the room server while it is away sharing the code, so a friend who taps the code at
+      // once was told "No room found" seconds before the host came back (22 Dec 2026). Keep looking for half a minute,
+      // each time on a fresh connection (a second try on the same one got no answer from the room server).
+      if (kind === 'not-found' && Date.now() - (N.since = N.since || Date.now()) < (window.__limpaRoomWait || 30000)) {
+        N.stage = 'waiting'; N.waited = true; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 2500); return;
+      }
       if (kind === 'timeout' && (N.first = (N.first || 0) + 1) < 3) { N.stage = 'retry'; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 300); return; }
-      count('room_join', 'failed');
-      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, or ask the host to share it again.'
-        : kind === 'timeout' && N.stage === 'dialing' ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
+      count('room_join', 'failed.' + kind + (kind === 'timeout' ? '.' + (N.stage || '') : ''));   // why, so the counts can tell a wrong code from a phone that didn't answer
+      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, and ask the host to keep Limpa Canasta open on screen while you join.'
+        : kind === 'timeout' && (N.stage === 'dialing' || N.stage === 'waiting') ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
         : "Couldn't connect to the room. Check your internet connection and try again.", true);
     },
   });
@@ -1286,7 +1293,7 @@ function renderRoom() {
   const stText = N.status === 'ready' || N.status === 'connected' ? 'Room open' : N.status === 'lost' ? 'Reconnecting…' : N.status === 'error' ? 'Not connected' : 'Connecting…';
   const stCls = N.status === 'ready' || N.status === 'connected' ? 'ok' : N.status === 'error' || N.status === 'lost' ? 'bad' : '';
   const head = `<div class="codebox"><small>ROOM CODE</small><b>${esc(N.code)}</b><span class="st ${stCls}">${stText}</span></div>`;
-  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
+  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px;text-align:center;text-wrap:balance">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', waiting: 'Looking for the room… If the host is sharing the code, ask them to come back to Limpa Canasta.', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
   // The same table as New game (Raghav, 14 Dec 2026: Open Items 14): your seat at the bottom, your partner opposite.
   // Under each seat a chip in the New game style says who sits there; on the host's phone it is the button that changes it.
   const me = host || !(N.mySeat >= 0 && N.mySeat < L.seats.length) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
