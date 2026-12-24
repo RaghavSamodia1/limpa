@@ -12,13 +12,13 @@
 <body>
 <header><a href="./">Limpa Canasta</a></header>
 <main>
-<p class="lede">Version 3, in force from 19 December 2026 (adds invite notices).</p>
+<p class="lede">Version 4, in force from 24 December 2026 (adds Sign in with Apple and Google).</p>
 
 <h2>The short version</h2>
 <ul>
   <li><b>You can play without an account.</b> Then nothing that identifies you leaves your phone.</li>
   <li><b>Anonymous usage counts:</b> the app sends daily totals, like how many games were played, with nothing that points to you. You can turn this off in Settings.</li>
-  <li><b>An account is optional</b> and only for ratings, the leaderboard and friends. It keeps your email address or phone number (whichever you sign in with), the name and picture you choose, your rating and your friends.</li>
+  <li><b>An account is optional</b> and only for ratings, the leaderboard and friends. It keeps your email address or phone number (whichever you sign in with; with Apple or Google, the email address they give us), the name and picture you choose, your rating and your friends.</li>
   <li><b>No ads, no tracking, no analytics companies, and we never sell or share your data</b> for anyone's marketing.</li>
   <li>You can <b>download everything</b> we keep about you, and <b>delete your account</b> at once, from Settings in the app.</li>
   <li>Accounts are for people aged <b>18 or older</b>.</li>
@@ -32,7 +32,7 @@
 <div class="tw"><table>
 <thead><tr><th>What</th><th>Why</th><th>How long</th></tr></thead>
 <tbody>
-<tr><td><b>Email address</b> (accounts only)</td><td>To send you a one-time sign-in code and to know which account is yours. We never email you anything else unless you write to us.</td><td>Until you delete your account.</td></tr>
+<tr><td><b>Email address</b> (accounts only)</td><td>To send you a one-time sign-in code and to know which account is yours. If you sign in with Apple or Google, they tell us your email address (with Apple's Hide My Email, a private address that forwards to you) and that it is really you, and nothing else: no password, name, contacts or photos. We never email you anything else unless you write to us.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Phone number</b> (only if you sign in with it instead of an email)</td><td>To send you a one-time sign-in code by text message or WhatsApp, and to know which account is yours. We never call or message you for anything else.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Name, picture and friend code</b></td><td>Other players see them on the leaderboard, in friend requests and in rooms.</td><td>Until you delete your account.</td></tr>
 <tr><td><b>Rating and results</b>: games, wins, rating changes, the duo rating you share with a partner you play ranked online games with, and for each rated game who sat where, who won, how many turns and how long it took</td><td>To work out ratings fairly on our server and show the leaderboard. A duo shows both partners' names and pictures.</td><td>Until you delete your account. Your account is then also removed from other players' game results.</td></tr>
@@ -48,6 +48,7 @@
 <h2>Who else handles it</h2>
 <ul>
   <li><b>Supabase</b> runs our database and sign in, on servers in Mumbai, India. It handles the data above only to run the service for us.</li>
+  <li><b>Apple and Google</b>, if you choose to sign in with them: they confirm it is you and tell us your email address. What they keep about your sign-in is up to their own privacy policies.</li>
   <li><b>An email delivery service</b> sends the sign-in codes. It sees your email address and the code.</li>
   <li><b>Twilio</b> sends sign-in codes by text message, and <b>WhatsApp (Meta)</b> delivers the ones you ask for on WhatsApp, if you sign in with a phone number. They see your phone number and the code.</li>
   <li><b>PeerJS, Google and Cloudflare</b> run connection services that help phones find each other for an online room. They see your IP address while connecting; the game itself then goes straight between the phones.</li>
@@ -68,7 +69,7 @@
 <ul>
   <li><b>See and download your data:</b> Settings, then Download my data. Or ask us.</li>
   <li><b>Correct it:</b> change your name and picture from your profile, or ask us.</li>
-  <li><b>Delete it:</b> Settings, then Delete my account. It happens at once and cannot be undone.</li>
+  <li><b>Delete it:</b> Settings, then Delete my account. It happens at once and cannot be undone. If you signed in with Apple, it also takes Limpa Canasta off your Apple ID (Apple asks you to confirm).</li>
   <li><b>Hide your online status:</b> Settings, then Show friends when I am online.</li>
   <li><b>Object, complain or name someone to act for you:</b> write to us. You can also complain to your data protection authority: in India the Data Protection Board of India, in the EU or UK your national authority.</li>
 </ul>
@@ -77,7 +78,7 @@
 <p>Write to <span class="email" data-support-email>the support email shown on the app's store page</span> from the email address of your account (or, for an account made with a phone number, tell us that number), with the subject "Delete my account". We delete the account and everything listed above within 7 days, and write back to confirm. Nothing is kept afterwards, except that Apple or Google keep their own record of any purchase.</p>
 
 <h2>Keeping it safe</h2>
-<p>All traffic uses HTTPS. There are no passwords to leak: you sign in with a fresh code each time. Our database rules let a phone see and change only what the app needs, and ratings are worked out on the server, not on the phone.</p>
+<p>All traffic uses HTTPS. There are no passwords to leak: you sign in with a fresh code each time, or with Apple or Google. Our database rules let a phone see and change only what the app needs, and ratings are worked out on the server, not on the phone.</p>
 
 <h2>Changes</h2>
 <p>If we change this policy we change the version and date at the top. If a change matters to you, the app will tell you before it applies.</p>

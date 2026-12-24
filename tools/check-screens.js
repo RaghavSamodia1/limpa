@@ -13,7 +13,7 @@ const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
 const STATES0 = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings',
-  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC'];   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
+  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC', 'acct'];   // acct: sign in, with the Apple and Google buttons (24 Dec 2026)   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
 const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0;   // 6 players and the table rules sheet (21 Dec 2026)
 (async () => {
   const b = await chromium.launch(); const found = {};
@@ -35,6 +35,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
+        if (st === 'acct') { const A = window.Account; if (A.state !== 'out') await A.signOut(); window.LIMPA_CONFIG.appleOnWeb = true; A.oauthWays = null; A.phoneWays = null; await A.loadWays(); UI.acct = null; UI.screen = 'acct'; return L.render(); }
         if (st === 'room' || st === 'guestRoom') { const host = st === 'room'; UI.net = { role: host ? 'host' : 'guest', code: '482913', status: 'ready', mySeat: host ? 0 : 1, tokens: [] };   // role, not host: the app reads UI.net.role (until 14 Dec this showed the guest's room)
           UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.lobby.ranked = true; UI.screen = 'room'; return L.render(); }   // ranked and signed out: the longest notes
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }

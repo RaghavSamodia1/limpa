@@ -72,6 +72,49 @@ steps are done, invites still work exactly as before (the banner while the app i
    Service accounts > Generate new private key: the whole JSON), and set `pushAndroid: true` in `js/config.js`.
    Until then Android phones never ask (the Firebase library would crash without that file).
 
+## 0d. Once: Sign in with Apple and Google (1.1.1)
+The sign-in screen shows **Continue with Apple** (iPhone app) and **Continue with Google** (everywhere) above the email
+box, but each button appears only once its provider is switched on in Supabase, so these steps can come after the
+release, except step A1. The same email signs in to the same account, so a player who used an email code and then
+taps Continue with Google with the same Gmail keeps their rating. Type every key and secret straight into the Apple,
+Google or Supabase page it belongs to, never into a chat or a file in this repo.
+
+**Apple (iPhone app)**
+1. **Before the 1.1.1 build:** developer.apple.com > Certificates, Identifiers & Profiles > Identifiers >
+   `io.github.raghavsamodia1.limpa` > tick **Sign In with Apple** (Enable as a primary App ID) > Save. The app now asks for
+   this capability (`ios/App/App/App.entitlements`), and the build's signing fails without it.
+2. Supabase > Authentication > Sign In / Providers > **Apple** > Enable. **Client IDs:** `io.github.raghavsamodia1.limpa`.
+   Leave the secret key empty (it is only for Apple on the website, which stays off). Save.
+3. Deleting an account must also take the app off the person's Apple ID (Apple's rule for Sign in with Apple):
+   developer.apple.com > Keys > **+** > name it *Limpa Sign in with Apple*, tick **Sign in with Apple** > Configure >
+   primary App ID `io.github.raghavsamodia1.limpa` > Save > Continue > Register > **Download** the `AuthKey_….p8`
+   (Apple gives it only once) and note its **Key ID**.
+4. Supabase > Edge Functions > Secrets: `APPLE_SIGNIN_KEY_ID` (the Key ID), `APPLE_SIGNIN_KEY` (open the `.p8` in
+   TextEdit and paste all of it). The Team ID is already there as `APNS_TEAM_ID`.
+5. Deploy on the Mac, in `~/limpa`: `npx supabase functions deploy apple-revoke --project-ref fwwbrbnlgivhpcsminkk`.
+   Until then deleting still works; only the Apple ID clean-up is skipped.
+6. Optional, for players who pick **Hide My Email**: developer.apple.com > Services > Sign in with Apple for Email
+   Communication > add the address the sign-in codes come from, so emails to their private relay address get through.
+
+**Google (website, iPhone and Android apps)**
+1. console.cloud.google.com > new project *Limpa Canasta* > Google Auth Platform > **Branding**: app name Limpa Canasta,
+   your support email; authorized domains `fwwbrbnlgivhpcsminkk.supabase.co` and `raghavsamodia1.github.io`; privacy
+   policy `https://raghavsamodia1.github.io/limpa/privacy.html`. Skip the logo for now (a logo makes Google check the brand
+   first, which takes days). **Audience:** External, then **Publish app**. Data access: only email, profile and openid,
+   which need no review.
+2. **Clients** > Create client > **Web application**, name *Limpa Supabase*. Authorized JavaScript origins
+   `https://raghavsamodia1.github.io`; Authorized redirect URIs `https://fwwbrbnlgivhpcsminkk.supabase.co/auth/v1/callback`.
+   Create.
+3. Supabase > Authentication > Sign In / Providers > **Google** > Enable, with the **Client ID** and **Client secret**
+   from step 2 > Save.
+4. Supabase > Authentication > URL Configuration > Redirect URLs: add `io.github.raghavsamodia1.limpa://auth` (the store
+   apps come back to this from Google's page). The website's `https://raghavsamodia1.github.io/limpa/**` is there from 4b.
+5. Check: on the website, Sign in > Continue with Google. Google's page names `fwwbrbnlgivhpcsminkk.supabase.co`; showing
+   "Limpa Canasta" there instead needs Supabase's custom domain add-on (paid), so later if ever.
+
+**Apple on the website and Android** stays off (`appleOnWeb: false` in `js/config.js`): it needs a Services ID with the
+site's domain and Supabase's callback, and a secret key in Supabase that Apple makes you renew every 6 months.
+
 ## 1. Once: the tools
 - **Node 24 or newer** (Capacitor 9 refuses older), then `npm install` in the repo.
 - iOS: a Mac with the current Xcode, signed in with the Apple Developer account.

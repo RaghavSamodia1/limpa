@@ -4,7 +4,7 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 ## What ships
 - Play on this phone against the computer, with no account and no internet (unchanged, always free of sign in).
 - Online rooms with friends (unchanged PeerJS rooms), plus accounts on top:
-  - Sign in with an email code (no password, no web redirect, works inside the store app). Optional: only needed for ratings, the leaderboard and friends.
+  - Sign in with an email code (no password, no web redirect, works inside the store app), or with Apple or Google (1.1.1, [[Open Items]] 30 h). Optional: only needed for ratings, the leaderboard and friends.
   - Chess-style rating (Elo) for each account, rank titles, a leaderboard (everyone and friends).
   - Friends: add by username or friend code, requests, an online dot, one-tap invite to your room.
   - Settings page, privacy policy and terms in the app, export my data, delete my account.

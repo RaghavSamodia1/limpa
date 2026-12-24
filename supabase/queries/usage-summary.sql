@@ -36,6 +36,7 @@ from (
     when name = 'game_start' and key like '%.ranked' and key not like 'guest.%' then '08 Ranked games (part of 05-07)'
     when name = 'game_end' and key like 'computer.%.win'   then '10 Wins vs computer'
     when name = 'signin' and key like '%.ask'              then '22 Sign-ins that came from the ask (part of 15)'
+    when name = 'signin' and (key like '%.apple%' or key like '%.google%') then '23 Sign-ins with Apple or Google (part of 15, from 1.1.1)'
   end
   from usage_daily
 ) x

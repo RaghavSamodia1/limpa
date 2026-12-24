@@ -1,5 +1,5 @@
 // The two asks (js/social.js): the sign-in sheet for signed-out players who keep playing, and the store's own rating window.
-// Sign-in: after the 3rd finished game, then the 10th and 25th, at least 3 days apart, on the menu only, at most 3 times.
+// Sign-in: from the 2nd finished game, then every 3 games after the last time, at most once a day, on the menu only, with no limit.
 // Rating: only in the store apps, after a win, from the 5th finished game, once per version.
 // Run with: node test/asks.js   (?demo: pretend accounts, no server)
 const { chromium } = require('playwright');
@@ -24,27 +24,27 @@ const IOS = () => { window.__reviews = 0;
 
   // ---------------- sign in
   const P = await page();
-  await load(P, { name: 'Tester', done: 2 });
-  ok(!(await sheet(P)), 'sign-in: not asked after 2 games');
-  await load(P, { done: 3 });
+  await load(P, { name: 'Tester', done: 1 });
+  ok(!(await sheet(P)), 'sign-in: not asked after 1 game');
+  await load(P, { done: 2 });
   const t = await sheet(P);
-  ok(/Play ranked, add friends/.test(t) && /Not now/.test(t) && /Sign in/.test(t), 'sign-in: asked on the menu after the 3rd game');
+  ok(/Play ranked, add friends/.test(t) && /Not now/.test(t) && /Sign in/.test(t), 'sign-in: asked on the menu after the 2nd game');
   ok(/A rating/.test(t) && /Friends/.test(t) && /No password/.test(t), 'sign-in: says what an account gives and that there is no password');
   const fit = await P.evaluate(() => { const m = document.querySelector('.modal.asksign'), r = m.getBoundingClientRect(), bt = m.querySelector('.bigrow').getBoundingClientRect(); return r.top >= 0 && bt.bottom <= innerHeight; });
   ok(fit, 'sign-in: the sheet and its buttons fit a 375 x 667 screen');
   await P.screenshot({ path: path.join(process.env.SHOTS || require('os').tmpdir(), 'ask-signin.png') });
   await P.click('[data-act=askSignInNo]'); await P.waitForTimeout(300);
-  ok(!(await sheet(P)) && (await get(P, 'signAsks')) === '1', 'sign-in: "Not now" closes it and is remembered');
-  await load(P, { done: 12 });
-  ok(!(await sheet(P)), 'sign-in: not asked again within 3 days');
-  await load(P, { signAskAt: Date.now() - 4 * DAY });
-  ok(!!(await sheet(P)), 'sign-in: asked again from the 10th game, days later');
+  ok(!(await sheet(P)) && (await get(P, 'signAsks')) === '1' && (await get(P, 'signAskDone')) === '2', 'sign-in: "Not now" closes it and is remembered');
+  await load(P, { done: 9 });
+  ok(!(await sheet(P)), 'sign-in: not asked twice in a day, however many games');
+  await load(P, { done: 4, signAskAt: Date.now() - 21 * 36e5 });
+  ok(!(await sheet(P)), 'sign-in: next day, but only 2 games since the last time: not yet');
+  await load(P, { done: 5 });
+  ok(!!(await sheet(P)), 'sign-in: next day and 3 games since the last time: asked again');
   await P.click('[data-act=askSignInYes]'); await P.waitForTimeout(300);
   ok(await P.evaluate(() => window.__limpa.UI.screen === 'acct'), 'sign-in: "Sign in" opens the sign-in screen');
-  await load(P, { done: 99, signAsks: 3, signAskAt: Date.now() - 30 * DAY });
-  ok(!(await sheet(P)), 'sign-in: never more than 3 asks');
-  await load(P, { done: 30, signAsks: 2, signAskAt: Date.now() - 30 * DAY });
-  ok(!!(await sheet(P)), 'sign-in: the 3rd ask, from the 25th game');
+  await load(P, { done: 99, signAsks: 12, signAskDone: 90, signAskAt: Date.now() - 2 * DAY });
+  ok(!!(await sheet(P)), 'sign-in: no limit while they stay signed out (the 13th time)');
   await P.click('[data-act=askSignInNo]');
   // a signed-in player is never asked
   await load(P, { done: 30, signAsks: 0, signAskAt: 0 });

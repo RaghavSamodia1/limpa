@@ -14,6 +14,14 @@ window.LIMPA_CONFIG = {
   // Sign-in codes by phone: shown only once phone sign-in is on in Supabase (vault/Launch.md "Codes by text or WhatsApp").
   // Which of the two buttons to offer; WhatsApp also needs Twilio as the provider.
   phoneCodes: ['sms', 'whatsapp'],
+  // Sign in with Apple and Google (1.1.1). Each button shows only once its provider is on in Supabase (Authentication >
+  // Sign In / Providers), so apps already in the stores pick it up then (docs/store/build.md, step 0d). Apple shows in the
+  // iPhone app; on the website and the Android app it also needs Apple's web setup (a Services ID and a secret key that
+  // Apple makes you renew every 6 months), so it stays off there until appleOnWeb is true. appScheme: the app's own link
+  // that Google's page comes back to (ios Info.plist and the Android manifest list it too).
+  signInWith: ['apple', 'google'],
+  appleOnWeb: false,
+  appScheme: 'io.github.raghavsamodia1.limpa',
   // Invite notices on Android: only once Firebase is set up (docs/store/build.md, step 0c.6). The iPhone app always offers them.
   pushAndroid: false,
 };
