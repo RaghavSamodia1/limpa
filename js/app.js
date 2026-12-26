@@ -1266,7 +1266,12 @@ function render(carry) {
 }
 window.addEventListener('resize', () => { if (UI.screen === 'game') render(); });
 
-const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isNative = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const isStandalone = () => isNative() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;   // the store apps are never "added to the home screen"
+// the website on an iPhone or iPad (Safari, or a browser inside another app): the App Store app beats a home-screen icon
+const iosWeb = () => !isNative() && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+const getAppLink = () => { const C = window.LIMPA_CONFIG || {}, id = C.appStoreId, pt = String(C.appStoreProvider || '').replace(/\D/g, '');
+  return !id ? '' : pt ? `https://apps.apple.com/app/apple-store/id${id}?pt=${pt}&ct=website&mt=8` : `https://apps.apple.com/app/id${id}`; };
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); UI.installEvt = e; });
 window.addEventListener('appinstalled', () => { UI.installEvt = null; render(); });
 function renderMenu() {
@@ -1283,7 +1288,7 @@ function renderMenu() {
       ${resumeButtons()}
       <button class="btn big" data-act="new">${ic('cards')}Play on this phone</button>
       <button class="btn ghost big" data-act="createRoom">${ic('friends')}Play online with friends</button>
-      <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : '<button class="link" data-act="install">Add to home screen</button>'}</div>
+      <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : iosWeb() && getAppLink() ? `<a class="link" href="${getAppLink()}" data-act="getApp">Get the iPhone app</a>` : '<button class="link" data-act="install">Add to home screen</button>'}<button class="link" data-act="shareApp" data-from="menu">${ic('share')}Share the app</button></div>
     </div></div>`;
 }
 
@@ -2291,6 +2296,9 @@ if (window.Shop && Shop.init) Shop.init();
   // one left for over a day is over (a ranked one counts as a loss)
   const signLink = /[#&](access_token|error_description)=/.test(location.hash || '');
   if (window.Metrics) Metrics.started();   // an app open, and the first of the day
+  if (/[?&]from=/.test(location.search)) {   // a shared link's ?from= (counted just above): out of the address, so a bookmark or a reshare starts clean
+    try { const u = new URL(location.href); u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+  }
   if (window.Social) Social.init();
   const l = savedLocal();
   if (!l) store.set('local', '');

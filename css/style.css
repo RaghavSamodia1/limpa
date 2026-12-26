@@ -163,6 +163,7 @@ a.btn{text-decoration:none}
 .fan3 .card{position:absolute;left:50%;bottom:0;width:var(--hw);height:var(--hh);margin-left:calc(var(--hw)/-2);font-size:calc(var(--hw)*.36);--sw:calc(var(--hw)*.42);transform-origin:50% 140%;box-shadow:var(--e2)}
 .menu-col{display:flex;flex-direction:column;gap:12px;width:min(340px,100%)}
 .menu-col .links{display:flex;justify-content:center;flex-wrap:wrap;gap:0 6px;margin-top:2px}
+.menu-col .links .link{display:inline-flex;align-items:center;gap:6px} .menu-col .links .link .ic{width:17px;height:17px}
 .tagline{font-size:14px;color:var(--ink-3);text-align:center;line-height:1.3}
 .logo{font-family:var(--font-display);font-weight:600;color:var(--ink);text-align:center;line-height:1.05;letter-spacing:-.01em}
 .logo small{display:block;font-family:var(--font);font-size:.38em;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);margin-top:10px}
@@ -1336,6 +1337,15 @@ button.rated{color:#A8401A}   /* the accent was 3.4:1 on card stock */
 .ssobtn.apple{background:#000;color:#fff} .ssobtn.apple .ssoic{width:16px;height:20px;margin-top:-3px}
 .ssobtn.google{background:#fff;color:#1F1F1F;box-shadow:inset 0 0 0 1px #747775}
 
+/* ---------- share the app (26 Dec 2026): a QR code for the person next to you, and the invite ---------- */
+.shareapp h2{margin-bottom:6px}
+.qrtile{margin:16px auto 0;display:grid;justify-items:center;gap:10px}
+.qrtile img{width:168px;height:168px;padding:14px;border-radius:22px;background:#fff;box-shadow:0 0 0 1px rgba(60,20,30,.08),var(--e2);box-sizing:content-box;image-rendering:pixelated}
+.qrtile figcaption{max-width:290px;font-size:13.5px;line-height:1.4;color:var(--ink-2)}
+.shareapp .bigrow{margin-top:16px}
+.shareapp .bigrow .btn{min-width:0}
+.shareapp > .link{display:block;margin:6px auto -6px}
+@media (max-height:700px){.qrtile{margin-top:10px;gap:8px} .qrtile img{width:124px;height:124px;padding:10px;border-radius:18px} .shareapp .bigrow{margin-top:12px}}
 /* ---------- dark: what tokens don't cover (see the dark block at the top) ---------- */
 [data-theme=dark] .card{background:linear-gradient(180deg,#F4ECE3 0%,#E9DFD4 100%)}
 [data-theme=dark] .card.wild{background:linear-gradient(180deg,#F4ECE3 40%,#DCD3F2 100%)}

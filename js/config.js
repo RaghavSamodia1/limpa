@@ -8,6 +8,10 @@ window.LIMPA_CONFIG = {
   supportEmail: 'ferretchaapgames@gmail.com',
   // the App Store's number for the app (apps.apple.com/app/id6848096141): Settings > Rate Limpa Canasta opens its review page
   appStoreId: '6848096141',
+  // Sharing the app (26 Dec 2026). App Store Connect > Analytics > Acquisition can count downloads that came from our shared
+  // links when they carry the team's provider token: a public number (not a secret) shown in App Store Connect's campaign link
+  // maker (Apps > Limpa Canasta > App Analytics > Campaigns, "Generate a campaign link", the pt= part). Empty = plain store links.
+  appStoreProvider: '',
   // Relay logins for online rooms (supabase/functions/turn). Until that function is deployed this answers with an
   // error, and rooms connect without a relay, as before. Empty = never ask.
   relayUrl: 'https://fwwbrbnlgivhpcsminkk.supabase.co/functions/v1/turn',

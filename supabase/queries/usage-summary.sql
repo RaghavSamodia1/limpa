@@ -28,6 +28,11 @@ from (
     when name = 'screen' and key = 'ask.signin'            then '19 Sign-in asks shown (from 1.1.1)'
     when name = 'screen' and key = 'ask.signin.yes'        then '20 Sign-in asks: tapped Sign in'
     when name = 'screen' and key = 'ask.rating'            then '21 Rating windows asked for (Apple may not show them)'
+    when name = 'screen' and key in ('share.menu', 'share.settings') then '24 Share the app opened (from 1.1.1)'
+    when name = 'screen' and key = 'ask.share'             then '25 Share asks shown after a win'
+    when name = 'screen' and key ~ '^share\.[a-z]+\.(sent|whatsapp|copy)$' then '26 Invites sent (share sheet, WhatsApp or copied)'
+    when name = 'screen' and key like 'arrive.%'           then '27 Visits through a shared link or the QR code'
+    when name = 'screen' and key = 'getapp.menu'           then '29 Website on iPhone: tapped Get the iPhone app'
   end as label
   from usage_daily
   union all   -- lines that count some of the same rows a second way
@@ -37,6 +42,7 @@ from (
     when name = 'game_end' and key like 'computer.%.win'   then '10 Wins vs computer'
     when name = 'signin' and key like '%.ask'              then '22 Sign-ins that came from the ask (part of 15)'
     when name = 'signin' and (key like '%.apple%' or key like '%.google%') then '23 Sign-ins with Apple or Google (part of 15, from 1.1.1)'
+    when name = 'install' and key like 'from.%'            then '28 New phones that came through a share (part of 01)'
   end
   from usage_daily
 ) x

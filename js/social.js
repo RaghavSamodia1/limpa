@@ -235,6 +235,7 @@
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
+        <button class="row" data-act="shareApp" data-from="settings">${ic('share')}<span class="rl">Share Limpa Canasta<small>A QR code and an invite for friends</small></span>${ic('chev', 'go')}</button>
         ${rateRow()}
         ${root.Metrics && Metrics.usable ? L.swRow('metrics', '', Metrics.on(), 'shield', 'Share usage counts', 'Daily totals only, never who you are') : ''}
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
@@ -262,9 +263,8 @@
   }
 
   // ------------------------------------------------------------------ pop-ups and banners
-  // ------------------------------------------------------------------ asking: sign in, and a rating in the App Store or Google Play
-  // Sign in: a signed-out player who keeps playing is asked after their 3rd finished game, then the 10th and the 25th, at least
-  // 3 days apart, each time when the menu shows (never mid-game). "Not now" is always there; after 3 asks it stops for good.
+  // ------------------------------------------------------------------ asking: sign in, share the app, and a rating in the stores
+  // Sign in: see the schedule below. Share: see "sharing the app" further down.
   // Rating: Apple's own rating window (Google's in the Android app) after a win, from the 5th finished game, at most once per
   // version and 60 days apart. Apple shows it at most 3 times a year and may not show it at all (and never in TestFlight).
   // Apple doesn't allow an app's own "rate us" pop-up (App Review Guideline 5.6.1), so there is none; Settings has a Rate row.
@@ -276,7 +276,7 @@
   const tally = (k) => { if (root.Metrics) Metrics.count('screen', k); };   // the server's 'screen' list; keys 'ask.*'
   const reviewer = () => { const C = root.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.InAppReview; };
   function gameDone(win) {   // app.js, once for each finished game on this phone
-    const L = H(); L.store.set('done', num('done') + 1);
+    const L = H(); L.store.set('done', num('done') + 1); L.store.set('lastWin', win ? '1' : '0');
     if (win) setTimeout(askRating, 1800);   // once the confetti and the totals counting up are done
   }
   function askRating() {
@@ -286,12 +286,87 @@
     L.store.set('rateAskV', v); L.store.set('rateAskAt', String(Date.now())); tally('ask.rating');
     try { Promise.resolve(R.requestReview()).catch(() => {}); } catch (e) {}
   }
-  function onMenu() {   // app.js, a moment after the menu shows
+  function onMenu() {   // app.js, a moment after the menu shows: one ask at most
+    const UI = H().UI;
+    if (UI.screen !== 'menu' || UI.modal || UI.net || UI.addCode || (root.document && document.hidden)) return;
+    if (!askSignIn()) askShare();
+    H().store.set('lastWin', '0');   // a win gets one chance at the share ask, right after it
+  }
+  function askSignIn() {
     const a = A(), L = H(), UI = L.UI, n = num('signAsks'), done = num('done');
-    if (!a || !a.configured || a.state !== 'out' || UI.screen !== 'menu' || UI.modal || UI.net || UI.addCode || (root.document && document.hidden)) return;
-    if (done < SIGN_FIRST || (n > 0 && done - num('signAskDone') < SIGN_EVERY) || Date.now() - num('signAskAt') < SIGN_GAP) return;
+    if (!a || !a.configured || a.state !== 'out') return false;
+    if (done < SIGN_FIRST || (n > 0 && done - num('signAskDone') < SIGN_EVERY) || Date.now() - num('signAskAt') < SIGN_GAP) return false;
     L.store.set('signAsks', String(n + 1)); L.store.set('signAskAt', String(Date.now())); L.store.set('signAskDone', String(done)); tally('ask.signin');
-    UI.modal = { type: 'askSignIn' }; render();
+    UI.modal = { type: 'askSignIn' }; render(); return true;
+  }
+  // Share: on the menu right after a win (a happy moment), from the 3rd finished game, then at least 8 games and 4 days after
+  // the last time; not within an hour of another ask (the sign-in sheet or Apple's rating window). "Not now" always.
+  const SHARE_FIRST = 3, SHARE_EVERY = 8, SHARE_GAP = 4 * DAY;
+  function askShare() {
+    const L = H(), UI = L.UI, n = num('shareAsks'), done = num('done'), now = Date.now();
+    if (L.store.get('lastWin') !== '1' || done < SHARE_FIRST) return false;
+    if (n > 0 && (done - num('shareAskDone') < SHARE_EVERY || now - num('shareAskAt') < SHARE_GAP)) return false;
+    if (now - num('signAskAt') < 36e5 || now - num('rateAskAt') < 36e5) return false;
+    L.store.set('shareAsks', String(n + 1)); L.store.set('shareAskAt', String(now)); L.store.set('shareAskDone', String(done));
+    tally('ask.share'); openShare('ask'); return true;
+  }
+
+  // ------------------------------------------------------------------ sharing the app
+  // Raghav, 26 Dec 2026: "add quick way to refer people and share this app, ie want more download". Menu > Share the app,
+  // Settings > Share Limpa Canasta, and the ask above. The sheet has a QR code for the person sitting next to you (it opens
+  // get.html: iPhones go to the App Store, other phones and computers to the game) and sends a WhatsApp-ready invite with
+  // the store banner (icons/og.jpg) where the phone can share pictures. The links carry ?from=share / ?from=qr, so the usage
+  // counts see who came through a share; App Store downloads too once LIMPA_CONFIG.appStoreProvider is filled in.
+  const storeLink = (ct) => { const C = root.LIMPA_CONFIG || {}, id = C.appStoreId || '6848096141', pt = String(C.appStoreProvider || '').replace(/\D/g, '');
+    return pt ? `https://apps.apple.com/app/apple-store/id${id}?pt=${pt}&ct=${ct}&mt=8` : `https://apps.apple.com/app/id${id}`; };
+  function appMsg() {
+    const a = A(), p = a && a.state === 'in' && a.profile;
+    return 'Come play Limpa Canasta with me 🃏\nThe team card game: grab a partner, build melds together and outscore the other team.\n\n' +
+      `iPhone: ${storeLink('share')}\nAndroid or computer, play in the browser: ${H().siteBase()}?from=share` +
+      (p && p.friend_code ? `\n\nAdd me as a friend in the game: *${p.username}*, code \`\`\`${p.friend_code}\`\`\`` : '');
+  }
+  let bannerP = null;   // fetched when the sheet opens, so the Share tap goes straight to the phone's share sheet
+  const banner = () => bannerP || (bannerP = (root.fetch ? fetch('icons/og.jpg') : Promise.reject())
+    .then((r) => (r.ok ? r.blob() : null)).then((b) => (b && root.File ? new File([b], 'limpa-canasta.jpg', { type: 'image/jpeg' }) : null)).catch(() => null)
+    .then((f) => { if (!f) bannerP = null; return f; }));   // offline: try again next time
+  function openShare(from) {
+    const UI = H().UI; banner();
+    UI.modal = { type: 'shareApp', from }; render();
+  }
+  async function sendApp(from) {
+    const text = appMsg();
+    if (root.navigator && navigator.share) {
+      let files = null;
+      try { const f = await banner(); if (f && navigator.canShare && navigator.canShare({ files: [f] })) files = [f]; } catch (e) { /* text alone */ }
+      try { await navigator.share(files ? { files, text } : { text }); tally('share.' + from + '.sent'); return; }
+      catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (files) { try { await navigator.share({ text }); tally('share.' + from + '.sent'); } catch (e2) { /* closed */ } return; }
+      }
+    }
+    copyApp(from);
+  }
+  function copyApp(from) {
+    const t = appMsg(), done = () => { tally('share.' + from + '.copy'); H().toast('Invite copied. Paste it into a message.', 'good'); };
+    const old = () => {   // web views without the clipboard API
+      const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0';
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove();
+      if (ok) done(); else H().toast("Couldn't copy here. Use WhatsApp or Send an invite.");
+    };
+    (root.navigator && navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done, old);
+  }
+  function shareSheet(M) {
+    const ask = M.from === 'ask', canShare = !!(root.navigator && navigator.share);
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(appMsg());
+    return `<div class="ov"><div class="modal sheet center shareapp">
+      <h2>${ask ? 'Good game! Who else plays cards?' : 'Share Limpa Canasta'}</h2>
+      <p class="lede">${ask ? 'Send it to your family and friends, then play them online or round one phone.' : 'Free on iPhone, and in any phone or computer browser.'}</p>
+      <figure class="qrtile"><img src="icons/get-qr.svg" width="168" height="168" alt="QR code that opens Limpa Canasta">
+        <figcaption>Sitting together? Scan with a phone's camera. iPhones get the app, other phones and computers play in the browser.</figcaption></figure>
+      <div class="bigrow">${canShare ? `<button class="btn" data-act="shareAppSend">${ic('share')}Send an invite</button>`
+        : `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener" data-act="shareAppWa">${ic('share')}WhatsApp</a>`}
+        <button class="btn ghost" data-act="shareAppCopy">${ic('copy')}Copy invite</button></div>
+      <button class="link" data-act="shareAppClose">${ask ? 'Not now' : 'Close'}</button></div></div>`;
   }
   // Settings > About: rate the app (a plain link to the store's review page, which Apple allows; only in the store apps)
   function rateRow() {
@@ -301,6 +376,7 @@
   }
 
   function modal(M) {
+    if (M.type === 'shareApp') return shareSheet(M);
     if (M.type === 'askSignIn') return `<div class="ov"><div class="modal sheet center asksign"><div class="hero-ic">${ic('trophy')}</div>
       <h2>Play ranked, add friends</h2>
       <ul class="perks"><li>${ic('trophy')}<span><b>A rating</b> that rises as you win ranked games, and a place on the leaderboard</span></li>
@@ -469,6 +545,12 @@
       case 'goSettings': go('settings'); return true;
       case 'askSignInYes': tally('ask.signin.yes'); S.fromAsk = true; UI.acct = null; S.ret = null; go('acct'); return true;
       case 'askSignInNo': tally('ask.signin.no'); UI.modal = null; render(); return true;
+      case 'shareApp': { const from = el.dataset.from === 'settings' ? 'settings' : 'menu'; tally('share.' + from); openShare(from); return true; }
+      case 'shareAppSend': sendApp((UI.modal && UI.modal.from) || 'menu'); return true;
+      case 'shareAppCopy': copyApp((UI.modal && UI.modal.from) || 'menu'); return true;
+      case 'shareAppWa': tally('share.' + ((UI.modal && UI.modal.from) || 'menu') + '.whatsapp'); return false;   // the link itself opens WhatsApp
+      case 'getApp': tally('getapp.menu'); return false;   // the website's "Get the iPhone app": the link opens the App Store
+      case 'shareAppClose': if (UI.modal && UI.modal.from === 'ask') tally('ask.share.no'); UI.modal = null; render(); return true;
       case 'rateTap': tally('ask.rating.settings'); return false;   // the link itself opens the store
       case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
