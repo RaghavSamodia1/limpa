@@ -4,7 +4,7 @@ Raghav, 12 Dec 2026: "make this screen better, sign up and login, a leaderboard 
 ## What ships
 - Play on this phone against the computer, with no account and no internet (unchanged, always free of sign in).
 - Online rooms with friends (unchanged PeerJS rooms), plus accounts on top:
-  - Sign in with an email code (no password, no web redirect, works inside the store app). Optional: only needed for ratings, the leaderboard and friends.
+  - Sign in with an email code (no password, no web redirect, works inside the store app), or with Apple or Google (1.1.1, [[Open Items]] 30 h). Optional: only needed for ratings, the leaderboard and friends.
   - Chess-style rating (Elo) for each account, rank titles, a leaderboard (everyone and friends).
   - Friends: add by username or friend code, requests, an online dot, one-tap invite to your room.
   - Settings page, privacy policy and terms in the app, export my data, delete my account.
@@ -82,24 +82,24 @@ Where it got to that night (15 Dec 2026, by 22:40 IST):
 ## Sign-in email (15 Dec 2026, upload night)
 Raghav: codes arrive only at the game's own Gmail, at no other address. That is Supabase's built-in sender, which mails only the project's own team, so custom SMTP is off (or never saved) in the dashboard. Claude checked: the server took a code request for the game's Gmail and sent it (200 in 4.6 s); with custom SMTP on but a wrong password even that would fail. Claude can't see or change the dashboard. Raghav's fix, about 10 minutes:
 1. Google account of the game Gmail: Security > 2-Step Verification on, then App passwords > make one ("Supabase"), 16 letters. (Changing the Google password deletes old app passwords.)
-2. Supabase dashboard > Authentication > Emails > SMTP Settings: Enable custom SMTP. Host `smtp.gmail.com`, port `465`, username and sender email the game Gmail, password the app password, sender name `Limpa's Breakfast`. Save.
+2. Supabase dashboard > Authentication > Emails > SMTP Settings: Enable custom SMTP. Host `smtp.gmail.com`, port `465`, username and sender email the game Gmail, password the app password, sender name `Limpa Canasta`. Save.
 3. Authentication > Rate Limits: "Rate limit for sending emails" from 30 to about 100 an hour (Gmail itself allows about 500 a day).
 4. Authentication > Emails > Templates: **Confirm signup** (new players) and **Magic Link** (returning players) both show `{{ .Token }}`.
 5. Sign in from the app with a different address. Then `node test/live-server.js <email> <code>` checks the whole server.
 Later, for reliability: a domain (about $10 a year) with Resend or Brevo instead of Gmail.
 
 **Codes landing in Spam** (Raghav, 15 Dec 2026, upload night). Gmail's SMTP already signs the mail as gmail.com, so this is a new sender with no history plus Supabase's default wording (a bare "Log In" button pointing at a supabase.co address reads like phishing). Free fixes, in order:
-1. Authentication > Emails > Templates, both **Magic Link** and **Confirm signup**: subject `{{ .Token }} is your Limpa's Breakfast code`, body:
+1. Authentication > Emails > Templates, both **Magic Link** and **Confirm signup**: subject `{{ .Token }} is your Limpa Canasta code`, body:
    ```html
    <p>Hi,</p>
-   <p>Your sign-in code for Limpa's Breakfast is:</p>
+   <p>Your sign-in code for Limpa Canasta is:</p>
    <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
    <p>Type it in the game. It works once and expires soon.</p>
    <p>On the phone you play on? You can also <a href="{{ .ConfirmationURL }}">open the game from here</a>.</p>
    <p>If you didn't ask for this code, ignore this email. Nobody can sign in without it.</p>
-   <p>Limpa's Breakfast</p>
+   <p>Limpa Canasta</p>
    ```
-2. SMTP Settings: sender name `Limpa's Breakfast` (not blank or "Supabase").
+2. SMTP Settings: sender name `Limpa Canasta` (not blank or "Supabase").
 3. Testers: "Not spam" and add the address to contacts; each one trains Gmail.
 4. Store review notes: add "(look in Spam if it is not in the inbox)" after "a 6-digit code arrives within a minute" when pasting, in App Review notes and Google's App access instructions.
 The lasting fix is the domain above: a domain with SPF, DKIM and DMARC records through Brevo (free, 300 emails a day) or Resend (free, 3,000 a month), sender like `codes@<domain>`. A third-party service sending as @gmail.com fails Gmail's own checks, so don't use Brevo or Resend with the Gmail address.
@@ -107,7 +107,7 @@ The lasting fix is the domain above: a domain with SPF, DKIM and DMARC records t
 ## Codes by text or WhatsApp (built 15 Dec 2026, off until Raghav switches it on)
 The app (this PR on) shows "Use my phone number" on the sign-in screen only when Supabase has phone sign-in on, so this can be done any time after the upload, with no app update. About 30 minutes, needs his Twilio and Supabase logins:
 1. twilio.com: make an account and add money (a trial account only texts numbers you verify yourself).
-2. Twilio Console > Verify > Services > Create: name `Limpa's Breakfast` (the text says "Your Limpa's Breakfast verification code is …"), code length 6, channels **SMS** and **WhatsApp**. Twilio says Verify follows India's DLT rules for you (plain Twilio SMS would need your own DLT registration); check Twilio's India SMS guidelines page when you set it up. WhatsApp: follow the Verify service's WhatsApp page; if it asks for your own WhatsApp sender, Meta approves it in a day or two. Until WhatsApp works, the WhatsApp button says so and points to a text.
+2. Twilio Console > Verify > Services > Create: name `Limpa Canasta` (the text says "Your Limpa Canasta verification code is …"), code length 6, channels **SMS** and **WhatsApp**. Twilio says Verify follows India's DLT rules for you (plain Twilio SMS would need your own DLT registration); check Twilio's India SMS guidelines page when you set it up. WhatsApp: follow the Verify service's WhatsApp page; if it asks for your own WhatsApp sender, Meta approves it in a day or two. Until WhatsApp works, the WhatsApp button says so and points to a text.
 3. Twilio Verify > Settings: keep **Fraud Guard** on, and Geo permissions: allow only India (and any country you expect players from). Fake sign-ups to costly foreign numbers ("SMS pumping") are the main way phone codes run up a bill.
 4. Copy the Account SID and Auth Token (Console home) and the Verify **Service SID** (starts VA).
 5. Supabase dashboard > Authentication > Sign In / Providers > **Phone**: Enable, SMS provider **Twilio Verify**, paste the three values, Save. Optional: "Test phone numbers and OTPs" (e.g. a number with a fixed code) gives store reviewers a sign-in that never sends a message.
@@ -117,5 +117,7 @@ The app (this PR on) shows "Use my phone number" on the sign-in screen only when
 Costs: Twilio Verify charges per successful sign-in plus the message; WhatsApp is cheaper than a text in India. A signed-in phone stays signed in, so a player pays for a code only when signing in again.
 
 ## Usage counts (this PR, needs one SQL run)
-Run `supabase/migrations/20261215000000_usage_counts.sql` in the SQL editor once. Until then the app keeps its counts on the phone (a week at most) and nothing breaks. Read them in Table editor > `usage_by_day`. The App Store "App Privacy" and Play "Data safety" answers change with it (`docs/store/privacy-answers.md`: Product Interaction and Other Diagnostic Data, not linked, Analytics); update both forms when this version is uploaded.
+Run `supabase/migrations/20261215000000_usage_counts.sql` in the SQL editor once. Until then the app keeps its counts on the phone (a week at most) and nothing breaks. Read them in Table editor > `usage_by_day`, or paste `supabase/queries/usage-summary.sql` into the SQL editor for one table of totals (last 7 days, all time, iPhone / Android app / website). The App Store "App Privacy" and Play "Data safety" answers change with it (`docs/store/privacy-answers.md`: Product Interaction and Other Diagnostic Data, not linked, Analytics); update both forms when this version is uploaded.
+
+**Reading the iPhone column (checked 23 Dec 2026 against App Store Connect):** iPhone first opens are not App Store downloads. They also count TestFlight installs, App Review's devices and reinstalls. App Store Connect said 6 first-time downloads up to 22 Dec (2 on 19 Dec, 4 on 22 Dec), while the app had counted 24 iPhone first opens. The 10 from before the store launch (16 and 18 Dec) and the 6 on 1.1.0 on 21 Dec (testing and review of 1.1) were not store downloads. For downloads use App Store Connect > Analytics > First-Time Downloads, which runs about a day behind. Our days are each phone's own date (`today()` in `js/metrics.js`, so India time for most players), so a day can sit one off from Apple's.
 - 19 Dec 2026: **Apple approved version 1.0.0** (build 5). The next upload was refused: ITMS-90186 "train version '1.0.0' is closed" and ITMS-90062 "CFBundleShortVersionString must be higher than the approved 1.0.0". An approved version takes no more builds, so the app is now **1.1.0** everywhere (iOS MARKETING_VERSION, Android versionName 1.1.0 / versionCode 2, `LIMPA_VERSION`, package.json; `test/store-build.js` checks they agree). Raghav: in App Store Connect add a new iOS version **1.1** (the + next to iOS App), attach the new build, What's New, submit. Every later release bumps the version the same way (`vault/Workflow.md`).

@@ -1,4 +1,4 @@
-/* Limpa's Breakfast — 3D table UI.
+/* Limpa Canasta — 3D table UI.
    Game flow, bots, timer, drag & drop and modals are carried over from the 2D prototype;
    the rendering layer (3D table scene, card faces, hand fan, layout) is new.
    All rules live in js/engine.js, which this file never modifies. */
@@ -64,6 +64,31 @@ const settingsRows = () => `<div class="rows">
     ${swRow('setting', 'slow', setting.slow(), 'slow', 'Slower computer moves')}
     ${swRow('sound', '', Sound.on, 'sound', 'Sound')}</div>`;
 
+/* Appearance: Light, Dark or Automatic (the phone's own setting, the default). index.html sets it before the first frame;
+   this keeps it current: the phone switching at sunset, the status bar's colour, and the table Looks' night colours. */
+const Theme = (() => {
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const pref = () => { const p = store.get('theme'); return p === 'light' || p === 'dark' ? p : 'auto'; };
+  const now = () => { const p = pref(); return p === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : p; };
+  function apply() {
+    const t = now(), doc = document.documentElement;
+    if (doc.getAttribute('data-theme') !== t) doc.setAttribute('data-theme', t);
+    const tc = document.querySelector('meta[name=theme-color]'), cs = document.querySelector('meta[name=color-scheme]');
+    if (tc) tc.content = t === 'dark' ? '#2C1B14' : '#FFE3C4';
+    if (cs) cs.content = t === 'dark' ? 'dark' : 'only light';
+    const C = window.Capacitor, SB = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.StatusBar;
+    if (SB) { try { Promise.resolve(SB.setStyle({ style: t === 'dark' ? 'DARK' : 'LIGHT' })).catch(() => {}); } catch (e) {} }   // DARK: light text, for a dark screen
+    if (window.Shop && Shop.apply) Shop.apply();
+  }
+  const follow = () => { if (pref() === 'auto') { apply(); render(); } };
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', follow); else if (mq.addListener) mq.addListener(follow); }
+  return { pref, now, apply, set(p) { store.set('theme', p); apply(); } };
+})();
+Theme.apply();
+// Settings > Appearance: three choices in one row
+const themeRow = () => `<div class="row themerow">${ic(Theme.now() === 'dark' ? 'moon' : 'sun')}<span class="rl">Light or dark<small>Automatic follows your phone</small></span>
+  <div class="segs" role="radiogroup" aria-label="Appearance">${[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Automatic']].map(([k, l]) => `<button class="seg ${Theme.pref() === k ? 'on' : ''}" role="radio" aria-checked="${Theme.pref() === k}" data-act="theme" data-key="${k}">${l}</button>`).join('')}</div></div>`;
+
 /* Comfort settings (saved on this phone) */
 const setting = {
   hints: () => store.get('hints') === 'on',                         // suggestions: off unless a new player turns them on
@@ -126,6 +151,7 @@ function countEnd(G) {
   count('game_end', gameMode() + '.' + lv + '.' + (gameMode() === 'pass' ? 'done' : w === null || w === undefined ? 'draw' : w === E.teamOf(UI.viewer) ? 'win' : 'loss'));
   const m = (Date.now() - (G.startedAt || Date.now())) / 60000;
   if (G.startedAt) count('game_minutes', m < 5 ? '<5' : m < 10 ? '5-10' : m < 20 ? '10-20' : m < 30 ? '20-30' : m < 45 ? '30-45' : '45+');
+  if (window.Social && Social.gameDone) Social.gameDone(gameMode() !== 'pass' && w !== null && w !== undefined && w === E.teamOf(UI.viewer));   // the sign-in and rating asks
 }
 const countStart = () => count('game_start', gameMode() + '.' + ((UI.lobby && UI.lobby.level) || 'mixed') + '.' + (UI.G && UI.G.ranked ? 'ranked' : 'practice'));
 function toast(text, kind) {
@@ -441,7 +467,7 @@ const profile = () => ({ name: (store.get('name') || 'Player').slice(0, 14), ava
 const SITE = 'https://raghavsamodia1.github.io/limpa/';
 const siteBase = () => (/^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.href.split('#')[0].split('?')[0] : SITE);
 const roomLink = (code) => siteBase() + '#room=' + code;
-const shareText = (code) => `Join my game of Limpa's Breakfast! Room code: ${code}\n${roomLink(code)}`;
+const shareText = (code) => `Join my game of Limpa Canasta! Room code: ${code}\n${roomLink(code)}`;
 const normCode = (v) => String(v || '').replace(/[^0-9]/g, '').slice(0, 6);
 const readJSON = (k) => { try { return JSON.parse(store.get(k)); } catch (e) { return null; } };
 const fresh = (x) => x && Date.now() - (x.at || 0) < 8 * 3600 * 1000;
@@ -644,23 +670,30 @@ function guestConnect() {
   const N = UI.net; if (!isGuest()) return;
   if (N.tr) { try { N.tr.close(); } catch (e) {} }
   N.tr = LimpaNet.join(N.code, {
-    onStage(st) { if (N === UI.net && !N.joined) { N.stage = st; if (UI.screen === 'room') render(); } },
+    onStage(st) { if (N === UI.net && !N.joined) { N.stage = N.waited && (st === 'broker' || st === 'dialing') ? 'waiting' : st; if (UI.screen === 'room') render(); } },
     onOpen() {
       const pf = profile(); N.lastMsg = Date.now(); N.stage = 'hello'; if (UI.screen === 'room' && !N.joined) render();
       const tr = N.tr, stamp = N.lastMsg;
       const hello = () => { if (N === UI.net && N.tr === tr && tr.open && N.lastMsg === stamp) { tr.send({ t: 'hello', name: pf.name, avatar: pf.avatar, token: N.token, uid: myUid() }); setTimeout(hello, 4000); } };
       hello();
     },
-    onRoute(via, ms) { if (N === UI.net && via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); count('room_join', via); } },
+    // every join is counted, also when the browser won't say which way it went (those were missed before 1.1.1)
+    onRoute(via, ms) { if (N !== UI.net) return; if (via) { N.via = via; store.set('lastJoin', JSON.stringify({ via, ms, at: Date.now() })); } count('room_join', (via || 'unknown') + (N.waited ? '.after-wait' : '')); },
     onMessage: guestMessage,
     onClose() { if (N === UI.net) guestLost(); },
     onError(kind) {
       if (N !== UI.net) return;
       if (N.joined) { guestLost(); return; }
+      // The host's phone drops off the room server while it is away sharing the code, so a friend who taps the code at
+      // once was told "No room found" seconds before the host came back (22 Dec 2026). Keep looking for half a minute,
+      // each time on a fresh connection (a second try on the same one got no answer from the room server).
+      if (kind === 'not-found' && Date.now() - (N.since = N.since || Date.now()) < (window.__limpaRoomWait || 30000)) {
+        N.stage = 'waiting'; N.waited = true; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 2500); return;
+      }
       if (kind === 'timeout' && (N.first = (N.first || 0) + 1) < 3) { N.stage = 'retry'; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 300); return; }
-      count('room_join', 'failed');
-      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, or ask the host to share it again.'
-        : kind === 'timeout' && N.stage === 'dialing' ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
+      count('room_join', 'failed.' + kind + (kind === 'timeout' ? '.' + (N.stage || '') : ''));   // why, so the counts can tell a wrong code from a phone that didn't answer
+      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, and ask the host to keep Limpa Canasta open on screen while you join.'
+        : kind === 'timeout' && (N.stage === 'dialing' || N.stage === 'waiting') ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
         : "Couldn't connect to the room. Check your internet connection and try again.", true);
     },
   });
@@ -717,7 +750,7 @@ function applyRemote(m) {
   }
   if (!first) checkDeckReminder(m.events);
   if (G.phase === 'over') {
-    if (!UI.modal || UI.modal.type !== 'results') { UI.modal = { type: 'results' }; Sound.play(G.result.winner === E.teamOf(me) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); }
+    if (!UI.modal || UI.modal.type !== 'results') { UI.modal = { type: 'results' }; Sound.play(G.result.winner === E.teamOf(me) ? 'win' : G.result.winner === null ? 'turn' : 'lose'); if (!first && window.Social && Social.gameDone) Social.gameDone(G.result.winner === E.teamOf(me)); }
     UI.deadline = null; render(); return;
   }
   if (first || G.turnNo !== prevTurn) onTurnChange(); else armTimer();
@@ -745,7 +778,7 @@ function leaveRoom(msg, silent) {
   render(); if (msg) toast(msg, silent ? 'err' : 'good');
 }
 function shareRoom() {
-  const code = UI.net.code, data = { title: "Limpa's Breakfast", text: shareText(code), url: roomLink(code) };
+  const code = UI.net.code, data = { title: "Limpa Canasta", text: shareText(code), url: roomLink(code) };
   if (navigator.share) { navigator.share({ title: data.title, text: shareText(code) }).catch(() => {}); return; }
   copyText(shareText(code), 'Invite copied. Paste it into a message.');
 }
@@ -1161,7 +1194,7 @@ function scrollRestore(k, mkey) {
   if (k.mkey && k.mkey === mkey) put(app.querySelector(':scope > .ov > .modal'), k.m);
 }
 function render(carry) {
-  if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); }   // which screens get used (js/metrics.js)
+  if (UI.screen !== lastScreen) { lastScreen = UI.screen; count('screen', UI.screen); if (UI.screen === 'menu' && window.Social && Social.onMenu) setTimeout(Social.onMenu, 900); }   // which screens get used (js/metrics.js)
   const before = carry ? carry.before : snapshot();
   const keep = {};
   ['oppArea','ownArea','history'].forEach((id)=>{ const el=document.getElementById(id); if (el) keep[id]=[el.scrollLeft, el.scrollTop]; });
@@ -1233,7 +1266,12 @@ function render(carry) {
 }
 window.addEventListener('resize', () => { if (UI.screen === 'game') render(); });
 
-const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const isNative = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const isStandalone = () => isNative() || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;   // the store apps are never "added to the home screen"
+// the website on an iPhone or iPad (Safari, or a browser inside another app): the App Store app beats a home-screen icon
+const iosWeb = () => !isNative() && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+const getAppLink = () => { const C = window.LIMPA_CONFIG || {}, id = C.appStoreId, pt = String(C.appStoreProvider || '').replace(/\D/g, '');
+  return !id ? '' : pt ? `https://apps.apple.com/app/apple-store/id${id}?pt=${pt}&ct=website&mt=8` : `https://apps.apple.com/app/id${id}`; };
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); UI.installEvt = e; });
 window.addEventListener('appinstalled', () => { UI.installEvt = null; render(); });
 function renderMenu() {
@@ -1243,14 +1281,14 @@ function renderMenu() {
     ${window.Social ? Social.menuBar() : ''}
     <header class="brand">
       <div class="fan3" aria-hidden="true">${fan}</div>
-      <h1 class="wordmark">Limpa's<br><em>Breakfast</em></h1>
+      <h1 class="wordmark">Limpa<br><em>Canasta</em></h1>
       <div class="suitrow" aria-hidden="true"><span>${suitSvg('S')}</span><span class="r">${suitSvg('H')}</span><span>${suitSvg('C')}</span><span class="r">${suitSvg('D')}</span></div>
     </header>
     <div class="menu-col">
       ${resumeButtons()}
       <button class="btn big" data-act="new">${ic('cards')}Play on this phone</button>
       <button class="btn ghost big" data-act="createRoom">${ic('friends')}Play online with friends</button>
-      <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : '<button class="link" data-act="install">Add to home screen</button>'}</div>
+      <div class="links"><button class="link" data-act="join">Have a code? Join</button><button class="link" data-act="rules">How to play</button>${isStandalone() ? '' : iosWeb() && getAppLink() ? `<a class="link" href="${getAppLink()}" data-act="getApp">Get the iPhone app</a>` : '<button class="link" data-act="install">Add to home screen</button>'}<button class="link" data-act="shareApp" data-from="menu">${ic('share')}Share the app</button></div>
     </div></div>`;
 }
 
@@ -1286,7 +1324,7 @@ function renderRoom() {
   const stText = N.status === 'ready' || N.status === 'connected' ? 'Room open' : N.status === 'lost' ? 'Reconnecting…' : N.status === 'error' ? 'Not connected' : 'Connecting…';
   const stCls = N.status === 'ready' || N.status === 'connected' ? 'ok' : N.status === 'error' || N.status === 'lost' ? 'bad' : '';
   const head = `<div class="codebox"><small>ROOM CODE</small><b>${esc(N.code)}</b><span class="st ${stCls}">${stText}</span></div>`;
-  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
+  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px;text-align:center;text-wrap:balance">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', waiting: 'Looking for the room… If the host is sharing the code, ask them to come back to Limpa Canasta.', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
   // The same table as New game (Raghav, 14 Dec 2026: Open Items 14): your seat at the bottom, your partner opposite.
   // Under each seat a chip in the New game style says who sits there; on the host's phone it is the button that changes it.
   const me = host || !(N.mySeat >= 0 && N.mySeat < L.seats.length) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
@@ -1945,6 +1983,7 @@ app.addEventListener('click', (e) => {
   if (window.Social && Social.act(a, el)) return;
   switch (a) {
     case 'new': UI.lobby = newLobby(); UI.screen = 'lobby'; render(); break;
+    case 'theme': Theme.set(el.dataset.key); render(); break;
     case 'join': UI.screen = 'join'; UI.joinMsg = ''; UI.joinCode = ''; warmNet(); render(); break;
     case 'doJoin': {
       const nm = (document.getElementById('nameIn').value || '').trim().slice(0, 14) || 'Player';
@@ -1981,7 +2020,7 @@ app.addEventListener('click', (e) => {
     case 'ava': { const s = UI.lobby.seats[+el.dataset.seat]; s.avatar = AVATARS[(AVATARS.indexOf(s.avatar)+1)%AVATARS.length]; render(); break; }
     case 'botToggle': { const s = UI.lobby.seats[+el.dataset.seat]; s.bot = !s.bot; if (!s.bot && BOT_NAMES.includes(s.name)) s.name = 'Player ' + (+el.dataset.seat+1); render(); break; }
     case 'copy': {
-      const txt = `Join my Limpa's Breakfast game! Game ID: ${UI.lobby.gameId}`;
+      const txt = `Join my Limpa Canasta game! Game ID: ${UI.lobby.gameId}`;
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(()=>toast('Invite copied','good')).catch(()=>toast('Game ID: '+UI.lobby.gameId));
       break;
     }
@@ -2234,7 +2273,7 @@ function dropTarget(x, y) {
 }
 
 window.__limpa = { UI, E, render, after, addToMeld, act, NETCFG, ROOM_RE, scheduleBot, Brain,
-  esc, ic, avaArt, toast, store, profile, siteBase, settingsRows, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
+  esc, ic, avaArt, toast, store, profile, siteBase, settingsRows, themeRow, Theme, swRow, AVATARS, createRoom, joinRoom, isHost, Sound, netNote, broadcastLobby, guestSend, myUid };
 { const m = /[#&]room=([0-9A-Za-z-]+)/.exec(location.hash || '');
   if (m) { UI.joinCode = normCode(m[1]); UI.screen = 'join'; warmNet(); try { history.replaceState(null, '', location.href.split('#')[0]); } catch (e) {} } }
 // a friend's "add me" link (#add=6R2BTV): Friends opens with their code filled in (after signing in, if needed)
@@ -2257,6 +2296,9 @@ if (window.Shop && Shop.init) Shop.init();
   // one left for over a day is over (a ranked one counts as a loss)
   const signLink = /[#&](access_token|error_description)=/.test(location.hash || '');
   if (window.Metrics) Metrics.started();   // an app open, and the first of the day
+  if (/[?&]from=/.test(location.search)) {   // a shared link's ?from= (counted just above): out of the address, so a bookmark or a reshare starts clean
+    try { const u = new URL(location.href); u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
+  }
   if (window.Social) Social.init();
   const l = savedLocal();
   if (!l) store.set('local', '');

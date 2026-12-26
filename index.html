@@ -4,29 +4,33 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" content="#FFE3C4" />
-<meta name="color-scheme" content="only light" />  <!-- the table keeps its own warm colours: no forced dark mode (Chrome on Android, Samsung Internet) -->
-<meta name="description" content="Limpa's Breakfast: a team card game for four or six. Play with friends on one phone, online, or against the computer." />
+<meta name="color-scheme" content="only light" />  <!-- our own dark mode, never the browser's forced one (Chrome on Android, Samsung Internet); "dark" when ours is on -->
+<meta name="description" content="Limpa Canasta: a team card game for four or six. Play with friends on one phone, online, or against the computer." />
 <!-- link previews (WhatsApp, iMessage, X, Facebook): the banner is made by tools/store-kit.js -->
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="Limpa's Breakfast" />
-<meta property="og:title" content="Limpa's Breakfast, the team card game" />
+<meta property="og:site_name" content="Limpa Canasta" />
+<meta property="og:title" content="Limpa Canasta, the team card game" />
 <meta property="og:description" content="Grab a partner, build melds together and outscore the other team. For four or six players, offline or online with friends." />
 <meta property="og:url" content="https://raghavsamodia1.github.io/limpa/" />
 <meta property="og:image" content="https://raghavsamodia1.github.io/limpa/icons/og.jpg" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Limpa's Breakfast: three phones showing the menu, a game in play and the New game table" />
+<meta property="og:image:alt" content="Limpa Canasta: three phones showing the menu, a game in play and the New game table" />
 <meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-180.png" />
-<meta name="apple-mobile-web-app-title" content="Limpa's" />
+<meta name="apple-itunes-app" content="app-id=6848096141" />  <!-- Safari on iPhone shows its own "Get the app" banner on the website -->
+<meta name="apple-mobile-web-app-title" content="Limpa Canasta" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="mobile-web-app-capable" content="yes" />
-<title>Limpa's Breakfast</title>
+<title>Limpa Canasta</title>
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="css/style.css" />
+<script>/* Light or dark before anything is drawn (Settings > Appearance; Automatic follows the phone). js/app.js keeps it current. */
+try { var lt = localStorage.getItem('limpa.theme') || 'auto'; if (lt === 'auto') lt = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', lt); if (lt === 'dark') document.querySelector('meta[name=color-scheme]').content = 'dark'; } catch (e) {}</script>
 <style>
 /* Loading screen: styled here so it shows before the stylesheet, the fonts and the game code arrive */
 /* It opens in the flat colour of the store app's launch screen and web view (#FFE3C4), so there is no cut when the page
@@ -34,6 +38,8 @@
 #splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#FFE3C4;color:#2A160C;pointer-events:none}
 #splash::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(172deg,#FFE9CF 0%,#FFD7C2 48%,#FBCAD6 100%);animation:sp-sky .7s ease-out both}
 @keyframes sp-sky{from{opacity:0}}
+/* dark: the same opening colour as the launch screen, then a night sky eases in instead of the morning one */
+html[data-theme=dark] #splash{color:#F7EADF} html[data-theme=dark] #splash::before{background:linear-gradient(172deg,#2C1B14 0%,#27161B 50%,#1E1322 100%)}
 /* Leaving: the sky fades while the logo lifts away a little faster, so the game or menu comes through at once (never a blank
    frame between the two) and the two titles barely overlap */
 #splash.out{opacity:0;transition:opacity .34s ease-out}
@@ -60,10 +66,10 @@
 </style>
 </head>
 <body>
-<div id="splash" role="status" aria-label="Loading Limpa's Breakfast"><div class="sky"><div class="sun"></div><div class="c c1">A<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-S"/></svg></div><div class="c c2">L</div><div class="c c3">K<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-H"/></svg></div></div><div class="name">Limpa's Breakfast</div><div class="dots"><i></i><i></i><i></i></div></div>
+<div id="splash" role="status" aria-label="Loading Limpa Canasta"><div class="sky"><div class="sun"></div><div class="c c1">A<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-S"/></svg></div><div class="c c2">L</div><div class="c c3">K<svg class="sg" viewBox="0 0 100 100" aria-hidden="true"><use href="#s-H"/></svg></div></div><div class="name">Limpa Canasta</div><div class="dots"><i></i><i></i><i></i></div></div>
 <div id="sbar" aria-hidden="true"></div>
 <main id="app"></main>
-<div class="rotate"><div class="ph" aria-hidden="true"><span class="back"></span></div><div class="logo" style="font-size:28px">Limpa's Breakfast</div><p>Turn your phone <b>upright</b> to play.</p></div>
+<div class="rotate"><div class="ph" aria-hidden="true"><span class="back"></span></div><div class="logo" style="font-size:28px">Limpa Canasta</div><p>Turn your phone <b>upright</b> to play.</p></div>
 
 <!-- icons: one stroke set, used as <svg class="ic"><use href="#i-name"/></svg> -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -99,7 +105,7 @@
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-12.5M10 11v6M14 11v6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></symbol>
     <symbol id="i-doc" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9.5A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M13.5 3.5V8h4.5M8.5 12.5h7M8.5 16h5"/></symbol>
-    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8.2a3.9 3.9 0 0 1 7 1.9c0 5.1-7 9.4-7 9.4z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/></symbol><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5s-7-4.3-7-9.4A3.9 3.9 0 0 1 12 8.2a3.9 3.9 0 0 1 7 1.9c0 5.1-7 9.4-7 9.4z"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
     <symbol id="i-restore" viewBox="0 0 24 24"><path d="M5.2 13a7 7 0 1 0 1.9-6"/><path d="M5 4.5V8.5h4"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></symbol>
@@ -130,6 +136,6 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }
 </script>
-<noscript>Limpa's Breakfast needs JavaScript to run.</noscript>
+<noscript>Limpa Canasta needs JavaScript to run.</noscript>
 </body>
 </html>

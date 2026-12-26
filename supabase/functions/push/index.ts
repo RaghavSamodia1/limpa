@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
       { room: string; from: string; tokens: { token: string; platform: string }[] } | null;
     if (!inv) return reply(200, { sent: 0 });   // no fresh invite, or it was already announced
     const title = 'Game invite';
-    const body = `${inv.from} invited you to play Limpa's Breakfast. Tap to join room ${inv.room}.`;
+    const body = `${inv.from} invited you to play Limpa Canasta. Tap to join room ${inv.room}.`;
     const data = { room: inv.room, from: inv.from };
     const gone: string[] = [];
     let sent = 0;

@@ -13,6 +13,39 @@
     set(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(KEY + k); else localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) {} },
   };
 
+  // ------------------------------------------------------------------ small crypto (Sign in with Apple and Google)
+  const b64url = (bytes) => { let s = ''; new Uint8Array(bytes).forEach((x) => { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const rand = (n) => { const b = new Uint8Array(n); root.crypto.getRandomValues(b); return b64url(b); };
+  const hex = (bytes) => Array.from(new Uint8Array(bytes), (x) => x.toString(16).padStart(2, '0')).join('');
+  // SHA-256 by WebCrypto where the page has it, else the plain version below (an app's web view may not offer WebCrypto)
+  async function sha256(text) {
+    const data = new TextEncoder().encode(text), C = root.crypto && root.crypto.subtle;
+    if (C && C.digest) { try { return new Uint8Array(await C.digest('SHA-256', data)); } catch (e) { /* fall through */ } }
+    return sha256js(data);
+  }
+  let K256 = null, H256 = null;
+  function sha256js(bytes) {
+    if (!K256) {   // the standard constants: fractions of the square and cube roots of the first primes
+      K256 = []; H256 = []; const comp = {};
+      for (let c = 2, n = 0; n < 64; c++) { if (comp[c]) continue; for (let i = c * 2; i < 320; i += c) comp[i] = 1; if (n < 8) H256[n] = (Math.pow(c, 1 / 2) * 4294967296) | 0; K256[n++] = (Math.pow(c, 1 / 3) * 4294967296) | 0; }
+    }
+    const l = bytes.length, W = new Array(((l + 72) >> 6) << 4).fill(0);
+    for (let i = 0; i < l; i++) W[i >> 2] |= bytes[i] << (24 - (i & 3) * 8);
+    W[l >> 2] |= 0x80 << (24 - (l & 3) * 8); W[W.length - 1] = (l * 8) | 0; W[W.length - 2] = Math.floor(l / 536870912);
+    const h = H256.slice(), w = new Array(64), rr = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let j = 0; j < W.length; j += 16) {
+      for (let i = 0; i < 64; i++) w[i] = i < 16 ? W[j + i] | 0 : (w[i - 16] + (rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3)) + w[i - 7] + (rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10))) | 0;
+      let [a, b, c, d, e, f, g, k] = h;
+      for (let i = 0; i < 64; i++) {
+        const t1 = (k + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & f) ^ (~e & g)) + K256[i] + w[i]) | 0, t2 = ((rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        k = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, k].forEach((x, i) => { h[i] = (h[i] + x) | 0; });
+    }
+    const out = new Uint8Array(32); for (let i = 0; i < 32; i++) out[i] = (h[i >> 2] >>> (24 - (i & 3) * 8)) & 255;
+    return out;
+  }
+
   // Rank titles by rating, plain tiers. Chess-like Elo underneath: everyone starts at 1200.
   const RANKS = [[0, 'Beginner'], [1000, 'Bronze'], [1100, 'Silver'], [1200, 'Gold'], [1300, 'Platinum'], [1450, 'Diamond'], [1600, 'Master'], [1800, 'Grandmaster']];
   const rankOf = (r) => { let t = RANKS[0]; for (const x of RANKS) if (r >= x[0]) t = x; const i = RANKS.indexOf(t);
@@ -45,6 +78,13 @@
       refresh: (rt) => call('/auth/v1/token?grant_type=refresh_token', { refresh_token: rt }),
       logout: (at) => call('/auth/v1/logout', {}, at).catch(() => null),
       rpc: (fn, args, at) => call('/rest/v1/rpc/' + fn, args || {}, at),
+      // Sign in with Google (and with Apple outside the iPhone app): the provider's own page, then back to redirect_to
+      // with ?code=, which turns into a session only together with the secret this phone kept (PKCE)
+      authorizeUrl: (provider, back, challenge) => url + '/auth/v1/authorize?' + new URLSearchParams({ provider, redirect_to: back, code_challenge: challenge, code_challenge_method: 's256' }),
+      exchange: (code, verifier) => call('/auth/v1/token?grant_type=pkce', { auth_code: code, code_verifier: verifier }),
+      // Sign in with Apple in the iPhone app: Apple's own sheet signs a token, and Supabase checks it
+      idToken: (provider, token, nonce) => call('/auth/v1/token?grant_type=id_token', { provider, id_token: token, nonce }),
+      fn: (name, body, at) => call('/functions/v1/' + name, body || {}, at),
     };
   }
 
@@ -165,6 +205,13 @@
         friends: Object.entries(u.friends).map(([id, l]) => ({ username: S.users[id].username, status: l.status })), duos: rpc.my_duos() }; },
       delete_my_account() { const u = me(); Object.keys(S.duos).forEach((k) => { if (k.split('|').includes(u.id)) delete S.duos[k]; }); Object.keys(u.friends).forEach((id) => delete S.users[id].friends[u.id]); delete S.users[u.id]; delete S.byEmail[u.email]; delete S.byPhone[u.phone]; session = null; return 'deleted'; },
     };
+    // like Supabase: the same email as an account already there signs in to that account, with the provider added to it
+    function viaProvider(p) {
+      const email = p + '.player@example.com';
+      let id = S.byEmail[email]; if (!id) { id = newId(); S.users[id] = Object.assign(mk(id, email, null, '🥞', 1200, 0, 0), { username: null }); S.byEmail[email] = id; }
+      const u = S.users[id]; u.via = Array.from(new Set((u.via || []).concat(p)));
+      session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email, app_metadata: { provider: p, providers: u.via } } };
+    }
     return {
       fake: true, S,
       sendCode: async (email) => { if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw err('Unable to validate email address: invalid format', 'validation_failed'); return {}; },
@@ -185,7 +232,20 @@
         let id = S.byPhone[phone]; if (!id) { id = newId(); S.users[id] = Object.assign(mk(id, null, null, '🥞', 1200, 0, 0), { username: null, phone }); S.byPhone[phone] = id; }
         session = id; return { access_token: 'fake.' + id, refresh_token: 'r.' + id, expires_in: 3600, user: { id, email: '', phone } };
       },
-      authSettings: async () => ({ external: { email: true, phone: S.phone }, sms_provider: 'twilio_verify' }),
+      authSettings: async () => ({ external: { email: true, phone: S.phone, google: S.google !== false, apple: S.apple !== false }, sms_provider: 'twilio_verify' }),
+      // Apple and Google: there is no real page to visit, so the "page" sends you straight back as if you picked your account
+      authorizeUrl: (provider, back, challenge) => back + (back.includes('?') ? '&' : '?') + 'code=' + encodeURIComponent('fake.' + provider + '.' + challenge),
+      exchange: async (code, verifier) => {
+        const m = /^fake\.(\w+)\.(.+)$/.exec(code || '');
+        if (!m || b64url(await sha256(verifier)) !== m[2]) throw Object.assign(err('invalid flow state, no valid flow state found', 'flow_state_not_found'), { status: 404 });
+        return viaProvider(m[1]);
+      },
+      idToken: async (provider, token, nonce) => {   // the pretend Apple sheet signs 'fake.apple.<hash of the nonce>'
+        const m = /^fake\.(\w+)\.(\w+)$/.exec(token || '');
+        if (!m || hex(await sha256(nonce)) !== m[2]) throw Object.assign(err('Nonces mismatch', 'bad_oauth_callback'), { status: 400 });
+        return viaProvider(provider);
+      },
+      fn: async (name, body) => { (S.calls || (S.calls = [])).push({ name, body }); return { ok: true }; },
       refresh: async (rt) => { const id = String(rt).slice(2); if (!S.users[id]) throw Object.assign(err('Invalid Refresh Token'), { status: 400 }); session = id; return { access_token: 'fake.' + id, refresh_token: rt, expires_in: 3600, user: { id, email: S.users[id].email, phone: S.users[id].phone } }; },
       logout: async () => { session = null; },
       rpc: async (fn, args, at) => {
@@ -213,6 +273,7 @@
     pendingPhone: ls.get('phone'),    // '+919876543210'
     pendingVia: ls.get('via') || 'email',   // where the last code went: email, sms or whatsapp
     phoneWays: null,                  // [] until the server says phone codes are on, then e.g. ['sms', 'whatsapp']
+    oauthWays: null,                  // [] until the server says which are on: 'apple' and/or 'google' (Account.loadWays)
     inbox: { friends: [], requests: [], sent: [], invites: [] },
     status: 'online', room: null, lastResult: null,
     get state() { return !this.session ? 'out' : this.profile ? 'in' : 'name'; },
@@ -226,6 +287,17 @@
   function say(e) {
     const m = String((e && e.message) || e || '');
     if (e && e.offline) return 'No internet connection. Try again when you are online.';
+    if (e && e.cancelled) return 'Apple did not confirm, so your account is still here.';
+    // Sign in with Apple or Google (e.via): before the code checks below, since their errors can say "invalid token" too
+    if (e && (e.via === 'apple' || e.via === 'google')) {
+      const who = e.via === 'apple' ? 'Apple' : 'Google', all = m + ' ' + String(e.code || '');
+      if (/access_denied|cancel/i.test(all)) return 'Sign-in cancelled.';
+      if (/provider is not enabled|unsupported provider|provider_disabled|validation_failed/i.test(all)) return `Signing in with ${who} is switched off right now. Use your email instead.`;
+      if (/audience|client.?id|nonce|bad_oauth|bad_jwt|id.?token/i.test(all)) return `Signing in with ${who} isn't ready yet. Use your email for now.`;
+      if (/flow.?state|code.?verifier|took too long|expired/i.test(all)) return 'That sign-in took too long. Try again.';
+      if (/signups? not allowed|signup.*disabled/i.test(all)) return 'New accounts are paused for a moment. Try again later.';
+      return `Signing in with ${who} did not work. Try again, or use your email.`;
+    }
     // sending a code by phone (e.via): before the code checks below, since a provider error can say both "OTP" and "invalid"
     if (e && (e.via === 'sms' || e.via === 'whatsapp')) {
       const wa = e.via === 'whatsapp', code = String(e.code || '');
@@ -258,13 +330,14 @@
   async function token() {
     const s = A.session; if (!s) throw Object.assign(new Error('not signed in'), { code: '28000' });
     if (s.exp && Date.now() > s.exp - 60000) {
-      try { const r = await T.refresh(s.rt); A.session = sess(r, s.email, s.phone); save(); }
+      try { const r = await T.refresh(s.rt); A.session = sess(r, s.email, s.phone); if (!A.session.via) A.session.via = s.via; save(); }
       catch (e) { if (!e.offline) { A.session = null; A.profile = null; save(); emit('signedOut'); } throw e; }
     }
     return A.session.at;
   }
   const sess = (r, email, phone) => ({ at: r.access_token, rt: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000, uid: r.user && r.user.id, email: (r.user && r.user.email) || email || '',
-    phone: (r.user && r.user.phone ? '+' + String(r.user.phone).replace(/^\+/, '') : '') || phone || '' });
+    phone: (r.user && r.user.phone ? '+' + String(r.user.phone).replace(/^\+/, '') : '') || phone || '',
+    via: (r.user && r.user.app_metadata && r.user.app_metadata.providers) || null });   // how this account can sign in: ['email', 'apple', ...]
   async function call(fn, args) {
     if (!T) throw new Error('accounts are off');
     try { return await T.rpc(fn, args, await token()); }
@@ -288,15 +361,99 @@
   A.showPhone = (p) => { const m = /^\+91(\d{5})(\d{5})$/.exec(p || ''); return m ? `+91 ${m[1]} ${m[2]}` : (p || ''); };
   // Which ways to get a code by phone the server offers. Read from the server, so switching phone codes on in the Supabase
   // dashboard turns them on in apps already in the stores. WhatsApp needs Twilio (Supabase sends WhatsApp only through Twilio).
-  A.loadPhoneWays = async () => {
-    if (A.phoneWays && A.phoneWays.length) return A.phoneWays;
+  // The same read says which of Sign in with Apple and Google are on (Authentication > Sign In / Providers).
+  A.loadWays = async () => {
+    if (A.phoneWays && A.oauthWays && A.phoneWays.length + A.oauthWays.length) return A.phoneWays;
     try {
-      const s = T && T.authSettings ? await T.authSettings() : null, on = !!(s && s.external && s.external.phone);
-      const cfg = (root.LIMPA_CONFIG && root.LIMPA_CONFIG.phoneCodes) || ['sms', 'whatsapp'];   // js/config.js can hide one
-      A.phoneWays = !on ? [] : cfg.filter((w) => w === 'sms' || (w === 'whatsapp' && /^twilio/.test(s.sms_provider || '')));
-    } catch (e) { A.phoneWays = A.phoneWays || []; }
+      const s = T && T.authSettings ? await T.authSettings() : null, ext = (s && s.external) || {}, C = root.LIMPA_CONFIG || {};
+      const cfg = C.phoneCodes || ['sms', 'whatsapp'];   // js/config.js can hide one
+      A.phoneWays = !ext.phone ? [] : cfg.filter((w) => w === 'sms' || (w === 'whatsapp' && /^twilio/.test(s.sms_provider || '')));
+      A.oauthWays = (C.signInWith || ['apple', 'google']).filter((p) => ext[p] && (p !== 'apple' || appleHere()));
+      // Apple's 4.8: the iPhone app offers Google only next to Sign in with Apple
+      if (onIos() && !A.oauthWays.includes('apple')) A.oauthWays = A.oauthWays.filter((p) => p !== 'google');
+    } catch (e) { A.phoneWays = A.phoneWays || []; A.oauthWays = A.oauthWays || []; }
     return A.phoneWays;
   };
+  A.loadPhoneWays = A.loadWays;
+
+  // ------------------------------------------------------------------ Sign in with Apple or Google
+  // Apple in the iPhone app: Apple's own sheet (Face ID), which hands back a signed token for Supabase to check. The token
+  // carries a hash of a one-time secret (nonce) and Supabase gets the secret itself, so a copied token is no use to anyone.
+  // Google everywhere, and Apple on the website and Android when LIMPA_CONFIG.appleOnWeb is on: the provider's own page,
+  // in the system browser in the store apps (Google refuses sign-in inside an app's web view). It comes back with a
+  // one-time code, here in the address on the website, or to the app's own link (io.github.raghavsamodia1.limpa://auth),
+  // and the code turns into a session only with the secret this phone kept (PKCE).
+  const plug = (n) => { const C = root.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins[n] && (!C.isPluginAvailable || C.isPluginAvailable(n)) ? C.Plugins[n] : null; };
+  const onIos = () => { const C = root.Capacitor; return !!(C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform && C.getPlatform() === 'ios'); };
+  const appleHere = () => (onIos() && !!plug('AppleSignIn')) || !!CFG.appleOnWeb;
+  const scheme = () => CFG.appScheme || 'io.github.raghavsamodia1.limpa';
+  const cancelled = (e) => /cancel/i.test(String((e && e.code) || '') + ' ' + String((e && e.message) || e || ''));
+  function backUrl() {
+    if (plug('Browser')) return scheme() + '://auth';
+    const l = root.location, base = /^https?:$/.test(l.protocol) ? l.origin + l.pathname : l.href.split(/[?#]/)[0];
+    return base + (A.demo ? '?demo' : '');
+  }
+  // 'in' or 'name' when signed in here and now, 'away' when the provider's page took over, null when the person cancelled
+  A.signInWith = async (provider) => {
+    const AS = provider === 'apple' && onIos() && plug('AppleSignIn');
+    if (AS) {
+      const nonce = rand(24); let r;
+      try { r = await AS.signIn({ scopes: ['EMAIL'], nonce: hex(await sha256(nonce)) }); }
+      catch (e) { if (cancelled(e)) return null; throw Object.assign(new Error(String((e && e.message) || e)), { via: 'apple', code: e && e.code }); }
+      try { return await signedIn(await T.idToken('apple', r.idToken, nonce), r.email || '', ''); } catch (e) { e.via = 'apple'; throw e; }
+    }
+    const verifier = rand(48);
+    ls.set('pkce', { v: verifier, p: provider, at: Date.now() });
+    const url = T.authorizeUrl(provider, backUrl(), b64url(await sha256(verifier)));
+    const B = plug('Browser');
+    if (B) await B.open({ url }); else root.location.assign(url);
+    return 'away';
+  };
+  // back from the provider's page: { code, p } or { error, p }, only while this phone is waiting for one (15 minutes)
+  function returned(href) {
+    const p = ls.get('pkce'), i = String(href || '').search(/[?#]/);
+    if (!p || i < 0) return null;
+    const q = new URLSearchParams(href.slice(i + 1).replace(/#/g, '&'));
+    if (q.get('access_token')) return null;   // the email link, below
+    if (Date.now() - p.at > 15 * 60000 && (q.get('code') || q.get('error'))) return { error: 'took too long', p };
+    if (q.get('code')) return { code: q.get('code'), p };
+    if (q.get('error')) return { error: (q.get('error_description') || q.get('error')).replace(/\+/g, ' '), code: q.get('error_code') || q.get('error'), p };
+    return null;
+  }
+  function cleanAddress() {
+    try { const u = new URL(root.location.href); ['code', 'error', 'error_code', 'error_description', 'state', 'sb'].forEach((k) => u.searchParams.delete(k)); u.hash = '';
+      root.history.replaceState(null, '', u.pathname + (u.search.length > 1 ? u.search : '') ); } catch (e) {}
+  }
+  async function finishReturn(back) {
+    ls.set('pkce', null);
+    const B = plug('Browser'); if (B && B.close) B.close().catch(() => {});
+    if (back.error) { const e = Object.assign(new Error(back.error), { via: back.p.p, code: back.code }); setTimeout(() => emit({ linkError: say(e) }), 800); return; }
+    try { const st = await signedIn(await T.exchange(back.code, back.p.v), '', ''); emit({ linkIn: st, via: back.p.p }); }
+    catch (e) { e.via = back.p.p; emit({ linkError: say(e) }); }
+  }
+  // the store apps: the browser hands the code to the app's own link
+  let retWired = false;
+  function wireReturn() {
+    const App = plug('App'); if (retWired || !App || !App.addListener) return; retWired = true;
+    const take = (url) => { const back = url && String(url).indexOf(scheme() + ':') === 0 ? returned(url) : null; if (back) finishReturn(back); return !!back; };
+    App.addListener('appUrlOpen', (ev) => take(ev && ev.url));
+    if (App.getLaunchUrl) App.getLaunchUrl().then((r) => take(r && r.url)).catch(() => {});   // the app was closed meanwhile
+  }
+  // Apple asks apps that offer Sign in with Apple to take themselves off the person's Apple ID when the account is deleted
+  A.usedApple = () => {
+    const s = A.session; if (!s) return false; if (s.via) return s.via.includes('apple');
+    try { const c = JSON.parse(atob(s.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return ((c.app_metadata && c.app_metadata.providers) || []).includes('apple'); } catch (e) { return false; }
+  };
+  A.sha256hex = async (text) => hex(await sha256(text));   // for test/sign-in-with.js
+  A.needsApple = () => A.usedApple() && onIos() && !!plug('AppleSignIn');
+  // Apple's sheet gives a fresh one-time code; supabase/functions/apple-revoke swaps it for the app's token and revokes it.
+  // Best effort: if that part fails (not set up yet, or offline) the account is still deleted. Cancelling the sheet keeps it.
+  async function revokeApple() {
+    let r;
+    try { r = await plug('AppleSignIn').signIn({ scopes: [] }); }
+    catch (e) { if (cancelled(e)) throw Object.assign(new Error('apple cancelled'), { cancelled: true }); return; }
+    try { await T.fn('apple-revoke', { code: r.authorizationCode }, await token()); } catch (e) { /* deleted anyway */ }
+  }
   A.sendPhoneCode = async (phone, via) => {
     const p = A.cleanPhone(phone); if (!p) throw Object.assign(new Error('Invalid phone number format'), { via });
     try { await T.sendPhone(p, via); } catch (e) { e.via = via; throw e; }
@@ -306,16 +463,16 @@
     code = String(code || '').replace(/\D/g, '');
     const byPhone = A.pendingVia !== 'email' && A.pendingPhone;
     const r = byPhone ? await T.verifyPhone(A.pendingPhone, code) : await T.verify(A.pendingEmail, code);
-    A.session = byPhone ? sess(r, '', A.pendingPhone) : sess(r, A.pendingEmail, ''); save();
-    await A.loadProfile(); A.startBeat(); emit('signedIn'); A.checkPush(); return A.state;
+    return signedIn(r, byPhone ? '' : A.pendingEmail, byPhone ? A.pendingPhone : '');
   };
+  async function signedIn(r, email, phone) { A.session = sess(r, email, phone); save(); await A.loadProfile(); A.startBeat(); emit('signedIn'); A.checkPush(); return A.state; }
   A.loadProfile = async () => { A.profile = await call('my_profile'); save(); emit('profile'); return A.profile; };
   A.claim = async (username, avatar, ageOk) => {
     A.profile = await call('claim_profile', { p_username: String(username || '').trim(), p_avatar: avatar, p_age_ok: !!ageOk, p_terms: TERMS_VERSION });
     save(); A.startBeat(); A.beat(); emit('profile'); A.checkPush(); return A.profile;
   };
   A.signOut = async () => { await forgetPush(); const at = A.session && A.session.at; A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); if (T && at) T.logout(at); emit('signedOut'); };
-  A.deleteAccount = async () => { await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); ls.set('phone', null); ls.set('via', null); emit('signedOut'); };
+  A.deleteAccount = async () => { if (A.needsApple()) await revokeApple(); await call('delete_my_account'); A.stopBeat(); A.session = null; A.profile = null; A.inbox = { friends: [], requests: [], sent: [], invites: [] }; save(); ls.set('email', null); ls.set('phone', null); ls.set('via', null); emit('signedOut'); };
   A.exportData = () => call('export_my_data');
   A.update = async (fields) => { A.profile = await call('update_profile', { p_username: fields.username || null, p_avatar: fields.avatar || null, p_show_online: typeof fields.showOnline === 'boolean' ? fields.showOnline : null }); save(); emit('profile'); return A.profile; };
   A.setAvatar = (a) => { if (A.state === 'in') A.update({ avatar: a }).catch(() => {}); };
@@ -439,12 +596,15 @@
     if (q.get('error_description') || !q.get('refresh_token')) return { error: (q.get('error_code') === 'otp_expired' ? 'That sign-in link has expired or was used already. Ask for a new one.' : (q.get('error_description') || 'That sign-in link did not work.').replace(/\+/g, ' ')) };
     let claims = {};
     try { claims = JSON.parse(atob(q.get('access_token').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch (e) {}
-    A.session = sess({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600, user: { id: claims.sub, email: claims.email } }, ls.get('email'));
+    A.session = sess({ access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), expires_in: +q.get('expires_in') || 3600, user: { id: claims.sub, email: claims.email, app_metadata: claims.app_metadata } }, ls.get('email'));
     save(); return { ok: true };
   };
   A.init = () => {
     if (!T) return;
     wirePush();   // early, so tapping a notice that opened the app is not missed
+    wireReturn();
+    const back = root.location ? returned(root.location.href) : null;
+    if (back) { cleanAddress(); finishReturn(back); return; }
     const link = A.fromLink();
     if (link && link.error) setTimeout(() => emit({ linkError: link.error }), 800);   // after the loading screen
     if (link && link.ok) { A.loadProfile().then(() => { A.startBeat(); A.beat(); emit({ linkIn: A.state }); }).catch((e) => emit({ linkError: A.say(e) })); return; }

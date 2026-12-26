@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: peer-to-peer rooms.
+/* Limpa Canasta: peer-to-peer rooms.
    The host's phone runs the game and every guest connects straight to it (WebRTC, via PeerJS). The free PeerJS
    broker is only used to introduce the two phones; no game data goes through a server of ours.
    This file is just the transport: connect, reconnect, send and receive JSON. The room rules live in js/app.js. */

@@ -1,14 +1,14 @@
 {
   "name": "limpas-breakfast",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
-  "description": "Limpa's Breakfast: a 2v2 team card game.",
+  "description": "Limpa Canasta: a team card game for four or six.",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "test": "node test/engine-smoke.js 200 && node test/bot-memory.js && node test/redact.js 10",
-    "test:online": "node test/online-rooms.js && node test/relay.js && node test/room-signin.js",
+    "test:online": "node test/online-rooms.js && node test/room-away.js && node test/relay.js && node test/room-signin.js",
     "test:store": "node test/store-build.js",
     "arena": "node test/bot-eval.js 1000 smart easy",
     "www": "node tools/build-www.js",
@@ -19,13 +19,17 @@
     "cap:android": "node tools/build-www.js && npx cap sync android && npx cap open android"
   },
   "devDependencies": {
+    "@capacitor-community/in-app-review": "9.0.0",
     "@capacitor/android": "9.2.0",
     "@capacitor/app": "9.0.2",
     "@capacitor/assets": "4.0.0",
+    "@capacitor/browser": "9.0.3",
     "@capacitor/cli": "9.2.0",
     "@capacitor/core": "9.2.0",
     "@capacitor/ios": "9.2.0",
     "@capacitor/push-notifications": "9.0.2",
+    "@capacitor/status-bar": "9.0.2",
+    "@capawesome/capacitor-apple-sign-in": "9.0.0",
     "cordova-plugin-purchase": "13.20.1"
   }
 }

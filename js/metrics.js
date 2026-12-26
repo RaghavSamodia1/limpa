@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: anonymous usage counts (Raghav, 15 Dec 2026: "Add basic tracking and use metrics logging").
+/* Limpa Canasta: anonymous usage counts (Raghav, 15 Dec 2026: "Add basic tracking and use metrics logging").
    This phone adds up what happens each day (app opens, games started and finished, screens opened, room joins, errors)
    and sends only the day's totals, with the platform and app version, to log_usage on our own server
    (supabase/migrations/20261215000000_usage_counts.sql). Nothing that could point to a person is sent: no account,
@@ -14,6 +14,9 @@
   const cfg = root.LIMPA_CONFIG || {};
   const test = root.LIMPA_METRICS_TEST;                     // set by test/metrics.js before the page loads
   const demo = /[?&]demo\b/.test((root.location && root.location.search) || '');
+  // came from a shared link (Share the app, 26 Dec 2026: ?from=share in the message, ?from=qr behind the QR code): read once
+  // here, before app.js tidies it out of the address
+  const from = (/[?&]from=(share|qr)\b/.exec((root.location && root.location.search) || '') || [])[1] || '';
   const usable = !!cfg.supabaseUrl && !!cfg.supabaseKey && !demo && (!(root.navigator && root.navigator.webdriver) || !!test);
 
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -40,7 +43,8 @@
   function started() {
     if (!on()) return;
     const d = today();
-    if (!S.since) { S.since = d; count('install', ''); }
+    if (!S.since) { S.since = d; count('install', from ? 'from.' + from : ''); }   // a new player: from a shared link, or not
+    if (from) count('screen', 'arrive.' + from);                                      // every visit through one
     if (S.seen !== d) { S.seen = d; const n = Math.max(0, daysBetween(S.since, d)); count('day', n > 30 ? '31+' : String(n)); }
     count('open', '');
   }

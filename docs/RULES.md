@@ -1,4 +1,4 @@
-# Limpa's Breakfast: Rules (v2.2, 2v2 and 3v3, card points)
+# Limpa Canasta: Rules (v2.2, 2v2 and 3v3, card points)
 
 These are the rules the game engine enforces. Where they differ from the July 2024 PRD, this file wins.
 

@@ -2,12 +2,12 @@
 
 Same text on both stores unless a line says otherwise. Keep it plain; avoid "for kids" wording (the audience is set to 18+).
 
-- **App name (30):** Limpa's Breakfast
+- **App name (30):** Limpa Canasta
 - **Subtitle, App Store (30):** Team card game for four or six
 - **Short description, Play (80):** A team card game for four or six. Play the computer or friends, even offline.
 - **Category:** Games > Card. Secondary (App Store): Games > Board.
 - **Price:** Free, with an optional in-app purchase (Supporter pack) and tips.
-- **Keywords, App Store (100):** `card game,team,partners,2v2,3v3,melds,rummy,canasta,offline,friends,multiplayer,ranked,leaderboard`
+- **Keywords, App Store (100):** `card game,team,partners,2v2,3v3,melds,rummy,breakfast,offline,friends,multiplayer,ranked,leaderboard`
 - **Support URL:** `https://raghavsamodia1.github.io/limpa/` (needs the support email set in `js/config.js` so the privacy page shows it)
 - **Marketing URL:** same.
 - **Copyright:** 2026 Raghav Samodia
@@ -16,7 +16,7 @@ Same text on both stores unless a line says otherwise. Keep it plain; avoid "for
 Bhujia or Kachori? Grab a partner, build melds together and outscore the other team. Play 2 v 2 or 3 v 3, against the computer offline or with friends online.
 
 ## Description
-Limpa's Breakfast is a team card game for four or six: two teams, Bhujia against Kachori, two or three a side. Draw, build melds with your partners and throw your way to the higher score.
+Limpa Canasta is a team card game for four or six: two teams, Bhujia against Kachori, two or three a side. Draw, build melds with your partners and throw your way to the higher score.
 
 PLAY ANY WAY
 • Against the computer, offline, at Easy, Smart or Expert.
@@ -46,8 +46,12 @@ FAIR AND PRIVATE
 • You can play without an account. If you make one, you can download or delete your data any time.
 • Optional Supporter pack adds card backs and table colours; it never changes the game.
 
-## What's new (1.1.0)
-Six players: play 3 v 3 with three decks. Table rules: change the meld size, what you need to go out and the extra decks. Card points: a new way to score where every melded card counts. Invite notices when a friend asks you to play, friend codes you can share on WhatsApp, a smoother start and a fresh look.
+## What's new (1.1.1)
+Limpa's Breakfast is now called Limpa Canasta: the same game, with your friends, ratings and looks kept.
+
+New: a dark mode for evening games. It follows your phone, or pick Light or Dark in Settings > Appearance. And sign in with Apple or Google in one tap. Share the app from the menu: a QR code for the friend next to you, or an invite for WhatsApp.
+
+Also new in 1.1: six players, 3 v 3 with three decks. Table rules: change the meld size, what you need to go out and the extra decks. Card points: a new way to score where every melded card counts. Invite notices when a friend asks you to play, friend codes you can share on WhatsApp, a smoother start and a fresh look.
 
 ## In-App Event (App Store, optional)
 - **Event name (30):** Six players and card points
@@ -56,9 +60,9 @@ Six players: play 3 v 3 with three decks. Table rules: change the meld size, wha
 
 ## App Review notes (App Store)
 - The full game works offline with computer players: tap "Play on this phone", then "Play".
-- Accounts are optional and use a one-time email code (no password, no third-party sign in, so Sign in with Apple is not required by 4.8).
+- Accounts are optional. Sign in with Apple, Sign in with Google, or a one-time email code (no password). Sign in with Apple is offered next to Google, as 4.8 asks, and uses Apple's own sheet.
 - To try accounts: tap Sign in on the main menu and use any email address you can read; a 6-digit code arrives within a minute. Accounts are open to anyone 18+, so no demo account is needed.
-- Account deletion: Settings > Delete my account (5.1.1(v)). Download my data: Settings > Download my data.
+- Account deletion: Settings > Delete my account (5.1.1(v)). For an account made with Sign in with Apple, deleting also revokes the app's Apple token (Apple's REST API), after the player confirms in Apple's sheet. Download my data: Settings > Download my data.
 - Players see each other's usernames and pictures. There is no chat. Name filter, Block and Report are on every player card (1.2).
 - Export compliance: only standard HTTPS (`ITSAppUsesNonExemptEncryption` = NO).
 - New in 1.1: on New game, the rules card under the table opens Table rules (6 players, meld size, what going out needs, Card points). Only the classic 2 v 2 game is rated. Invite notices: the app asks for notification permission only when the player taps Turn on in Friends.
@@ -71,7 +75,7 @@ Same ids, names and prices on both stores. Apple allows 30 characters for a name
 - **Review note:** Settings > Support the game. The Supporter pack unlocks the extra card backs and table colours under Settings > Looks; it never changes the game. Tips are thank-yous and unlock nothing. Restore purchases is in the same section.
 
 ## App access (Google Play)
-Accounts are optional: the whole game, including play against the computer, works without one. To try ratings, the leaderboard and friends, tap Sign in on the main menu, enter any email address you can read, and type the 6-digit code that arrives.
+Accounts are optional: the whole game, including play against the computer, works without one. To try ratings, the leaderboard and friends, tap Sign in on the main menu and use Continue with Google, or enter any email address you can read and type the 6-digit code that arrives.
 
 ## Screenshots
 `npm run store:kit` makes them, with a one-line caption over each, from the demo build (`index.html?demo`, which has sample players and friends): App Store 6.9" (1320 x 2868) and 6.5" (1284 x 2778), Google Play phone (1080 x 1920), the Google Play feature graphic (1024 x 500) and the in-app purchase review screenshot.

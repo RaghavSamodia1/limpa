@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: the players' pictures. Each avatar is still stored (and sent online) as its emoji, so saved profiles,
+/* Limpa Canasta: the players' pictures. Each avatar is still stored (and sent online) as its emoji, so saved profiles,
    records and rooms keep working; this draws a breakfast character with a face for each one instead of the plain emoji.
    LimpaAvatars.html('🥞') returns an inline SVG (a gradient circle with the character); an unknown value comes back as
    escaped text, so any other emoji still shows. */

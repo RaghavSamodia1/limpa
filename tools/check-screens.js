@@ -2,22 +2,23 @@
 // cards, text that doesn't fit, controls off screen, parts that overlap, small tap targets, text too faint or too small
 // to read, see-through labels with an edge under them, screens that can't scroll to their end, the menu or New game
 // scrolling at all, melds hidden under the view switcher, and (with axe-core installed) accessibility rules.
-// node tools/check-screens.js [screenshotFolder] [--long]
+// node tools/check-screens.js [screenshotFolder] [--long] [--dark]
 const { chromium } = require('playwright');
 // 12 accessibility rules from axe-core, on the iPhone size, when it is installed (npm i --no-save axe-core@4.10.2).
 //    Its contrast rule is off: check 7 does contrast against the real backgrounds.
 let AXE = null; try { AXE = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8'); } catch (e) { console.log('(axe-core not installed: skipping the accessibility rules)'); }
+const DARK = process.argv.includes('--dark');   // the phone in dark mode: Appearance is Automatic by default, so the app is dark (Dec 2026)
 const LONG = process.argv.includes('--long');   // every player name at its longest (seat 14, account 16; the teams stay Bhujia and Kachori): do they still fit?
 const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
 const STATES0 = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings',
-  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC'];   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
+  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC', 'acct', 'share', 'shareAsk'];   // acct: sign in, with the Apple and Google buttons (24 Dec 2026); share: Share the app, from the menu and as the ask after a win (26 Dec)   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
 const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0;   // 6 players and the table rules sheet (21 Dec 2026)
 (async () => {
   const b = await chromium.launch(); const found = {};
   for (const [w, h, tag] of SIZES) {
-    const pg = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 })).newPage();
+    const pg = await (await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: DARK ? 'dark' : 'light' })).newPage();
     const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
     await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '?demo'); await pg.waitForTimeout(1500);   // ?demo: pretend accounts, for the profile screens
     for (const st of STATES) {
@@ -34,9 +35,11 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         if (st === 'menu') { UI.screen = 'menu'; return L.render(); }
         if (st === 'lobby') { UI.screen = 'lobby'; return L.render(); }
         if (st === 'join') { UI.screen = 'join'; return L.render(); }
+        if (st === 'acct') { const A = window.Account; if (A.state !== 'out') await A.signOut(); window.LIMPA_CONFIG.appleOnWeb = true; A.oauthWays = null; A.phoneWays = null; await A.loadWays(); UI.acct = null; UI.screen = 'acct'; return L.render(); }
         if (st === 'room' || st === 'guestRoom') { const host = st === 'room'; UI.net = { role: host ? 'host' : 'guest', code: '482913', status: 'ready', mySeat: host ? 0 : 1, tokens: [] };   // role, not host: the app reads UI.net.role (until 14 Dec this showed the guest's room)
           UI.lobby.seats[0].joined = true; UI.lobby.seats[1] = { name: LONG ? 'Rumpelstiltski' : 'Timci', avatar: '🍳', bot: false, joined: true }; UI.lobby.seats[3] = { name: '', avatar: '🥐', bot: false, joined: false }; UI.lobby.ranked = true; UI.screen = 'room'; return L.render(); }   // ranked and signed out: the longest notes
         if (st === 'rules') { UI.screen = 'menu'; UI.modal = { type: 'rules' }; return L.render(); }
+        if (st === 'share' || st === 'shareAsk') { UI.screen = 'menu'; UI.modal = { type: 'shareApp', from: st === 'share' ? 'menu' : 'ask' }; return L.render(); }
         if (['me', 'board', 'friends', 'settings'].includes(st)) { const A = window.Account; if (A.state !== 'in') { await A.sendCode('t@e.co'); await A.verify('123456'); if (A.state === 'name') await A.claim(LONG ? 'Bartholomew_1234' : 'Tester', '🧇', true); } UI.screen = st; return L.render(); }
         const G = UI.G = E.createGame({ gameId: '1', teamNames: TEAMS, rules, seats: seats.map((s) => ({ ...s, bot: true, level: 'smart' })) });
         const steps = st === 'table' ? 4000 : st === 'last' ? 800 : st === 'late' || st === 'full' || st === 'results' ? 400 : 60;   // table: play to the end, then "View table"   // full: play on until your team has 9 melds (a crowded mat)
@@ -148,7 +151,7 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         const v = await pg.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((x) => 'a11y ' + x.impact + ': ' + x.help + ' (' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ') + ')'));
         for (const i of v) (found[i] = found[i] || []).push(tag + '/' + st);
       }
-      if (OUT) await pg.screenshot({ path: `${OUT}/${tag}-${st}.png` });
+      if (OUT) await pg.screenshot({ path: `${OUT}/${tag}${DARK ? '-dark' : ''}-${st}.png` });
     }
     if (errs.length) found['PAGE ERROR ' + errs[0]] = [tag];
     await pg.close();
