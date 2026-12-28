@@ -1,5 +1,5 @@
 /*!
- * Limpa's Breakfast — Rules Engine (2v2)
+ * Limpa Canasta — Rules Engine (2v2)
  * Pure, serialisable game logic. Runs in the browser today and can be moved
  * unchanged into a Firebase Cloud Function (server-authoritative) later.
  */

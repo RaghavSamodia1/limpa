@@ -43,6 +43,11 @@
   }
 
   // ------------------------------------------------------------------ sign in
+  // the makers' marks, as their sign-in button rules ask: Apple's logo in the button's text colour, Google's four-colour G
+  const LOGO = {
+    apple: '<svg class="ssoic" viewBox="0 0 814 1000" aria-hidden="true"><path fill="currentColor" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76.5 0-103.7 40.8-165.9 40.8s-105.6-57-155.5-127C46.7 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 66.1 0 121.2 43.4 162.7 43.4 39.5 0 101.1-46 176.3-46 28.5 0 130.9 2.6 198.3 99.2zm-234-181.5c31.1-36.9 53.1-88.1 53.1-139.3 0-7.1-.6-14.3-1.9-20.1-50.6 1.9-110.8 33.7-147.1 75.8-28.5 32.4-55.1 83.6-55.1 135.5 0 7.8 1.3 15.6 1.9 18.1 3.2.6 8.4 1.3 13.6 1.3 45.4 0 102.5-30.4 135.5-71.3z"/></svg>',
+    google: '<svg class="ssoic" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
+  };
   function acct() {
     const a = A(), UI = H().UI, st = UI.acct || (UI.acct = { step: a.state === 'name' ? 'name' : 'email', msg: '' });
     if (a.state === 'name') st.step = 'name';
@@ -50,14 +55,18 @@
     const busy = S.busy ? 'disabled' : '';
     let body;
     // phone codes show only once the server says they are on (Account.loadPhoneWays reads it once per launch)
-    if (a.phoneWays === null && !S.waysAsked) { S.waysAsked = true; a.loadPhoneWays().then(() => { if (H().UI.screen === 'acct') render(); }); }
+    if (a.phoneWays === null && !S.waysAsked) { S.waysAsked = true; a.loadWays().then(() => { if (H().UI.screen === 'acct') render(); }); }
     const ways = a.phoneWays || [];
+    // Sign in with Apple / Google, each in its maker's own style (Apple's and Google's button rules), above the email
+    const sso = (a.oauthWays || []).map((p) => { const n = p === 'apple' ? 'Apple' : 'Google';
+      return `<button class="ssobtn ${p}" data-act="acctWith" data-p="${p}" ${busy}>${LOGO[p]}<span>${S.busy && S.with === p ? 'Opening ' + n + '…' : 'Continue with ' + n}</span></button>`; }).join('');
     if (st.step === 'phone' && !ways.length) st.step = 'email';
     const via = a.pendingVia || 'email', byPhone = via !== 'email' && a.pendingPhone;
     if (st.step === 'email') body = `
       <div class="hero-ic">${ic('mail')}</div>
       <h2 class="ttl">Sign in or create an account</h2>
       <p class="lede">For your rating, the leaderboard and friends. Playing on this phone never needs an account.</p>
+      ${sso ? `<div class="sso">${sso}</div><div class="orline" aria-hidden="true"><span>or with your email</span></div>` : ''}
       <label class="fl" for="acEmail">Email</label>
       <input id="acEmail" class="textin" type="email" inputmode="email" autocomplete="email" enterkeyhint="send" data-enter="acctSend" placeholder="you@example.com" value="${esc(st.email || a.pendingEmail || '')}" />
       ${msg}<button class="btn big" data-act="acctSend" ${busy}>${S.busy ? 'Sending…' : 'Email me a code'}</button>
@@ -187,7 +196,7 @@
       <div class="addrow"><input id="frIn" class="textin" placeholder="Name or code" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" data-enter="frAdd" aria-label="Friend's name or code" value="${esc(UI.addCode || '')}" /><button class="btn" data-act="frAdd" ${S.busy ? 'disabled' : ''}>${ic('plus')}Add</button></div>
       ${p ? `<p class="fine center">Your friend code <b class="mono">${esc(p.friend_code)}</b> <button class="link inl" data-act="shareCode">Share</button></p>` : ''}
       ${a.pushState === 'off' ? `<div class="frow pushrow"><span class="pic">${ic('bell')}</span><span class="ln"><b>Invite notices</b><small>Get a notice when a friend invites you, even with the app closed</small></span><button class="btn sm" data-act="pushOn">Turn on</button></div>`
-        : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa's Breakfast, Notifications.</p>` : ''}
+        : a.pushState === 'denied' ? `<p class="fine center">Invite notices are off. Turn them on in your phone's Settings, under Limpa Canasta, Notifications.</p>` : ''}
       ${inv ? `<h2 class="sh">Invites</h2><div class="flist">${inv}</div>` : ''}
       ${req ? `<h2 class="sh">Friend requests</h2><div class="flist">${req}</div>` : ''}
       <h2 class="sh">Your friends ${box.friends.length ? `<small>${box.friends.filter((f) => f.online).length} online</small>` : ''}</h2>
@@ -219,16 +228,19 @@
     const shop = root.Shop && root.Shop.settingsHTML ? root.Shop.settingsHTML() : '';
     return screen('settings', `${top('Settings')}
       <h2 class="sh">Account</h2>${acctRows}
+      <h2 class="sh">Appearance</h2><div class="rows">${L.themeRow()}</div>
       <h2 class="sh">Game</h2>${L.settingsRows()}
       ${shop}
       <h2 class="sh">About</h2><div class="rows">
         <button class="row" data-act="legal" data-doc="privacy">${ic('shield')}<span class="rl">Privacy policy</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="legal" data-doc="terms">${ic('doc')}<span class="rl">Terms of use</span>${ic('chev', 'go')}</button>
         <button class="row" data-act="rules">${ic('cards')}<span class="rl">How to play</span>${ic('chev', 'go')}</button>
+        <button class="row" data-act="shareApp" data-from="settings">${ic('share')}<span class="rl">Share Limpa Canasta<small>A QR code and an invite for friends</small></span>${ic('chev', 'go')}</button>
+        ${rateRow()}
         ${root.Metrics && Metrics.usable ? L.swRow('metrics', '', Metrics.on(), 'shield', 'Share usage counts', 'Daily totals only, never who you are') : ''}
         ${cfg.supportEmail ? `<a class="row" href="mailto:${esc(cfg.supportEmail)}">${ic('mail')}<span class="rl">Contact us<small>${esc(cfg.supportEmail)}</small></span></a>` : ''}
       </div>
-      <p class="fine center">Limpa's Breakfast ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
+      <p class="fine center">Limpa Canasta ${esc(root.LIMPA_VERSION || '')}${L.netNote && L.netNote() ? `<br>${esc(L.netNote())}` : ''}</p>`);
   }
 
   // ------------------------------------------------------------------ privacy policy and terms, from privacy.html / terms.html
@@ -251,7 +263,127 @@
   }
 
   // ------------------------------------------------------------------ pop-ups and banners
+  // ------------------------------------------------------------------ asking: sign in, share the app, and a rating in the stores
+  // Sign in: see the schedule below. Share: see "sharing the app" further down.
+  // Rating: Apple's own rating window (Google's in the Android app) after a win, from the 5th finished game, at most once per
+  // version and 60 days apart. Apple shows it at most 3 times a year and may not show it at all (and never in TestFlight).
+  // Apple doesn't allow an app's own "rate us" pop-up (App Review Guideline 5.6.1), so there is none; Settings has a Rate row.
+  // The sign-in reminder (Raghav, 24 Dec 2026: "Add a frequent reminder to make account"; it was the 3rd, 10th and 25th
+  // game, 3 days apart, 3 times at most): from the 2nd finished game, then every 3 games after the last time, at most once
+  // a day, for as long as the player stays signed out. Only on the menu, never over a game.
+  const SIGN_FIRST = 2, SIGN_EVERY = 3, SIGN_GAP = 20 * 36e5, DAY = 864e5;
+  const num = (k) => +(H().store.get(k) || 0);
+  const tally = (k) => { if (root.Metrics) Metrics.count('screen', k); };   // the server's 'screen' list; keys 'ask.*'
+  const reviewer = () => { const C = root.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.InAppReview; };
+  function gameDone(win) {   // app.js, once for each finished game on this phone
+    const L = H(); L.store.set('done', num('done') + 1); L.store.set('lastWin', win ? '1' : '0');
+    if (win) setTimeout(askRating, 1800);   // once the confetti and the totals counting up are done
+  }
+  function askRating() {
+    const L = H(), R = reviewer(), v = root.LIMPA_VERSION || '';
+    if (!R || num('done') < 5 || L.store.get('rateAskV') === v || Date.now() - num('rateAskAt') < 60 * DAY) return;
+    if (!L.UI.modal || L.UI.modal.type !== 'results' || (root.document && document.hidden)) return;   // they've moved on
+    L.store.set('rateAskV', v); L.store.set('rateAskAt', String(Date.now())); tally('ask.rating');
+    try { Promise.resolve(R.requestReview()).catch(() => {}); } catch (e) {}
+  }
+  function onMenu() {   // app.js, a moment after the menu shows: one ask at most
+    const UI = H().UI;
+    if (UI.screen !== 'menu' || UI.modal || UI.net || UI.addCode || (root.document && document.hidden)) return;
+    if (!askSignIn()) askShare();
+    H().store.set('lastWin', '0');   // a win gets one chance at the share ask, right after it
+  }
+  function askSignIn() {
+    const a = A(), L = H(), UI = L.UI, n = num('signAsks'), done = num('done');
+    if (!a || !a.configured || a.state !== 'out') return false;
+    if (done < SIGN_FIRST || (n > 0 && done - num('signAskDone') < SIGN_EVERY) || Date.now() - num('signAskAt') < SIGN_GAP) return false;
+    L.store.set('signAsks', String(n + 1)); L.store.set('signAskAt', String(Date.now())); L.store.set('signAskDone', String(done)); tally('ask.signin');
+    UI.modal = { type: 'askSignIn' }; render(); return true;
+  }
+  // Share: on the menu right after a win (a happy moment), from the 3rd finished game, then at least 8 games and 4 days after
+  // the last time; not within an hour of another ask (the sign-in sheet or Apple's rating window). "Not now" always.
+  const SHARE_FIRST = 3, SHARE_EVERY = 8, SHARE_GAP = 4 * DAY;
+  function askShare() {
+    const L = H(), UI = L.UI, n = num('shareAsks'), done = num('done'), now = Date.now();
+    if (L.store.get('lastWin') !== '1' || done < SHARE_FIRST) return false;
+    if (n > 0 && (done - num('shareAskDone') < SHARE_EVERY || now - num('shareAskAt') < SHARE_GAP)) return false;
+    if (now - num('signAskAt') < 36e5 || now - num('rateAskAt') < 36e5) return false;
+    L.store.set('shareAsks', String(n + 1)); L.store.set('shareAskAt', String(now)); L.store.set('shareAskDone', String(done));
+    tally('ask.share'); openShare('ask'); return true;
+  }
+
+  // ------------------------------------------------------------------ sharing the app
+  // Raghav, 26 Dec 2026: "add quick way to refer people and share this app, ie want more download". Menu > Share the app,
+  // Settings > Share Limpa Canasta, and the ask above. The sheet has a QR code for the person sitting next to you (it opens
+  // get.html: iPhones go to the App Store, other phones and computers to the game) and sends a WhatsApp-ready invite with
+  // the store banner (icons/og.jpg) where the phone can share pictures. The links carry ?from=share / ?from=qr, so the usage
+  // counts see who came through a share; App Store downloads too once LIMPA_CONFIG.appStoreProvider is filled in.
+  const storeLink = (ct) => { const C = root.LIMPA_CONFIG || {}, id = C.appStoreId || '6848096141', pt = String(C.appStoreProvider || '').replace(/\D/g, '');
+    return pt ? `https://apps.apple.com/app/apple-store/id${id}?pt=${pt}&ct=${ct}&mt=8` : `https://apps.apple.com/app/id${id}`; };
+  function appMsg() {
+    const a = A(), p = a && a.state === 'in' && a.profile;
+    return 'Come play Limpa Canasta with me 🃏\nThe team card game: grab a partner, build melds together and outscore the other team.\n\n' +
+      `iPhone: ${storeLink('share')}\nAndroid or computer, play in the browser: ${H().siteBase()}?from=share` +
+      (p && p.friend_code ? `\n\nAdd me as a friend in the game: *${p.username}*, code \`\`\`${p.friend_code}\`\`\`` : '');
+  }
+  let bannerP = null;   // fetched when the sheet opens, so the Share tap goes straight to the phone's share sheet
+  const banner = () => bannerP || (bannerP = (root.fetch ? fetch('icons/og.jpg') : Promise.reject())
+    .then((r) => (r.ok ? r.blob() : null)).then((b) => (b && root.File ? new File([b], 'limpa-canasta.jpg', { type: 'image/jpeg' }) : null)).catch(() => null)
+    .then((f) => { if (!f) bannerP = null; return f; }));   // offline: try again next time
+  function openShare(from) {
+    const UI = H().UI; banner();
+    UI.modal = { type: 'shareApp', from }; render();
+  }
+  async function sendApp(from) {
+    const text = appMsg();
+    if (root.navigator && navigator.share) {
+      let files = null;
+      try { const f = await banner(); if (f && navigator.canShare && navigator.canShare({ files: [f] })) files = [f]; } catch (e) { /* text alone */ }
+      try { await navigator.share(files ? { files, text } : { text }); tally('share.' + from + '.sent'); return; }
+      catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (files) { try { await navigator.share({ text }); tally('share.' + from + '.sent'); } catch (e2) { /* closed */ } return; }
+      }
+    }
+    copyApp(from);
+  }
+  function copyApp(from) {
+    const t = appMsg(), done = () => { tally('share.' + from + '.copy'); H().toast('Invite copied. Paste it into a message.', 'good'); };
+    const old = () => {   // web views without the clipboard API
+      const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0;top:0';
+      document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove();
+      if (ok) done(); else H().toast("Couldn't copy here. Use WhatsApp or Send an invite.");
+    };
+    (root.navigator && navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(done, old);
+  }
+  function shareSheet(M) {
+    const ask = M.from === 'ask', canShare = !!(root.navigator && navigator.share);
+    const wa = 'https://wa.me/?text=' + encodeURIComponent(appMsg());
+    return `<div class="ov"><div class="modal sheet center shareapp">
+      <h2>${ask ? 'Good game! Who else plays cards?' : 'Share Limpa Canasta'}</h2>
+      <p class="lede">${ask ? 'Send it to your family and friends, then play them online or round one phone.' : 'Free on iPhone, and in any phone or computer browser.'}</p>
+      <figure class="qrtile"><img src="icons/get-qr.svg" width="168" height="168" alt="QR code that opens Limpa Canasta">
+        <figcaption>Sitting together? Scan with a phone's camera. iPhones get the app, other phones and computers play in the browser.</figcaption></figure>
+      <div class="bigrow">${canShare ? `<button class="btn" data-act="shareAppSend">${ic('share')}Send an invite</button>`
+        : `<a class="btn" href="${esc(wa)}" target="_blank" rel="noopener" data-act="shareAppWa">${ic('share')}WhatsApp</a>`}
+        <button class="btn ghost" data-act="shareAppCopy">${ic('copy')}Copy invite</button></div>
+      <button class="link" data-act="shareAppClose">${ask ? 'Not now' : 'Close'}</button></div></div>`;
+  }
+  // Settings > About: rate the app (a plain link to the store's review page, which Apple allows; only in the store apps)
+  function rateRow() {
+    const C = root.Capacitor, p = C && C.isNativePlatform && C.isNativePlatform() ? C.getPlatform() : '', id = (root.LIMPA_CONFIG || {}).appStoreId;
+    const url = p === 'ios' && id ? `https://apps.apple.com/app/id${id}?action=write-review` : p === 'android' ? 'https://play.google.com/store/apps/details?id=io.github.raghavsamodia1.limpa' : '';
+    return url ? `<a class="row" href="${esc(url)}" data-act="rateTap">${ic('star')}<span class="rl">Rate Limpa Canasta<small>${p === 'ios' ? 'On the App Store' : 'On Google Play'}</small></span>${ic('chev', 'go')}</a>` : '';
+  }
+
   function modal(M) {
+    if (M.type === 'shareApp') return shareSheet(M);
+    if (M.type === 'askSignIn') return `<div class="ov"><div class="modal sheet center asksign"><div class="hero-ic">${ic('trophy')}</div>
+      <h2>Play ranked, add friends</h2>
+      <ul class="perks"><li>${ic('trophy')}<span><b>A rating</b> that rises as you win ranked games, and a place on the leaderboard</span></li>
+        <li>${ic('friends')}<span><b>Friends</b>: see who's online and invite them to your table</span></li>
+        <li>${ic('user')}<span><b>Your name and look</b> on any phone you sign in on</span></li></ul>
+      <p class="fine">We send you a code. No password, and your games on this phone stay as they are.</p>
+      <div class="bigrow"><button class="btn" data-act="askSignInYes">Sign in</button><button class="btn ghost" data-act="askSignInNo">Not now</button></div></div></div>`;
     if (M.type === 'friend') return friendSheet();
     if (M.type === 'rename') return `<div class="ov"><div class="modal sheet"><h2>Change your name</h2>
       <input id="rnIn" class="textin" maxlength="16" enterkeyhint="done" data-enter="renameDo" autocorrect="off" value="${esc(A().profile.username)}" autocapitalize="off" spellcheck="false" aria-label="New name" />
@@ -259,6 +391,7 @@
       <div class="bigrow"><button class="btn" data-act="renameDo">Save</button><button class="btn ghost" data-act="close">Cancel</button></div></div></div>`;
     if (M.type === 'deleteAsk') return `<div class="ov"><div class="modal sheet center"><div class="hero-ic danger">${ic('trash')}</div><h2>Delete your account?</h2>
       <p class="lede">Your account, name, rating, games and friends are deleted for good. Games on this phone stay. This cannot be undone.</p>
+      ${A().needsApple && A().needsApple() ? '<p class="fine">Apple asks you to confirm, so Limpa Canasta also comes off your Apple ID.</p>' : ''}
       ${M.msg ? `<p class="formmsg">${esc(M.msg)}</p>` : ''}
       <div class="bigrow"><button class="btn red" data-act="deleteDo" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Deleting…' : 'Delete for good'}</button><button class="btn ghost" data-act="close">Keep my account</button></div></div></div>`;
     if (M.type === 'export') return `<div class="ov"><div class="modal sheet"><h2>Your data</h2><p class="lede">Everything we hold about you, as text. Share or save it.</p>
@@ -349,7 +482,7 @@
   // The message is written for WhatsApp, where most of it goes: *bold* name, the code alone on its own line in
   // ```monospace``` (a long press on it picks just the code), and a link that opens Friends with the code filled in.
   // A banner picture goes with it where the phone can share pictures from a web page.
-  const shareMsg = (p) => `Add me on Limpa's Breakfast 🃏\nName: *${p.username}*\nFriend code:\n\`\`\`${p.friend_code}\`\`\`\nOr tap to add me: ${H().siteBase()}#add=${p.friend_code}`;
+  const shareMsg = (p) => `Add me on Limpa Canasta 🃏\nName: *${p.username}*\nFriend code:\n\`\`\`${p.friend_code}\`\`\`\nOr tap to add me: ${H().siteBase()}#add=${p.friend_code}`;
   async function shareCode() {
     const p = A().profile; if (!p) return;
     const text = shareMsg(p);
@@ -384,7 +517,7 @@
     if (pic) { g.save(); g.beginPath(); g.arc(270, 315, 152, 0, Math.PI * 2); g.clip(); g.drawImage(pic, 118, 163, 304, 304); g.restore(); }
     // words
     const x = 510; g.textBaseline = 'alphabetic';
-    g.fillStyle = '#FFE2BE'; g.font = '600 38px Figtree, sans-serif'; g.fillText("Add me on Limpa's Breakfast", x, 150);
+    g.fillStyle = '#FFE2BE'; g.font = '600 38px Figtree, sans-serif'; g.fillText("Add me on Limpa Canasta", x, 150);
     g.fillStyle = '#FFFFFF'; g.font = '800 88px Eczar, Georgia, serif';
     let name = p.username; while (g.measureText(name).width > W - x - 60 && name.length > 3) name = name.slice(0, -2) + '…';
     g.fillText(name, x, 250);
@@ -410,6 +543,15 @@
       case 'goBoard': if (a.state !== 'in') { go('acct'); return true; } S.board = {}; go('board'); return true;
       case 'goFriends': if (a.state !== 'in') { if (UI.addCode) L.toast('Sign in to add your friend'); go('acct'); return true; } a.beat().then(render); go('friends'); return true;
       case 'goSettings': go('settings'); return true;
+      case 'askSignInYes': tally('ask.signin.yes'); S.fromAsk = true; UI.acct = null; S.ret = null; go('acct'); return true;
+      case 'askSignInNo': tally('ask.signin.no'); UI.modal = null; render(); return true;
+      case 'shareApp': { const from = el.dataset.from === 'settings' ? 'settings' : 'menu'; tally('share.' + from); openShare(from); return true; }
+      case 'shareAppSend': sendApp((UI.modal && UI.modal.from) || 'menu'); return true;
+      case 'shareAppCopy': copyApp((UI.modal && UI.modal.from) || 'menu'); return true;
+      case 'shareAppWa': tally('share.' + ((UI.modal && UI.modal.from) || 'menu') + '.whatsapp'); return false;   // the link itself opens WhatsApp
+      case 'getApp': tally('getapp.menu'); return false;   // the website's "Get the iPhone app": the link opens the App Store
+      case 'shareAppClose': if (UI.modal && UI.modal.from === 'ask') tally('ask.share.no'); UI.modal = null; render(); return true;
+      case 'rateTap': tally('ask.rating.settings'); return false;   // the link itself opens the store
       case 'socBack': { const back = ['menu', 'settings', 'me', 'room', 'friends', 'lobby'].includes(UI.prevScreen) && UI.prevScreen !== UI.screen ? UI.prevScreen : 'menu'; UI.prevScreen = 'menu'; UI.screen = UI.net && back === 'menu' ? 'room' : back; render(); return true; }
       case 'legal': UI.legalDoc = el.dataset.doc; if (UI.screen !== 'legal') UI.legalFrom = UI.screen; UI.screen = 'legal'; UI.modal = null; render(); return true;
       case 'legalBack': UI.screen = UI.legalFrom || 'settings'; render(); return true;
@@ -427,6 +569,13 @@
         return true;
       }
       case 'acctPhone': UI.acct.step = 'phone'; UI.acct.msg = ''; render(); return true;
+      case 'acctWith': {
+        const p = el.dataset.p; S.with = p; UI.acct.msg = '';
+        busy(async () => { try { const st = await a.signInWith(p); if (!st || st === 'away') return;   // cancelled, or the provider's page took over
+          if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + p + (S.fromAsk ? '.ask' : ''));
+          if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        return true;
+      }
       case 'acctSms': case 'acctWa': {
         const via = name === 'acctWa' ? 'whatsapp' : 'sms', again = !!(el && el.again);
         if (!again) UI.acct.phone = val('acPhone');   // kept through the redraw if sending fails
@@ -442,7 +591,7 @@
       case 'acctVerify': {
         const code = val('acCode').replace(/\D/g, '');
         if (code.length < 6 || code.length > 10) { UI.acct.msg = 'Type the 6-digit code.'; render(); return true; }   // Supabase can send 6 to 10 digits
-        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + (a.pendingVia || 'email')); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
+        busy(async () => { try { const st = await a.verify(code); UI.acct.msg = ''; if (root.Metrics) Metrics.count('signin', (st === 'in' ? 'returning' : 'new') + '.' + (a.pendingVia || 'email') + (S.fromAsk ? '.ask' : '')); if (st === 'in') { L.toast('Welcome back, ' + a.profile.username, 'good'); UI.screen = landing(UI); } else UI.acct.step = 'name'; } catch (e) { UI.acct.msg = a.say(e); } });
         return true;
       }
       case 'acctEmail': UI.acct.step = 'email'; UI.acct.msg = ''; render(); return true;
@@ -508,6 +657,7 @@
         if (UI.addCode && UI.screen !== 'friends') { setTimeout(() => act('goFriends'), 300); }
       }
       // signed in from the link in the email: pick a name, or welcome back
+      if (what && what.linkIn && what.via && root.Metrics) Metrics.count('signin', (what.linkIn === 'in' ? 'returning' : 'new') + '.' + what.via + (S.fromAsk ? '.ask' : ''));
       if (what && what.linkIn) { if (what.linkIn === 'name') { UI.acct = { step: 'name', msg: '' }; go('acct'); } else { H().toast('Welcome back, ' + a.profile.username, 'good'); go('me'); } return; }
       if (what && what.linkError) { H().toast(what.linkError, 'err'); return; }
       const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);   // never redraw under someone's typing
@@ -519,5 +669,5 @@
     if (H().UI.addCode) setTimeout(() => act('goFriends'), 500);
   }
 
-  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, _S: S };
+  root.Social = { screens: { acct, me, board, friends, settings, legal }, menuBar, modal, overlay, resultLine, afterRender, forfeit, act, init, gameDone, onMenu, _S: S };
 })(window);

@@ -1,4 +1,4 @@
-# Limpa's Breakfast: project memory
+# Limpa Canasta: project memory
 
 Open this folder (`vault/`) as an Obsidian vault. Claude reads it at the start of each session (see `CLAUDE.md` in the repo root). **Update the notes below whenever something is decided, built or reported.**
 

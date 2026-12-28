@@ -1,4 +1,4 @@
-/* Limpa's Breakfast: looks and the Supporter pack.
+/* Limpa Canasta: looks and the Supporter pack.
    The game is free in full, with no ads. One optional purchase, the Supporter pack, unlocks extra card backs and table
    colours (looks only, never an edge in the game), and two tips say thank you. It is there to pay the yearly store fees
    and the server, nothing more (vault/Launch.md has the sums).
@@ -28,10 +28,10 @@
     { id: 'saffron', name: 'Saffron', c: ['#A9470A', '#E07A1F'] },
   ];
   const TABLES = [
-    { id: 'peach', name: 'Peach', c: ['#FFE7C4', '#FFC9A0'] },
-    { id: 'mint', name: 'Mint', c: ['#E3F5E6', '#B9E3C4'] },
-    { id: 'sky', name: 'Sky', c: ['#E4EEFF', '#BFD3F7'] },
-    { id: 'rose', name: 'Rose', c: ['#FFE6EC', '#F7BED0'] },
+    { id: 'peach', name: 'Peach', c: ['#FFE7C4', '#FFC9A0'], d: ['#4A2B1D', '#2C1911'] },   // d: the same felt in dark mode
+    { id: 'mint', name: 'Mint', c: ['#E3F5E6', '#B9E3C4'], d: ['#22402D', '#14281C'] },
+    { id: 'sky', name: 'Sky', c: ['#E4EEFF', '#BFD3F7'], d: ['#24304C', '#161D31'] },
+    { id: 'rose', name: 'Rose', c: ['#FFE6EC', '#F7BED0'], d: ['#4A2532', '#2D1620'] },
   ];
 
   const S = { store: null, kind: 'none', prices: {}, busy: false, ready: false };
@@ -41,12 +41,14 @@
   const current = () => ({ back: pick(BACKS, get('back')), table: pick(TABLES, get('table')) });
   const canUse = (list, id) => free(list, id) || supporter();
 
+  const felt = (t) => (document.documentElement.getAttribute('data-theme') === 'dark' ? t.d : t.c);   // Settings > Appearance
   // paint the chosen looks: the card back and table colours are CSS variables (css/style.css)
   function apply() {
     const cur = current(), st = document.documentElement.style;
     const back = canUse(BACKS, cur.back.id) ? cur.back : BACKS[0], table = canUse(TABLES, cur.table.id) ? cur.table : TABLES[0];
     if (back === BACKS[0]) { st.removeProperty('--back'); st.removeProperty('--back-2'); } else { st.setProperty('--back', back.c[0]); st.setProperty('--back-2', back.c[1]); }
-    if (table === TABLES[0]) { st.removeProperty('--table'); st.removeProperty('--table-2'); } else { st.setProperty('--table', table.c[0]); st.setProperty('--table-2', table.c[1]); }
+    const tc = felt(table);
+    if (table === TABLES[0]) { st.removeProperty('--table'); st.removeProperty('--table-2'); } else { st.setProperty('--table', tc[0]); st.setProperty('--table-2', tc[1]); }
   }
 
   function grant(id) {
@@ -68,7 +70,9 @@
       .concat(TIPS.map((id) => ({ id, type: C.ProductType.CONSUMABLE, platform }))));
     // no receipt server: the store has already charged, so grant and finish (finishing consumes a tip, acknowledges the pack)
     store.when()
-      .approved((t) => { (t.products || []).forEach((p) => { if (root.Metrics && (p.id !== PACK || !supporter())) Metrics.count('purchase', p.id); grant(p.id); }); t.finish(); })
+      // only our three products: the App Store's receipt for the app itself also arrives here, as a product named
+      // io.github.raghavsamodia1.limpa, and was counted as a purchase (22 Dec 2026: 11 "purchases", none real)
+      .approved((t) => { (t.products || []).filter((p) => p.id === PACK || TIPS.includes(p.id)).forEach((p) => { if (root.Metrics && (p.id !== PACK || !supporter())) Metrics.count('purchase', p.id); grant(p.id); }); t.finish(); })
       .productUpdated((p) => { const o = p.getOffer && p.getOffer(); const pr = o && o.pricingPhases && o.pricingPhases[0]; if (pr && pr.price) S.prices[p.id] = pr.price; if (p.id === PACK && p.owned) grant(PACK); redraw(); });
     store.error((e) => { if (e && e.code !== C.ErrorCode.PAYMENT_CANCELLED) { try { H().toast('The store said: ' + (e.message || 'something went wrong'), 'err'); } catch (x) {} } });
     store.initialize([platform]).then(() => { S.ready = true; if (store.owned(PACK)) grant(PACK); redraw(); });
@@ -95,19 +99,19 @@
       const locked = !canUse(list, x.id), on = x.id === curId;
       const art = which === 'back'
         ? `<span class="lk-back" style="--b1:${x.c[0]};--b2:${x.c[1]}"></span>`
-        : `<span class="lk-table" style="--t1:${x.c[0]};--t2:${x.c[1]}"></span>`;
+        : `<span class="lk-table" style="--t1:${felt(x)[0]};--t2:${felt(x)[1]}"></span>`;
       return `<button class="lk${on ? ' on' : ''}${locked ? ' locked' : ''}" role="radio" aria-checked="${on}" data-act="shopLook" data-kind="${which}" data-id="${x.id}" aria-label="${x.name}${locked ? ', Supporter pack' : ''}"><span class="lk-art">${art}${locked ? `<i class="lk-lock">${H().ic('lock')}</i>` : ''}</span><small>${x.name}</small></button>`;
     }).join('')}</div>`;
   }
   // the chosen card back on the chosen table, so the two can be judged together
-  const preview = (cur) => `<div class="lk-prev" aria-hidden="true" style="--t1:${cur.table.c[0]};--t2:${cur.table.c[1]};--b1:${cur.back.c[0]};--b2:${cur.back.c[1]}">${
+  const preview = (cur) => `<div class="lk-prev" aria-hidden="true" style="--t1:${felt(cur.table)[0]};--t2:${felt(cur.table)[1]};--b1:${cur.back.c[0]};--b2:${cur.back.c[1]}">${
     [0, 1, 2, 3].map((i) => `<span class="lk-back" style="--i:${i}"></span>`).join('')}</div>`;
   function settingsHTML() {
     const cur = current(), L = H(), has = supporter();
     let sell;
     if (has) sell = `<div class="supcard own">${L.ic('heart')}<div><b>You are a Supporter</b><small>Thank you. Every card back and table colour is yours.</small></div></div>`;
     else if (S.store) sell = `<div class="supcard"><div class="sup-art">${BACKS.slice(1, 4).map((b, i) => `<span class="lk-back" style="--b1:${b.c[0]};--b2:${b.c[1]};--i:${i}"></span>`).join('')}</div>
-        <div class="sup-txt"><b>Supporter pack</b><small>Limpa's Breakfast is free with no ads. The pack adds ${BACKS.length - 1} card backs and ${TABLES.length - 1} table colours, and pays for the servers.</small></div>
+        <div class="sup-txt"><b>Supporter pack</b><small>Limpa Canasta is free with no ads. The pack adds ${BACKS.length - 1} card backs and ${TABLES.length - 1} table colours, and pays for the servers.</small></div>
         <button class="btn sm" data-act="shopBuy" data-id="${PACK}" ${S.busy || !S.ready ? 'disabled' : ''}>${price(PACK) ? 'Get it · ' + L.esc(price(PACK)) : 'Get it'}</button></div>`;
     else sell = `<p class="fine">The Supporter pack, which opens every card back and table colour, is in the App Store and Google Play apps.</p>`;
     const tips = S.store ? `<div class="tips">${TIPS.map((id) => `<button class="btn ghost sm" data-act="shopBuy" data-id="${id}" ${S.busy || !S.ready ? 'disabled' : ''}>${L.esc(TIP_NAME[id])}${price(id) ? ' · ' + L.esc(price(id)) : ''}</button>`).join('')}</div>

@@ -47,9 +47,11 @@ const NAMES = ['install', 'day', 'open', 'game_start', 'game_end', 'game_minutes
     return 'stuck';
   };
 
+  // the app's own version (js/config.js), so a version bump doesn't break this check (it did at 1.1.1)
+  const VERSION = /LIMPA_VERSION = '([^']+)'/.exec(require('fs').readFileSync(require('path').join(__dirname, '..', 'js', 'config.js'), 'utf8'))[1];
   await pg.goto(base + 'index.html'); await pg.waitForTimeout(1500);
   ok(await waitFor(/^install\|$/) && has(/^day\|0$/) && has(/^open\|$/) && has(/^screen\|menu$/), 'first open: install, active today (day 0), an open and the menu screen are sent');
-  ok(sent.every((p) => p.p_platform === 'web' && p.p_version === '1.1.0' && /^\d{4}-\d\d-\d\d$/.test(p.p_day)), 'each send carries only the day, platform and app version besides the counts');
+  ok(sent.every((p) => p.p_platform === 'web' && p.p_version === VERSION && /^\d{4}-\d\d-\d\d$/.test(p.p_day)), 'each send carries only the day, platform and app version besides the counts');
 
   await st(() => { window.__limpa.store.set('name', 'Munnuxyz'); });
   await tap('[data-act="new"]'); await st(() => { window.__limpa.UI.lobby.level = 'smart'; }); await tap('[data-act="play"]');

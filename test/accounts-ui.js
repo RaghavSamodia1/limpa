@@ -35,6 +35,7 @@ const NATIVE = () => {
       async restorePurchases() { log.push('restore'); owned.add('supporter_pack'); },
     },
   };
+  window.__storeApprove = (t) => handlers.approved(t);
   const listeners = {};
   window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android',
     Plugins: { App: { addListener(ev, f) { listeners[ev] = f; }, exitApp() { log.push('exit'); } } } };
@@ -218,7 +219,12 @@ const NATIVE = () => {
     ok((await log()).some((l) => l === 'register supporter_pack:non:android-playstore,tip_small:con:android-playstore,tip_large:con:android-playstore'), 'the pack and two tips are registered with Google Play');
     await pg.tap('[data-act="goSettings"]'); await pg.waitForTimeout(200);
     ok(/₹249/.test(await pg.text('[data-act="shopBuy"][data-id="supporter_pack"]')), 'the store price is shown on the button');
+    await pg.evaluate(() => { window.__counted = []; window.Metrics = { count: (n, k) => window.__counted.push(n + ' ' + k) }; });
+    await pg.evaluate(() => window.__storeApprove({ products: [{ id: 'io.github.raghavsamodia1.limpa' }], finish() { window.__storeLog.push('finish app receipt'); } }));
+    ok((await log()).includes('finish app receipt') && (await pg.evaluate(() => window.__counted.length)) === 0 && !(await pg.evaluate(() => window.Shop.supporter())),
+      "the App Store's receipt for the app itself is finished but counts no purchase and grants nothing");
     await pg.tap('[data-act="shopBuy"][data-id="tip_small"]'); await pg.waitForTimeout(300);
+    ok((await pg.evaluate(() => window.__counted)).includes('purchase tip_small'), 'a real tip is counted as a purchase');
     ok((await log()).includes('finish tip_small') && !(await pg.evaluate(() => window.Shop.supporter())), 'a tip is finished (consumed) and does not make you a Supporter');
     await pg.tap('[data-act="shopBuy"][data-id="supporter_pack"]'); await pg.waitForTimeout(300);
     ok((await log()).includes('finish supporter_pack') && await pg.evaluate(() => window.Shop.supporter()), 'buying the pack makes you a Supporter');

@@ -213,11 +213,11 @@ html,body{margin:0;width:1024px;height:500px;overflow:hidden} body{position:rela
 .bg i{position:absolute;font:700 150px/1 Arial,sans-serif;color:rgba(185,36,92,.07);font-style:normal}
 .icon{position:absolute;left:96px;top:110px;width:280px;height:280px;border-radius:62px;box-shadow:0 18px 40px rgba(120,30,40,.30),0 0 0 6px rgba(255,255,255,.85)}
 .t{position:absolute;left:430px;right:60px;top:124px}
-h1{margin:0;font:800 70px/1.05 Eczar,Georgia,serif;letter-spacing:-.02em;color:#3A1F12}
+h1{margin:0;font:800 78px/1.05 Eczar,Georgia,serif;letter-spacing:-.02em;color:#3A1F12}
 p{margin:14px 0 26px;font-weight:700;font-size:30px;color:#7A3A20}
 .chips{display:flex;gap:12px;flex-wrap:wrap} .chips span{font-weight:800;font-size:21px;color:#3A1F12;background:rgba(255,255,255,.78);border-radius:999px;padding:9px 18px;box-shadow:0 4px 12px rgba(120,30,40,.12)}
 </style></head><body><div class="bg">${suits}</div><img class="icon" src="${furl(path.join(ROOT, 'assets', 'icon-only.png'))}">
-<div class="t"><h1>Limpa’s Breakfast</h1><p>The team card game for four or six</p><div class="chips"><span>Play offline</span><span>Online with friends</span><span>Ranked</span></div></div></body></html>`;
+<div class="t"><h1>Limpa Canasta</h1><p>The team card game for four or six</p><div class="chips"><span>Play offline</span><span>Online with friends</span><span>Ranked</span></div></div></body></html>`;
 }
 
 // ------------------------------------------------------------------------------------------------ promo artwork
@@ -265,16 +265,16 @@ p{margin:0;font-weight:600;line-height:1.35;color:#FFE3D0;text-wrap:balance}
 const ICON = path.join(ROOT, 'assets', 'icon-only.png');
 const SUB = 'Grab a partner, build melds together and outscore the other team.';
 const CHIPS = ['4 or 6 players', 'Play offline', 'Online with friends'];
-// Text block: icon and kicker, the name on two lines, a line, chips (midY: y is the block's middle, so chips that wrap stay on the image). u is the unit: the name is 3.3u ("Breakfast" is
-// 4.6em wide in Eczar 800, so the block needs 15.5u of width) and the block is about 14u tall (17u centred, icon on top).
-const NAME_EM = 4.7;
+// Text block: icon and kicker, the name on two lines, a line, chips (midY: y is the block's middle, so chips that wrap stay on the image). u is the unit: the name is 3.3u ("Canasta" is
+// 3.4em wide in Eczar 800, so the block needs 13.2u of width) and the block is about 14u tall (17u centred, icon on top).
+const NAME_EM = 4;
 const blockH = (centre, sub, chips) => (centre ? 4.2 : 3.4) + 6.9 + (sub ? 3.9 : 0) + (chips ? 2.9 : 0);
 const textBlock = (u, x, y, w, align, sub = true, chips = true, midY = false) => { const mid = align === 'center';
   return `<div class="txt" style="left:${Math.round(x)}px;top:${Math.round(y)}px;${midY ? 'transform:translateY(-50%);' : ''}width:${Math.round(w)}px;text-align:${align}">
   <div style="display:flex;${mid ? 'flex-direction:column;' : ''}align-items:center;gap:${Math.round(u * .7)}px;margin-bottom:${Math.round(u * .8)}px">
     <img src="${furl(ICON)}" style="width:${Math.round(u * (mid ? 3 : 2.6))}px;height:${Math.round(u * (mid ? 3 : 2.6))}px">
     <div class="k" style="font-size:${Math.round(u * .78)}px">The team card game</div></div>
-  <h1 style="font-size:${Math.round(u * 3.3)}px">Limpa’s<br><em>Breakfast</em></h1>
+  <h1 style="font-size:${Math.round(u * 3.3)}px">Limpa<br><em>Canasta</em></h1>
   ${sub ? `<p style="font-size:${Math.round(u * 1.05)}px;margin-top:${Math.round(u * .8)}px;${mid ? 'margin-left:auto;margin-right:auto;' : ''}max-width:${Math.round(Math.max(w * .95, u * 15))}px">${SUB}</p>` : ''}
   ${chips ? `<div class="chips" style="gap:${Math.round(u * .45)}px;margin-top:${Math.round(u * 1.1)}px;justify-content:${mid ? 'center' : 'flex-start'}">${CHIPS.map((c) => `<span style="font-size:${Math.round(u * .78)}px;padding:${Math.round(u * .38)}px ${Math.round(u * .8)}px">${c}</span>`).join('')}</div>` : ''}
 </div>`; };
@@ -300,7 +300,7 @@ function promoWide(raw, W, H, o = {}) {
 // Square and tall: the words on top (centred), the phones rising from the bottom edge; with no words, the phones centred.
 function promoTall(raw, W, H, o = {}) {
   const words = !o.noText, tall = H > W * 1.4, u = W * (tall ? .034 : .03);
-  const top = words ? H * (tall ? .085 : .06) : 0, textH = words ? u * (tall ? blockH(true, true, true) + 1.5 : 7.6) : 0;
+  const top = words ? H * (tall ? .085 : .06) : 0, textH = words ? u * (tall ? blockH(true, true, true) + 1.5 : 8) : 0;
   const ph = words ? (H - top - textH) * (tall ? 1.02 : 1.12) : H * .64, cx = W / 2, cy = words ? top + textH + ph * (tall ? .53 : .58) : H * .5, dx = ph * .3;
   const phones = phoneAt(raw.game, ph, cx, cy, 0, 2) + phoneAt(raw.menu, ph * .86, cx - dx, cy + ph * .06, -10, 1) + phoneAt(raw.results, ph * .86, cx + dx, cy + ph * .06, 10, 1);
   const y0 = top + textH, d = (k, fx, fy, fs, rot, z) => floatAt(k, W * fx, y0 + (H - y0) * fy, W * fs, rot, z);
@@ -309,7 +309,7 @@ function promoTall(raw, W, H, o = {}) {
     <div class="glow" style="left:${cx}px;top:${cy - ph * .15}px;width:${W * 1.1}px;height:${W * 1.1}px"></div>${phones}${decor}
     ${words ? (tall ? textBlock(u, W * .08, top, W * .84, 'center') : `<div class="txt" style="left:${W * .06}px;right:${W * .06}px;top:${top}px;text-align:center">
       <div class="k" style="font-size:${Math.round(u * .78)}px;margin-bottom:${Math.round(u * .5)}px">The team card game</div>
-      <h1 style="font-size:${Math.round(u * 3)}px">Limpa’s <em>Breakfast</em></h1>
+      <h1 style="font-size:${Math.round(u * 3.4)}px">Limpa <em>Canasta</em></h1>
       <p style="font-size:${Math.round(u * 1.1)}px;margin:${Math.round(u * .7)}px auto 0;max-width:${Math.round(W * .8)}px">${SUB}</p></div>`) : ''}</body></html>`;
 }
 // The product page's Header (21:9) and Search Results (3:2) pictures, App Store Connect > the version > Header and Search

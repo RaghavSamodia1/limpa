@@ -1,6 +1,6 @@
 {
-  "name": "Limpa's Breakfast",
-  "short_name": "Limpa's",
+  "name": "Limpa Canasta",
+  "short_name": "Limpa",
   "description": "A 2v2 team card game. Play with friends on one phone, or against the computer.",
   "start_url": "./index.html",
   "scope": "./",
