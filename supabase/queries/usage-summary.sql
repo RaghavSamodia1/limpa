@@ -33,6 +33,11 @@ from (
     when name = 'screen' and key ~ '^share\.[a-z]+\.(sent|whatsapp|copy)$' then '26 Invites sent (share sheet, WhatsApp or copied)'
     when name = 'screen' and key like 'arrive.%'           then '27 Visits through a shared link or the QR code'
     when name = 'screen' and key = 'getapp.menu'           then '29 Website on iPhone: tapped Get the iPhone app'
+    when name = 'screen' and key = 'guide.team'            then '30 First-game guide started (from 1.1.1)'
+    when name = 'screen' and key = 'guide.throw'           then '31 First-game guide: reached "End your turn with a throw"'
+    when name = 'screen' and key = 'guide.deck'            then '32 First-game guide: reached the extra deck tip'
+    when name = 'screen' and key like 'guide.skip.%'       then '33 First-game guide skipped'
+    when name = 'screen' and key = 'guide.hints'           then '34 New player help turned on from the guide'
   end as label
   from usage_daily
   union all   -- lines that count some of the same rows a second way

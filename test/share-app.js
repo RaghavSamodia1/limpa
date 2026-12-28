@@ -73,7 +73,7 @@ const STORE = 'https://apps.apple.com/app/id6848096141';
   // signed in: the invite adds your friend code
   await W.goto(BASE + 'index.html?demo'); await W.waitForTimeout(1000);   // the pretend accounts
   const code = await W.evaluate(async () => { const A = window.Account; await A.sendCode('t@e.co'); await A.verify('123456'); await A.claim('Sam', '🧇', true); window.__limpa.render(); return A.profile.friend_code; });
-  await W.click('.menu-col [data-act=shareApp]'); await W.waitForTimeout(300); s = await sheet(W);
+  await W.evaluate(() => document.querySelector('.menu-col [data-act=shareApp]').click()); await W.waitForTimeout(300); s = await sheet(W);   // the pretend friend's invite bar may cover the links by now
   const signedMsg = s ? decodeURIComponent(s.wa.split('text=')[1] || '') : '';
   ok(code && signedMsg.includes('Add me as a friend in the game: *Sam*, code ```' + code + '```'), 'signed in: the invite adds your name and friend code (' + code + ')');
   await W.close();

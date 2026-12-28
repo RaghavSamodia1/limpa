@@ -422,6 +422,7 @@ function afterLocal(r, seat, prevTurnNo, actType) {
   saveLocal();
   (r.events || []).forEach((e) => { if (e.kind === 'good' || e.kind === 'bad' || e.kind === 'warn') toast(e.text, e.kind === 'bad' ? 'err' : 'good'); });
   UI.actor = { seat, type: actType };
+  if (seat === UI.viewer) guideDid(actType);
   tellMove(r.events, seat, actType);
   const quiet = seat !== UI.viewer;
   Sound.play(actType === 'draw' || actType === 'pickup' || actType === 'timeout' ? 'draw' : actType === 'discard' ? 'throw' : actType === 'newMeld' || actType === 'addToMeld' ? 'place' : '', quiet);
@@ -438,6 +439,7 @@ setInterval(() => {
   const G = UI.G;
   if (!G || UI.screen !== 'game' || !UI.deadline || G.phase !== 'draw' || UI.cover !== null) return;
   if (UI.net && G.turn !== UI.viewer) return;
+  if (UI.guideId && !UI.net && G.turn === UI.viewer) UI.deadline = Date.now() + E.CFG.drawSeconds * 1000;   // a first-game tip is up: no rush
   const ms = Math.max(0, UI.deadline - Date.now());
   const left = Math.ceil(ms / 1000);
   const el = document.getElementById('timer');
@@ -837,6 +839,92 @@ function useHint(h) {
   const a = h.action;
   UI.hintKey = ''; UI.helpShown = false;
   if (a.type === 'addToMeld') addToMeld(a.meldId, a.cardIds, undefined, a.confirmImpure); else act(a);
+}
+
+/* ---------------- the first-game guide ----------------
+   Raghav, 27 Dec 2026: "build the first game guide". 61 new players had opened How to play 14 times between them, and on
+   iPhone about 1 in 9 games against the computer was quit midway. A new player's first games show short tips at the
+   moment each one matters: one at a time, floating above the buttons, with play going on underneath. "Got it" moves on,
+   "Skip tips" ends them, and a tip whose moment has passed (you drew, you threw) counts as seen. While a tip shows on your
+   turn in a game on this phone, the draw timer waits. Only for players new in 1.1.1 or later (decided once, at the first
+   start: a phone that played before has the saved-game key from #34), until every tip has shown, they skip, or 3 games
+   are finished. Never in a pass-the-phone game (it's several people's first game at once). Tips explain the rules and
+   never suggest a move, so they show in ranked games too. */
+const isWildCard = (c) => c && (c.s === 'J' || c.r === 2);
+const GUIDE = [
+  { id: 'team', when: () => true,
+    title: (c) => (c.mates.length > 1 ? `You, ${c.mates[0]} and ${c.mates[1]} are a team` : `You and ${c.mates[0]} are a team`),
+    text: (c) => (c.mates.length > 1 ? 'Your team shares its melds and points' : `${c.mates[0]} sits across from you: you share melds and points`) + ', so build them together. The ? at the top has all the rules.' },
+  { id: 'draw', when: (c) => c.myTurn && c.stage === 'draw' && !c.G.finalTurn,
+    title: () => 'Your turn: take a card',
+    text: () => 'Draw one from the deck, or tap the pile to take all of it if you can use its top card.' },
+  { id: 'pickup', when: (c) => c.myTurn && c.stage === 'play' && !!c.G.mustUse,
+    title: () => 'Use the glowing card first',
+    text: () => "The pile's top card has to go into a meld before anything else. Can't use it? Tap Return and draw instead." },
+  { id: 'meld', when: (c) => c.myTurn && c.stage === 'play' && !c.G.mustUse,
+    title: () => 'Make melds of 3 or more',
+    text: () => 'A run in one suit (5♥ 6♥ 7♥) or three of a kind (8 8 8). Select the cards, then tap New meld.' },
+  { id: 'throw', when: (c) => c.myTurn && c.stage === 'play' && !c.G.mustUse && c.seen.includes('meld'),
+    title: () => 'End your turn with a throw',
+    text: () => "Select one card you don't need and tap Throw. It goes on the pile for the next player." },
+  { id: 'wild', when: (c) => c.myTurn && c.stage === 'play' && !c.G.mustUse && c.seen.includes('throw') && c.hand.some(isWildCard),
+    title: () => 'Jokers and 2s are wild',
+    text: () => 'They can stand in for any card in a meld, but that meld then scores 100 instead of 200.' },
+  { id: 'grow', when: (c) => c.myTurn && c.stage === 'play' && !c.G.mustUse && c.seen.includes('throw') && c.team.melds.length > 0,
+    title: () => "Grow your team's melds",
+    text: (c) => `Drag cards onto a meld to add to it. At ${c.rules.completeAt} cards it's complete: 200 points, or 100 with a Joker or 2.` },
+  { id: 'deck', when: (c) => c.myTurn && c.stage === 'play' && c.seen.includes('throw') && c.team.deckStatus === 'unclaimed' && c.G.turnNo >= 2 * c.G.seats.length,
+    title: () => "Your team's extra deck",
+    text: (c) => `Empty your hand to claim ${c.rules.extraDeckSize} more cards, marked with an orange dot. Your team can't go out without them.` },
+  { id: 'help', when: (c) => c.myTurn && c.stage === 'draw' && !c.G.ranked && !setting.hints() && c.seen.includes('throw'),
+    title: () => 'Want a hint each turn?',
+    text: () => 'New player help shows a good move on every turn of a practice game. You can switch it off in Settings.' },
+];
+const guideSeen = () => (store.get('guideSeen') || '').split(',').filter(Boolean);
+function guideMark(id) { const s = guideSeen(); if (id && !s.includes(id)) { s.push(id); store.set('guideSeen', s.join(',')); } }
+// whether this phone's player is new: decided once, at the first start (tests get 'off' unless they set it)
+function guideInit() {
+  if (store.get('guide') !== null) return;
+  const before = store.get('local') !== null || store.get('name') !== null || store.get('done') !== null;
+  store.set('guide', before || (navigator.webdriver && !window.LIMPA_GUIDE_TEST) ? 'off' : 'new');   // test/first-game-guide.js sets the flag
+}
+// the tip to show now, or null; keeps the one showing while its moment lasts
+function guideTip(stage, myTurn) {
+  const G = UI.G, seen = guideSeen();
+  const on = store.get('guide') === 'new' && (+store.get('done') || 0) < 3 && G && G.phase !== 'over' && !(humans().length > 1 && !UI.net)
+    && !UI.modal && !UI.spinning && !UI.dealing && UI.cover === null && UI.viewer !== null && UI.viewer !== undefined;
+  if (!on) { UI.guideId = null; return null; }
+  const me = UI.viewer, NS = G.seats.length, myTeam = E.teamOf(me);
+  const c = { G, stage, myTurn, seen, hand: G.seats[me].hand, team: G.teams[myTeam], rules: G.rules || E.makeRules(),
+    mates: G.seats.map((s, i) => (i !== me && E.teamOf(i) === myTeam ? s.name : null)).filter(Boolean).slice(0, NS === 6 ? 2 : 1) };
+  if (UI.guideId) {
+    const t = GUIDE.find((x) => x.id === UI.guideId);
+    if (t && !seen.includes(t.id) && t.when(c)) return { t, c };
+    if (t && !seen.includes(t.id)) { guideMark(t.id); c.seen = guideSeen(); }   // its moment passed: you drew, you threw
+    UI.guideId = null;
+  }
+  const t = GUIDE.find((x) => !c.seen.includes(x.id) && x.when(c));
+  if (!t) return null;
+  UI.guideId = t.id; UI.guideFresh = true;
+  count('screen', 'guide.' + t.id);
+  setTimeout(() => announce(t.title(c) + '. ' + t.text(c)), 0);
+  return { t, c };
+}
+function guideHTML(g) {
+  if (!g) return '';
+  const { t, c } = g, fresh = UI.guideFresh; UI.guideFresh = false;
+  const help = t.id === 'help';
+  return `<div class="coach ${fresh ? 'pop' : ''}" role="note" aria-label="Tip">
+    <span class="cic" aria-hidden="true">${ic('bulb')}</span>
+    <div class="cbody"><b class="ct">${esc(t.title(c))}</b><p>${esc(t.text(c))}</p>
+      <div class="crow">${help ? '<button class="btn sm" data-act="guideHints">Turn it on</button><button class="btn sm ghost" data-act="guideOk">No thanks</button>'
+        : '<button class="btn sm" data-act="guideOk">Got it</button>'}<button class="link" data-act="guideSkip">Skip tips</button></div></div></div>`;
+}
+// the player did the thing a tip explains: that tip has done its job
+function guideDid(type) {
+  if (store.get('guide') !== 'new') return;
+  if (type === 'newMeld' || type === 'addToMeld') { guideMark('meld'); if (type === 'addToMeld') guideMark('grow'); }
+  if (type === 'discard') guideMark('throw');
 }
 
 /* ---------------- hand order & layout ---------------- */
@@ -1517,10 +1605,10 @@ const stackEdge = (n) => {
   return s.join(',');
 };
 
-function deckHTML(t) {
+function deckHTML(t, cls) {
   const T = UI.G.teams[t];
   // a tab on the edge of the team's mat, not inside it: the mat is for melds (Raghav, 7 Dec 2026)
-  return T.deckStatus === 'unclaimed' ? `<div class="xdeck" aria-hidden="true" title="${esc(T.name)}'s extra deck: claim it by emptying your hand"><div class="back dstack"></div><span>Extra deck</span></div>` : '';
+  return T.deckStatus === 'unclaimed' ? `<div class="xdeck ${cls || ''}" aria-hidden="true" title="${esc(T.name)}'s extra deck: claim it by emptying your hand"><div class="back dstack"></div><span>Extra deck</span></div>` : '';
 }
 
 function renderGame() {
@@ -1559,7 +1647,7 @@ function renderGame() {
       : `<div class="empty">${own ? 'No melds yet. Select 3+ cards and tap New.' : 'No melds yet.'}</div>`;
     const say = `${T.name} melds, ${own ? 'your team' : 'other team'}${T.deckStatus === 'unclaimed' ? ', extra deck not claimed yet' : T.deckStatus === 'forfeited' ? ', extra deck lost' : ''}`;
     return `<div class="zonewrap ${own ? 'own' : 'opp'} t${t}" style="--tcrgb:var(--t${t}rgb)">
-      <span class="zlabel" aria-hidden="true">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t)}
+      <span class="zlabel" aria-hidden="true">${suitSvg('DC'[t])} ${esc(T.name)}</span>${deckHTML(t, own && tip && tip.t.id === 'deck' ? 'guideg' : '')}
       <div class="zone" id="${own ? 'ownArea' : 'oppArea'}" role="region" aria-label="${esc(say)}"><div class="melds">${melds}</div></div></div>`;
   };
 
@@ -1573,6 +1661,7 @@ function renderGame() {
   if (UI.peekStage !== stage) { UI.peek = null; UI.peekStage = stage; }
   const H = stage !== 'watch' && !G.ranked ? currentHint(stage) : null;   // the suggestion for this step; none in a ranked game
   const hintOn = !!H && (setting.hints() || UI.helpShown);            // shown automatically (setting) or after tapping Help
+  const tip = guideTip(stage, myTurn);                                // a first-game tip, if one is due
   const hl = hintOn && H.cards ? new Set(H.cards) : new Set();
   const returnBtn = myTurn && G.mustUse, endBtn = myTurn && G.finalTurn && !G.mustUse;
   // plain-language instruction for this step
@@ -1684,7 +1773,7 @@ function renderGame() {
     </div>
     <div class="seats n${NS}">${NS === 6 ? [1, 2, 3, 4, 5].map((k) => seatChip(seatAt(k), 'p' + k)).join('') : seatChip(seatAt(1), 'l') + seatChip(seatAt(2), 't') + seatChip(seatAt(3), 'r')}</div>
     <div class="dock">
-      <div class="cta">${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3"><i class="xdi" aria-hidden="true"></i>Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
+      <div class="cta">${guideHTML(tip)}${views}${g1 || deckNote ? `<div class="guide">${g1 ? `<div class="g1">${esc(g1)}</div>` : ''}${deckNote ? '<div class="g3"><i class="xdi" aria-hidden="true"></i>Meld an orange-dot card (extra deck).</div>' : ''}</div>` : ''}</div>
       <div class="actions">${meBlock}${ctl}</div>
       <div class="handwrap">${handHTML}</div>
     </div>
@@ -1999,6 +2088,9 @@ app.addEventListener('click', (e) => {
       UI.modal = { type:'install' }; render(); break;
     }
     case 'rules': UI.modal = { type:'rules', prev:UI.modal }; count('howto', ''); render(); break;
+    case 'guideOk': guideMark(UI.guideId); UI.guideId = null; render(); break;
+    case 'guideHints': store.set('hints', 'on'); guideMark('help'); UI.guideId = null; count('screen', 'guide.hints'); toast('New player help is on'); render(); break;
+    case 'guideSkip': count('screen', 'guide.skip.' + (UI.guideId || '')); store.set('guide', 'off'); UI.guideId = null; toast('Tips off. The ? at the top has all the rules.'); render(); break;
     case 'close': UI.modal = (UI.modal && UI.modal.prev) || null; render(); break;
     case 'howNext': if ((UI.modal.page | 0) >= HOW_PAGES - 1) { UI.modal = UI.modal.prev || null; render(); } else howPage((UI.modal.page | 0) + 1, true); break;
     case 'howPrev': howPage((UI.modal.page | 0) - 1, true); break;
@@ -2300,6 +2392,7 @@ if (window.Shop && Shop.init) Shop.init();
     try { const u = new URL(location.href); u.searchParams.delete('from'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
   }
   if (window.Social) Social.init();
+  guideInit();   // before the saved-game key below exists on a new phone
   const l = savedLocal();
   if (!l) store.set('local', '');
   else if (!localFresh(l)) dropLocal('Your unfinished ranked game counted as a loss');

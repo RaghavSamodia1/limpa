@@ -13,7 +13,7 @@ const OUT = process.argv.slice(2).find((a) => !a.startsWith('--'));
 const SIZES = [[320, 568, 'SE1'], [360, 740, 'Android'], [375, 667, 'SE2'], [390, 844, 'iPhone'], [430, 932, 'ProMax']];
 const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);   // --only=lobby,play6: just those screens
 const STATES0 = ['menu', 'lobby', 'join', 'room', 'guestRoom', 'draw', 'play', 'watch', 'late', 'full', 'last', 'results', 'table', 'menuSheet', 'rules', 'pass', 'me', 'board', 'friends', 'settings',
-  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC', 'acct', 'share', 'shareAsk'];   // acct: sign in, with the Apple and Google buttons (24 Dec 2026); share: Share the app, from the menu and as the ask after a win (26 Dec)   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
+  'lobby6', 'room6', 'house', 'play6', 'watch6', 'lobbyC', 'houseC', 'resultsC', 'acct', 'share', 'shareAsk', 'tipTeam', 'tipDraw', 'tipPlay', 'tipDeck'];   // acct: sign in, with the Apple and Google buttons (24 Dec 2026); share: Share the app, from the menu and as the ask after a win (26 Dec)   // C: card points on (the rules card's longest line, the sheet's value strip, the results' card rows)
 const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0;   // 6 players and the table rules sheet (21 Dec 2026)
 (async () => {
   const b = await chromium.launch(); const found = {};
@@ -25,6 +25,10 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
       await pg.evaluate(async ([st0, LONG]) => {
         Math.random = (() => { let s = 5; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
         const L = window.__limpa, UI = L.UI, E = L.E;
+        // first-game tips (27 Dec 2026): a game screen with the tip that's due, and the tips before it already seen
+        const TIP = { tipTeam: ['watch', ''], tipDraw: ['draw', 'team'], tipPlay: ['play', 'team,draw'], tipDeck: ['play', 'team,draw,pickup,meld,throw,wild,grow,help'] }[st0];
+        if (TIP) { L.store.set('guide', 'new'); L.store.set('done', '0'); L.store.set('guideSeen', TIP[1]); st0 = TIP[0]; } else L.store.set('guide', 'off');
+        UI.guideId = null;
         const cp = /C$/.test(st0), s0 = st0.replace(/C$/, ''), six = /6$/.test(s0), st = s0 === 'house' ? 'lobby' : s0.replace(/6$/, ''), rules = E.makeRules({ players: six ? 6 : 4, cardPoints: cp });
         const seats = [{ name: 'You', avatar: '🥞', bot: false }, { name: 'Chunnu', avatar: '🍳', bot: true }, { name: 'Munnu', avatar: '☕', bot: true }, { name: 'Tunnu', avatar: '🥐', bot: true }];
         if (six) seats.push({ name: 'Pappu', avatar: '🧇', bot: true }, { name: 'Guddu', avatar: '🍩', bot: true });
