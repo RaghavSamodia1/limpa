@@ -117,6 +117,7 @@ A tester's screenshot (3 decks, Bhujia with 7-6-5-4-3-2 of spades, Kachori with 
 - `finishTake` (on): when the pile's top card is a natural card that is the last one a team meld needs (6 of 7 down, staying pure if it is pure), the Expert takes the pile without searching. 24 of 24 after, and the card goes onto that meld at every level.
 - Holding the ace while the run is still 7-6-5-4-3 (no 2 yet) with the other team's spades runs open: no level threw it in the rebuilt position (it would finish their run: `dangerDone`).
 - `test/pile-finish.js`: four positions, six deals each, every level.
+- Strength, Expert with vs without (`expertMs 60`): 400 games 48.5% decisive (margin -18), then 800 games 49.8% (margin -9): about **49.4% over 1200**, inside the noise (about ±1.5%). It fixes what people see and costs nothing measurable.
 
 ## The top card joins a run with cards from the hand (Raghav, 15 Dec 2026)
 Screenshot: 7-6-5-4 of spades down, then a separate 3-2-A of spades. "Why would you open another 3 2 1". Cause: `findUseFor` (the use of the pile's top card after taking the pile, all three levels) tried the top card alone on each meld, or a new meld of it plus two hand cards. An ace or a natural 2 doesn't fit 7-6-5-4 on its own, so 3-2-A was its only use (`splitPen` only ranks such a run lower; with nothing else it still wins).
