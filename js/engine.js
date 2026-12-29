@@ -758,9 +758,11 @@
       const v = addOne(m, card);
       if (!v.ok) continue;
       const act = { type: 'addToMeld', meldId: m.id, cardIds: [cardId] };
-      const tier = rankAdd(m, v);
+      const tier = rankAdd(m, v), PG = state.seats[seat] ? smartParams(state, seat) : CFG.smart;
+      if (PG.twoGuard && onTwoWild(m, v, card)) continue;
+      if (PG.pureGuard && meldPure(m) && !v.pure) continue;              // the pile's card spoiling a pure meld: hand the pile back instead
       if (tier === TIER.breakPure) act.confirmImpure = true;
-      const two = isWildType(card) && meldCards(m).some((x) => x.r === 2) && (state.seats[seat] ? smartParams(state, seat) : CFG.smart).wild2;
+      const two = isWildType(card) && meldCards(m).some((x) => x.r === 2) && PG.wild2;
       cands.push({ tier: two ? Math.min(TIER.breakPure, tier + 3) : tier, act });
     }
     const others = me.hand.filter((c) => c.id !== cardId), P0 = state.seats[seat] ? smartParams(state, seat) : CFG.smart;
@@ -913,7 +915,7 @@
     for (const m of melds) {
       const len = meldCards(m).length;
       for (const c of me.hand) {
-        if (isWildType(c) && (len < 5 || countsPure(m))) continue;
+        if (isWildType(c) && (len < 5 || countsPure(m) || (CFG.smart.twoGuard && meldCards(m).some((x) => x.r === 2)))) continue;
         if (m.type === 'set' && !goodSetRank(m.rank) && hasSeqNeighbour(me.hand, c)) continue;
         const v = addOne(m, c);
         if (!v.ok || breaksPure(m, v) || (countsPure(m) && !v.pure)) continue;
@@ -953,6 +955,8 @@
     wildNewHand: 8, wildNewU: .3, wildAddLen: 4, wildAddU: .35, wildAddAny: .7,
     dangerW: 30, wildKeep: 70, wildBase: 15, sameRankW: 12, adjW: 26, gapW: 15, fitW: 60,
     addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, pileJoin: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
+    // pure melds and the partner (Raghav, 29 Dec 2026): see "guarding pure melds" below
+    pureGuard: 1, twoGuard: 1, mateRead: 1, mateShort: 4, mateHoldF: .7, guardLateU: .95,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
     pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, stopZ: 0, stopMin: 12, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
@@ -1016,7 +1020,8 @@
     for (let p = 0; p < N; p++) {
       const b = seats[p]; if (!b || !b.unk) continue;
       // their team's melds: anything natural they held that fits would normally have been added already
-      if (b.n > 2) for (const m of state.teams[teamOf(p)].melds) {
+      // (not of a human, who holds cards on purpose, nor of a big hand being kept back: Raghav, 29 Dec 2026)
+      if (b.n > 2 && !(P.mateRead && (!state.seats[p].bot || b.n >= holdN(state, P)))) for (const m of state.teams[teamOf(p)].melds) {
         if ((m.lt || 0) >= mem.lastPlay[p] || isClosed(m)) continue;
         const suits = m.type === 'seq' ? [m.suit] : SUITS;
         for (const su of suits) for (let r = 1; r <= 13; r++) {
@@ -1181,6 +1186,41 @@
     const o = 1 - teamOf(seat);
     return canGoOut(state, o) && state.seats.some((p, i) => teamOf(i) === o && p.hand.length <= P.raceHand);
   }
+  /* ---------------- guarding pure melds ----------------
+     Raghav, 29 Dec 2026: "There are a lot of complain that the computer adds a joker to pure", "And it adds joker when a
+     meld already has a 2", and "The computer should be able to judge whether the human is hoarding the cards or trying
+     to pick up extra deck or go out". Measured before (all-computer games): a wildcard went into a pure meld about 1.1
+     times a game in ordinary play, 3 in 4 of them while the team had no pure meld yet, and half of those melds never
+     reached 7 cards. Now, outside a plan that goes out this turn:
+     - a wildcard goes into a pure meld only to finish it, once the team has a pure meld already (or in the last turns),
+       with the natural cards gone (wildStrict, counted as below), and never while a teammate is close to emptying the hand
+     - never a wildcard onto a meld that already holds a 2 (its wildcard, or a natural 2 it would spoil)
+     - reading the partner: a teammate with a big hand may be holding the natural cards on purpose, and a human holds
+       cards on purpose anyway, so "they'd have played it by now" isn't assumed of them (beliefs); a teammate down to a few
+       cards is emptying the hand to claim the extra deck or to go out, and the team needs its pure melds for that. */
+  // whether a card added to a meld ends up standing in for another card (a same-suit 2 in its own place is natural)
+  function actsWild(m, v, c) {
+    if (!isWildType(c)) return false;
+    if (m.type === 'set') return !(m.rank === 2 && c.r === 2);
+    const sl = v.slots && v.slots.find((x) => x.c.id === c.id);
+    return !sl || !isNaturalAt(sl.c, sl.r, m.suit);
+  }
+  // a wildcard onto a meld that already holds a 2: either the meld's wildcard, or a natural 2 in a pure meld it would spoil
+  const onTwoWild = (m, v, c) => actsWild(m, v, c) && meldCards(m).some((x) => x.r === 2 && x.id !== c.id);
+  // a teammate (not this seat) down to a few cards: emptying the hand for the extra deck, or about to go out
+  function mateShort(state, seat, P) {
+    const t = teamOf(seat);
+    return state.seats.some((s, p) => p !== seat && teamOf(p) === t && s.hand.length <= P.mateShort);
+  }
+  const holdN = (state, P) => Math.round(rulesOf(state).handSize * P.mateHoldF);   // 9 of 13 cards, 11 of 15
+  // may this wildcard go into this meld that is still pure, in ordinary play (not a plan that goes out this turn)?
+  function pureSpoilOk(state, seat, P, m, len, u) {
+    if (len + 1 < needOf(state)) return false;                                   // only to finish it: 100 points now
+    if (P.mateRead && mateShort(state, seat, P)) return false;                   // the partner is going for the deck or out
+    if (completedInfo(state.teams[teamOf(seat)]).pure === 0 && u < P.guardLateU) return false;   // it may be the team's only pure meld
+    return true;
+  }
+
   function smartMeldMoves(state, seat, P, B) {
     const me = state.seats[seat], T = state.teams[teamOf(seat)], u = raceOn(state, seat, P) ? Math.max(urgency(state), P.raceU) : urgency(state);
     const sets = T.melds.filter((m) => m.type === 'set').length, hand = me.hand, moves = [];
@@ -1195,6 +1235,7 @@
         // card. Hesitate: only to finish the meld or near the end, and rank it lower (Raghav, 4 Dec 2026: "if there is
         // already a 2, try and avoid an additional Joker")
         const onTwo = P.wild2 && isWildType(c) && meldCards(m).some((x) => x.r === 2);
+        if (P.twoGuard && onTwoWild(m, v, c)) continue;                                   // never a second wildcard, never one beside a natural 2
         if (onTwo && !((len + 1 >= needOf(state) && !isComplete(m)) || u > P.wild2U)) continue;
         let score = P.addBase + len * P.addLenW + (m.type === 'set' ? 4 : 0) - (onTwo ? P.wild2Pen : 0) - (P.jokerFirst && isWildType(c) && c.s !== 'J' ? 2 : 0);
         if (len + 1 === needOf(state)) score += P.completeW + (v.pure ? P.pureW : 0);
@@ -1204,6 +1245,7 @@
           if (!P.wildAdd) continue;
           const finishing = len + 1 >= needOf(state) && !isComplete(m);
           if (isComplete(m)) continue;                            // would turn a scored pure meld impure for nothing
+          if (P.pureGuard && !pureSpoilOk(state, seat, P, m, len, u)) continue;
           if (P.wildStrict) {
             // A meld that is still pure is worth double, so a wildcard needs a solid reason to go in (Raghav, 10 Nov 2026):
             // the natural cards that could still fit are gone, or the game is nearly over. (Claiming the extra deck and
@@ -1215,7 +1257,7 @@
               live = (hi1 < 14 ? unseenB(m.suit, hi1 === 13 ? 1 : hi1 + 1) : 0) + (lo1 > 1 ? unseenB(m.suit, lo1 - 1) : 0);
             } else live = SUITS.reduce((a, su) => a + unseenB(su, m.rank), 0);
             const dead = live < P.wildDead, banked = completedInfo(T).pure > 0;
-            if (!(dead || u > P.wildLateU || (finishing && banked && live < P.wildSlim && u > P.wildSlimU))) continue;
+            if (P.pureGuard ? !(dead || u > P.guardLateU) : !(dead || u > P.wildLateU || (finishing && banked && live < P.wildSlim && u > P.wildSlimU))) continue;
           }
           if (!(finishing || (len >= P.wildAddLen && u > P.wildAddU) || u > P.wildAddAny)) continue;
           if (m.type === 'seq' && P.pureFirst && u < P.pureU && completedInfo(T).pure === 0) {     // the team needs one pure meld to go out: protect it
@@ -1578,6 +1620,10 @@
         // claiming the extra deck early is not worth spoiling a meld that is still pure (Raghav's friend, 29 Nov: a Joker
         // went onto a pure run with no show on); late in the game it may be
         if (claim && P.claimPureU && meldPure(m) && !v.pure && urgency(st) < P.claimPureU) continue;
+        // claiming the deck: not with a wildcard onto a 2, and not spoiling a pure meld before the team has one finished
+        // pure or while the partner is close to emptying the hand too (going out this turn may still do either)
+        if (claim && P.twoGuard && onTwoWild(m, v, c)) continue;
+        if (claim && P.pureGuard && meldPure(m) && !v.pure && (completedInfo(T).pure === 0 || (P.mateRead && mateShort(st, seat, P)))) continue;
         out.push({ type: 'addToMeld', meldId: m.id, cardIds: [c.id], confirmImpure: true });
       }
       for (const g of findNewMeldsAll(hand, sets, P, true)) if (checkNewMeld(g, sets).ok) out.push({ type: 'newMeld', cardIds: g.map((c) => c.id) });
