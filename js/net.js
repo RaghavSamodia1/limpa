@@ -86,7 +86,8 @@ function host(code, h) {
 
 /* Guest: connects to a room.
    handlers: onStage(stage), onOpen(), onRoute(via, ms), onMessage(msg), onClose(), onError(kind, err)
-   Errors: 'timeout' (stage tells which step: 'broker' = no room server, 'dialing' = the host's phone did not answer),
+   Errors: 'timeout' (stage tells which step: 'broker' = no room server, 'dialing' = the host's phone did not answer,
+   'linking' = it answered but the phones could not connect),
    'not-found' (no room with that code), or a PeerJS error type. */
 function join(code, h) {
   let conn = null, closed = false, opened = false, brokerTimer = null, dialTimer = null;
@@ -99,7 +100,18 @@ function join(code, h) {
     if (closed) return;
     h.onStage && h.onStage('dialing');
     conn = peer.connect(idFor(code), { reliable: true, serialization: 'json' });
-    dialTimer = setTimeout(() => { if (!opened) fail('timeout'); }, 10000);
+    // 10 s for the host to answer. Once it has, the two phones may still need a while to find a way through (a slow
+    // mobile network, the relay): that is given up to half a minute instead of being cut off and started again.
+    const c0 = conn, t1 = Date.now();
+    const check = () => {
+      if (opened || closed || conn !== c0) return;
+      const pc = c0.peerConnection, st = pc ? (pc.connectionState || pc.iceConnectionState || '') : '';
+      if (pc && pc.remoteDescription && pc.remoteDescription.type && !/failed|closed/.test(st) && Date.now() - t1 < 30000) {
+        h.onStage && h.onStage('linking'); dialTimer = setTimeout(check, 1000); return;
+      }
+      fail('timeout');
+    };
+    dialTimer = setTimeout(check, 10000);
     conn.on('open', () => {
       opened = true; clearTimeout(dialTimer); h.onOpen && h.onOpen();
       const ms = Date.now() - t0;

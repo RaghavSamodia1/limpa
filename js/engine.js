@@ -957,6 +957,8 @@
     addBase: 50, addLenW: 6, newBase: 60, newLenW: 12, wildNewBase: 28, completeW: 90, pureW: 80, pickTier: 6, pilePayoff: 1, wildStrict: 1, joinFirst: 1, joinWild: 1, doneLast: 1, wildOwn: 1, splitPen: 4, outOrder: 1, wildPick: 1, pileJoin: 1, claimPureU: .75, wild2: 1, wild2U: .85, wild2Pen: 40, jokerFirst: 0, followMul: 1, pileWild: 0, dangerShort: 0, bigPile: 0, earlyImpure: 0, raceHand: 0, raceU: .9, wildDead: .35, wildLateU: .88, wildSlim: 0, wildSlimU: .6,
     // pure melds and the partner (Raghav, 29 Dec 2026): see "guarding pure melds" below
     pureGuard: 1, twoGuard: 1, mateRead: 1, mateShort: 4, mateHoldF: .7, guardLateU: .95,
+    // a pile whose top card finishes one of our melds is always taken (Raghav, 29 Dec 2026): see finishesOurs
+    finishTake: 1,
     // expert play: sets only from edge ranks (A K Q J 3 4) until the game is nearly over, card counting for outs,
     // and keeping a wildcard back while the natural card that would finish a pure meld is still likely to come
     pureFirst: 1, pureU: .95, pureNewU: .6, pureLive: 1, finish: 1, outMaxHand: 9, outBudget: 400, outBranch: 7, outDepth: 5, team: 0, claim: 0, rollMarginW: .0004, dangerUse: 90, dangerPile: .4, dangerDone: 30, infMeld: .15, infPass: .75, infThrow: .55, infAge: 16, infHold: 1, infSit: 1, infSitHand: 9, infSitTurns: 12, rollouts: 0, rollMs: 0, rollCands: 4, expertMs: 300, plan: 0, planDrawMs: 0, planThrows: 4, planThrowsAlt: 2, planNoWild: 1, planLoose: 0, planStep: 4, planMinDeals: 2, planMaxDeals: 400, stopZ: 0, stopMin: 12, setMode: 1, midSetU: .85, midSetHand: 3, setKeepRuns: 1, outsW: 9, setOutsW: 4, dangerGapW: 10, waitLive: 2, waitU: .55,
@@ -1558,10 +1560,23 @@
     return plans[searchLines(state, seat, P, B, plans.map((x) => x.acts), P.rollMs, 'plan')].acts;
   }
   // Take the pile or draw: both played out on the same deals (the turn after either is played by the fast Smart player).
+  // A top card that finishes one of our melds (its last card, natural) is always worth the pile: the meld scores at once,
+  // 200 if it stays pure, and a card passed by is there for the other team. The lookahead sometimes chose a plain draw
+  // (in its played-out games a partner picks the card up later), 1 to 3 times in 10. Raghav, 29 Dec 2026: "Munnu left
+  // both the ace of spades... even if it's our pure" (7-6-5-4-3-2 of spades), and the other team took them.
+  function finishesOurs(state, seat) {
+    const top = state.discard[state.discard.length - 1], need = needOf(state);
+    if (!top || isWildType(top)) return false;
+    return state.teams[teamOf(seat)].melds.some((m) => {
+      if (isComplete(m) || meldCards(m).length !== need - 1) return false;
+      const v = addOne(m, top); return v.ok && (v.pure || !meldPure(m));
+    });
+  }
   function searchDraw(state, seat, P, B, plain) {
     if (!state.discard.length || state.pileRefused || !state.stack.length) return plain;
     const test = clone(state); if (!apply(test, seat, { type: 'pickup' }).ok) return plain;
     if (!findUseFor(test, seat, test.mustUse, P.pickTier)) return plain;         // can't use the top card: taking the pile would only mean putting it back
+    if (P.finishTake && finishesOurs(state, seat)) return { type: 'pickup' };
     const opts = [{ type: 'pickup' }, { type: 'draw' }];
     return opts[searchLines(state, seat, P, B, opts.map((a) => [a]), P.planDrawMs, 'draw')];
   }
