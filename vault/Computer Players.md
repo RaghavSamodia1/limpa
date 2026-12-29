@@ -111,6 +111,14 @@ Raghav: "There are a lot of complain that the computer adds a joker to pure", "A
 - Strength: new Smart vs old Smart **49.5% decisive** (2400 games, margin -3); new Expert vs old Expert **52.2% decisive, +18 a game** (400 games, `expertMs 60`). No measurable cost: the spoils it gave up weren't winning games.
 - `test/wild-rule.js` (39 checks): the cases above for Smart and Expert (and Easy for the 2 rule), the human partner holding the aces, and going out still allowed.
 
+## A pile that finishes our meld is always taken (Raghav, 29 Dec 2026)
+A tester's screenshot (3 decks, Bhujia with 7-6-5-4-3-2 of spades, Kachori with both aces of spades on their runs): "Munnu left both the ace of spades... Even if it's our pure ka patta... aur kachori ne utha" (the partner let both aces go though they finished our pure run, and the other team took them).
+- Rebuilt the end position: Easy, Smart and Expert all take the ace and finish the run. Earlier positions (both decks unclaimed, pile of 3 to 20, 4 to 12 cards in hand): Easy and Smart always took it, the **Expert passed 1 to 3 times in 10** (18 of 24 in `test/pile-finish.js`). Its lookahead (`searchDraw`) plays the rest of the game out with every seat as Smart, and in those games a partner often takes the card later, so a plain draw scored about as well; at a real table a human partner may not, and the other team can.
+- `finishTake` (on): when the pile's top card is a natural card that is the last one a team meld needs (6 of 7 down, staying pure if it is pure), the Expert takes the pile without searching. 24 of 24 after, and the card goes onto that meld at every level.
+- Holding the ace while the run is still 7-6-5-4-3 (no 2 yet) with the other team's spades runs open: no level threw it in the rebuilt position (it would finish their run: `dangerDone`).
+- `test/pile-finish.js`: four positions, six deals each, every level.
+- Strength, Expert with vs without (`expertMs 60`): 400 games 48.5% decisive (margin -18), then 800 games 49.8% (margin -9): about **49.4% over 1200**, inside the noise (about ±1.5%). It fixes what people see and costs nothing measurable.
+
 ## The top card joins a run with cards from the hand (Raghav, 15 Dec 2026)
 Screenshot: 7-6-5-4 of spades down, then a separate 3-2-A of spades. "Why would you open another 3 2 1". Cause: `findUseFor` (the use of the pile's top card after taking the pile, all three levels) tried the top card alone on each meld, or a new meld of it plus two hand cards. An ace or a natural 2 doesn't fit 7-6-5-4 on its own, so 3-2-A was its only use (`splitPen` only ranks such a run lower; with nothing else it still wins).
 - `pileJoin`: for each unfinished run of the top card's suit, it also tries the top card with 1, 2 or 3 same-suit cards from the hand (the fewest that work), when that beats the top card alone. Never a move that spoils a pure meld. The rest of the hand follows in the same turn as usual.

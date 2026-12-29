@@ -459,7 +459,7 @@ const ringBg = (p, low) => `conic-gradient(${low ? 'var(--bad)' : 'var(--accent)
 /* ---------------- online rooms ----------------
    Host: runs the rules and the computer players, checks every move, and sends each guest a copy of the game
    with only that guest's own hand in it. Guest: shows what it is sent and forwards moves to the host. */
-const NETCFG = { awayMs: 180000, heartbeatMs: 8000, deadMs: 30000, rejoinTries: 60 };
+const NETCFG = { awayMs: 180000, heartbeatMs: 8000, deadMs: 30000, rejoinTries: 60, joinWaitMs: 180000 };
 const ROOM_RE = /^[0-9]{6}$/;
 const isHost = () => !!UI.net && UI.net.role === 'host';
 const isGuest = () => !!UI.net && UI.net.role === 'guest';
@@ -660,19 +660,33 @@ function joinRoom(code, ready) {
   if (!ready) return loadNet(() => joinRoom(code, true), () => { UI.joinMsg = 'Online rooms could not load. Check your connection and try again.'; render(); });
   const sess = readJSON('session');
   const N = UI.net = { role: 'guest', code, status: 'connecting', error: '', token: sess && sess.code === code ? sess.token : null, mySeat: sess && sess.code === code ? sess.seat : null, tries: 0, joined: false };
-  UI.G = null; UI.screen = 'room'; UI.joinMsg = ''; UI.lobby = null; render();
+  UI.G = null; UI.screen = 'room'; UI.joinMsg = ''; UI.lobby = null; N.t0 = Date.now(); render();
   guestConnect(); keepAwake();
+  N.tick = setInterval(() => {                               // the "Still trying 0:42" clock, without redrawing the screen
+    if (N !== UI.net || N.joined) { clearInterval(N.tick); return; }
+    const el = document.getElementById('joinT'); if (el) el.textContent = clock(Date.now() - N.t0);
+  }, 1000);
   N.beat = setInterval(() => {
     if (!isGuest() || N !== UI.net) return;
     guestSend({ t: 'ping' });
     if (N.status === 'connected' && Date.now() - (N.lastMsg || 0) > NETCFG.deadMs) guestLost();
   }, NETCFG.heartbeatMs);
 }
+const clock = (ms) => { const t = Math.floor(ms / 1000); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+// A friend who stops waiting before getting in: counted with what the screen was saying and for how long, so the
+// usage counts show where joins stall (29 Dec 2026: web joins left no trace at all, success or failure).
+function countGaveUp(how) {
+  const N = UI.net; if (!isGuest() || N.joined || N.gaveUp) return; N.gaveUp = true;
+  const t = (Date.now() - (N.t0 || Date.now())) / 1000;
+  count('room_join', 'gaveup.' + (N.stage || 'start') + '.' + (t < 10 ? '0-10s' : t < 30 ? '10-30s' : t < 60 ? '30-60s' : t < 120 ? '1-2min' : '2min+') + (how ? '.' + how : ''));
+}
+window.addEventListener('pagehide', () => { if (isGuest() && !UI.net.joined) { countGaveUp('closed'); if (window.Metrics) Metrics.flush(true); } });
 function guestConnect() {
   const N = UI.net; if (!isGuest()) return;
   if (N.tr) { try { N.tr.close(); } catch (e) {} }
   N.tr = LimpaNet.join(N.code, {
-    onStage(st) { if (N === UI.net && !N.joined) { N.stage = N.waited && (st === 'broker' || st === 'dialing') ? 'waiting' : st; if (UI.screen === 'room') render(); } },
+    // N.raw: the step this try is on; N.stage: what the screen says (while trying again, the reason it is waiting)
+    onStage(st) { if (N === UI.net && !N.joined) { N.raw = st; if (!N.waited || st === 'linking') N.stage = st; if (UI.screen === 'room') render(); } },
     onOpen() {
       const pf = profile(); N.lastMsg = Date.now(); N.stage = 'hello'; if (UI.screen === 'room' && !N.joined) render();
       const tr = N.tr, stamp = N.lastMsg;
@@ -686,16 +700,19 @@ function guestConnect() {
     onError(kind) {
       if (N !== UI.net) return;
       if (N.joined) { guestLost(); return; }
-      // The host's phone drops off the room server while it is away sharing the code, so a friend who taps the code at
-      // once was told "No room found" seconds before the host came back (22 Dec 2026). Keep looking for half a minute,
-      // each time on a fresh connection (a second try on the same one got no answer from the room server).
-      if (kind === 'not-found' && Date.now() - (N.since = N.since || Date.now()) < (window.__limpaRoomWait || 30000)) {
-        N.stage = 'waiting'; N.waited = true; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 2500); return;
+      // The host's phone drops off the room server, or stops answering, while it is away sharing the code (in WhatsApp
+      // the page is paused), so a friend who taps Join at once found no room (22 Dec 2026). No web friend ever got in
+      // (29 Dec 2026: 0 of 41), so the friend now keeps trying for 3 minutes, each time on a fresh connection, and the
+      // screen says what it is waiting for. Only a browser without online play stops at once.
+      const asked = N.raw, waited = Date.now() - (N.since = N.since || Date.now());
+      if (kind !== 'browser-incompatible' && waited < (window.__limpaRoomWait || NETCFG.joinWaitMs)) {
+        N.stage = kind === 'not-found' ? 'waiting' : kind === 'timeout' && asked === 'dialing' ? 'answer' : 'retry';
+        N.waited = true; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, kind === 'not-found' ? 2500 : 800); return;
       }
-      if (kind === 'timeout' && (N.first = (N.first || 0) + 1) < 3) { N.stage = 'retry'; render(); setTimeout(() => { if (N === UI.net && !N.joined) guestConnect(); }, 300); return; }
-      count('room_join', 'failed.' + kind + (kind === 'timeout' ? '.' + (N.stage || '') : ''));   // why, so the counts can tell a wrong code from a phone that didn't answer
-      leaveRoom(kind === 'not-found' ? 'No room found with that code. Check the code, and ask the host to keep Limpa Canasta open on screen while you join.'
-        : kind === 'timeout' && (N.stage === 'dialing' || N.stage === 'waiting') ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
+      count('room_join', 'failed.' + kind + (kind === 'timeout' ? '.' + (asked || '') : ''));   // why, so the counts can tell a wrong code from a phone that didn't answer
+      leaveRoom(kind === 'browser-incompatible' ? "This browser can't play online. Try Chrome or Safari, or the Limpa Canasta app."
+        : kind === 'not-found' ? 'No room found with that code. Check the code, and ask the host to keep Limpa Canasta open on screen while you join.'
+        : kind === 'timeout' && asked === 'dialing' ? "Found the room, but the host's phone didn't answer. Ask the host to keep Limpa open on screen, then try again."
         : "Couldn't connect to the room. Check your internet connection and try again.", true);
     },
   });
@@ -771,8 +788,9 @@ function leaveRoom(msg, silent) {
   if (N) {
     if (isHost()) { Object.keys(N.peers).forEach((k) => N.tr.send(k, { t: 'bye' })); store.set('host', ''); }
     else if (N.tr && N.joined && !silent) guestSend({ t: 'leave' });
+    else if (!N.joined && !msg) countGaveUp();
     if (isGuest() && (!msg || !silent || !/connect|room found/i.test(msg))) store.set('session', '');
-    clearInterval(N.timer); clearInterval(N.beat); clearTimeout(N.retry);
+    clearInterval(N.timer); clearInterval(N.beat); clearInterval(N.tick); clearTimeout(N.retry);
     const tr = N.tr; setTimeout(() => { try { tr && tr.close(); } catch (e) {} }, 400);
   }
   UI.net = null; UI.G = null; UI.modal = null; UI.cover = null; UI.screen = 'menu'; UI.lobby = null;
@@ -1403,16 +1421,20 @@ function renderJoin() {
 }
 
 // One row on every phone: Copy is an icon button so Invite and WhatsApp keep their words at 320 px (room screen and in-game menu)
-const shareRow = (code) => `<div class="sharerow">
+const shareRow = (code, note) => `<div class="sharerow">
       <button class="btn sm" data-act="share">${ic('share')}Invite</button>
       <a class="btn sm green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText(code))}">WhatsApp</a>
-      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>`;
+      <button class="btn sm ghost sq" data-act="copyLink" aria-label="Copy invite link">${ic('copy')}</button></div>
+${note ? `<p class="sharenote">After you send it, come back to this screen: friends can only join while it's open.</p>` : ''}`;
 function renderRoom() {
   const N = UI.net, L = UI.lobby, host = isHost();
   const stText = N.status === 'ready' || N.status === 'connected' ? 'Room open' : N.status === 'lost' ? 'Reconnecting…' : N.status === 'error' ? 'Not connected' : 'Connecting…';
   const stCls = N.status === 'ready' || N.status === 'connected' ? 'ok' : N.status === 'error' || N.status === 'lost' ? 'bad' : '';
   const head = `<div class="codebox"><small>ROOM CODE</small><b>${esc(N.code)}</b><span class="st ${stCls}">${stText}</span></div>`;
-  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px;text-align:center;text-wrap:balance">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…', waiting: 'Looking for the room… If the host is sharing the code, ask them to come back to Limpa Canasta.', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div><button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
+  if (!L) return `<div class="screen room-screen"><div class="room"></div>${head}<div class="muted" style="font-size:15px;text-align:center;text-wrap:balance">${esc({ broker: 'Reaching the matchmaking server…', dialing: 'Finding the host…',
+    waiting: "Looking for the room… It isn't open right now. If the host is sharing the code, it opens as soon as they're back in Limpa Canasta." + (Date.now() - (N.t0 || Date.now()) > 30000 ? ' Check the code is right too.' : ''),
+    answer: "Found the room. Waiting for the host's phone to answer: ask them to come back to Limpa Canasta.",
+    linking: 'Found the host. Connecting, which can take a few seconds on a slow network…', hello: 'Found the host, joining…', retry: 'Slow connection, trying again…' }[N.stage] || 'Joining…')}</div>${N.waited ? `<p class="joinwait">Still trying <b id="joinT">${clock(Date.now() - (N.t0 || Date.now()))}</b> · for up to 3 minutes</p>` : ''}<button class="btn ghost sm" data-act="leaveRoom">${ic('back')}Cancel</button></div>`;
   // The same table as New game (Raghav, 14 Dec 2026: Open Items 14): your seat at the bottom, your partner opposite.
   // Under each seat a chip in the New game style says who sits there; on the host's phone it is the button that changes it.
   const me = host || !(N.mySeat >= 0 && N.mySeat < L.seats.length) ? 0 : N.mySeat;   // (the seat comes with the lobby; 0 if it ever didn't)
@@ -1433,7 +1455,7 @@ function renderRoom() {
     return ava + name + chip;
   };
   const waiting = L.seats.filter((s) => !s.bot && !s.joined).length;
-  const share = shareRow(N.code);
+  const share = shareRow(N.code, !L.seats.some((x, i) => i && x.joined));
   let foot;
   if (host) foot = `${N.status === 'error' ? `<div class="joinmsg">${esc(N.error)}</div><button class="btn red" data-act="roomRetry">Try again</button>` : ''}
       ${ruleCard(L)}
