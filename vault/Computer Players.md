@@ -98,6 +98,19 @@ Still open: 17% of throws fit some opponent meld (mostly no safe card left; a sm
 - `test/wild-rule.js`: 7-2(=6)-5-4-3 of clubs early on, a Joker in hand: it stays in hand (Smart and Expert).
 - Not a deck change: Jokers stay 4 (a misread "reduce Jokers to 2" was built and reverted before shipping).
 
+## Guarding pure melds, reading the partner (Raghav, 29 Dec 2026)
+Raghav: "There are a lot of complain that the computer adds a joker to pure", "And it adds joker when a meld already has a 2", "The computer should be able to judge whether the human is hoarding the cards or trying to pick up extra deck or go out".
+- Measured first (all-computer games, `smartMeldMoves` and plans): a wildcard went into a pure meld about **1.0 (Smart) / 1.1 (Expert) times a game in ordinary play**, plus 0.2 in turns that went out and 0.1 in turns that claimed the deck. Of the ordinary ones: 3 in 4 while the team had **no pure meld finished yet**, half didn't finish the meld, and half of those melds **never reached 7 cards**. Easy only did it in deck-claiming plans. A wildcard onto a meld holding a 2 (a natural 2 it spoils, or the meld's own wildcard 2): 0.13 a game for Smart.
+- Root cause for the partner complaint: the Expert's hand reading assumed a player "would have added that by now" to a team meld (`infMeld`), so a natural card a human partner was holding on purpose counted as gone, and the Joker went in.
+- New rules (`pureGuard`, `twoGuard`, `mateRead`, all on, in "guarding pure melds" in `js/engine.js`). Outside a plan that goes out this turn:
+  - a wildcard goes into a pure meld only to **finish** it, only once the team has a **pure meld finished** (or in the last turns, `guardLateU .95`), only with the natural cards gone, and never while a **teammate is down to 4 cards or fewer** (emptying the hand for the extra deck, or about to go out);
+  - **never a wildcard onto a meld that holds a 2**, even to finish it (any level, the pile's card and deck-claiming plans included);
+  - the pile's top card never spoils a pure meld (the pile goes back instead), and a deck-claiming plan spoils one only once the team has a pure meld and the partner isn't close to emptying the hand;
+  - hand reading: "would have played it by now" is not assumed of a **human** (they hold cards on purpose) or of anyone keeping a **big hand** (9+ of 13 cards, `mateHoldF .7`).
+- After: ordinary-play spoils **1.02 -> 0.02 a game** (Smart, 120 games); a wildcard onto a 2-meld only in turns that go out (0.13 -> 0.03, all going out).
+- Strength: new Smart vs old Smart **49.5% decisive** (2400 games, margin -3); new Expert vs old Expert **52.2% decisive, +18 a game** (400 games, `expertMs 60`). No measurable cost: the spoils it gave up weren't winning games.
+- `test/wild-rule.js` (39 checks): the cases above for Smart and Expert (and Easy for the 2 rule), the human partner holding the aces, and going out still allowed.
+
 ## The top card joins a run with cards from the hand (Raghav, 15 Dec 2026)
 Screenshot: 7-6-5-4 of spades down, then a separate 3-2-A of spades. "Why would you open another 3 2 1". Cause: `findUseFor` (the use of the pile's top card after taking the pile, all three levels) tried the top card alone on each meld, or a new meld of it plus two hand cards. An ace or a natural 2 doesn't fit 7-6-5-4 on its own, so 3-2-A was its only use (`splitPen` only ranks such a run lower; with nothing else it still wins).
 - `pileJoin`: for each unfinished run of the top card's suit, it also tries the top card with 1, 2 or 3 same-suit cards from the hand (the fewest that work), when that beats the top card alone. Never a move that spoils a pure meld. The rest of the hand follows in the same turn as usual.
