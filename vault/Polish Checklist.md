@@ -28,7 +28,7 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 - Sheets: the main action is visible without scrolling on 375 x 667 and 360 x 640 (pin it at the bottom of the sheet if the content can't shrink enough).
 - Check 320 x 568 too (container queries for the New game seats go down to a 260 px table).
 - The menu and New game never scroll, 320×568 to 430×932 (`tools/check-screens.js` fails if they do). Longer screens and sheets may scroll, but must scroll to their end and keep their main action pinned in view (room Start, results Play again).
-- Plates, chips and labels that sit over a line or another element are solid: a see-through plate shows the line under the text. `tools/check-screens.js` flags any see-through label with an edge behind it (check 11).
+- Plates, chips and labels that sit over a line or another element are solid: a see-through plate shows the line under the text. `tools/check-screens.js` flags any see-through label with an edge behind it (check 11). Thick frosted glass (blur 16 px or more, tint .85 or more) counts as solid; thinner glass does not.
 - Text 11 px or more (12 px for notes); `check-screens` flags anything smaller.
 - Headings and short notes use `text-wrap: balance`; paragraphs, list items and muted notes use `text-wrap: pretty` (no word alone on a last line).
 - Longest names: `node tools/check-screens.js --long` uses 14-letter player names and 16-letter team names; a name may shorten with "…" but nothing may overlap or spill. In a sentence ("… is thinking"), only the name shortens.
@@ -42,6 +42,7 @@ Run it before a PR that touches the table, cards or any screen. Tools: `tools/me
 
 ## Accessibility
 - Contrast: `node tools/check-screens.js` walks every visible text against its nearest solid ground (4.5:1, 3:1 for large text; icons need 3:1). 13 Dec: clean after the How to play team chips became drawn icons and the extra-deck count badge moved to #CC4318.
+- Words on glass, a gradient or the bare sky: check 15 of `check-screens` hides the words, takes a picture and measures each word against the pixels really under it (30 Dec 2026, with the glass look). Run it in light and `--dark` after any colour, tint or blur change.
 - Every button has a name; icon-only buttons have `aria-label`. Cards without one get `role="img"` and the card's name.
 - Focus rings visible (`:focus-visible`); status cues never colour only.
 - Every sheet is a dialog named by its title (`role="dialog"`, `aria-modal`, `aria-labelledby`, set in `render()` for any `.ov > .modal`); focus moves into it when it opens; the screen behind is `inert` while it is open; Escape closes it (like Android's back button).

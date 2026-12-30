@@ -15,7 +15,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
     if (init) await c.addInitScript(init);
     const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); return p; };
   const theme = (p) => p.evaluate(() => document.documentElement.getAttribute('data-theme'));
-  const bg = (p) => p.evaluate(() => getComputedStyle(document.querySelector('.row') || document.body).backgroundColor);
+  const bg = (p) => p.evaluate(() => getComputedStyle(document.querySelector('.rows') || document.body).backgroundColor);   // the list's glass pane (its rows are clear since the glass look, 30 Dec 2026)
   const settings = async (p) => { await p.click('[data-act=goSettings]'); await p.waitForTimeout(300); };
 
   // ---- Automatic (the default) follows the phone, from the first frame
