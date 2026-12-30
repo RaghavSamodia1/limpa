@@ -116,7 +116,8 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         const solid = (u) => { const uc = getComputedStyle(u), ub = rgb(uc.backgroundColor), bi = uc.backgroundImage;
           // a gradient counts as solid only when every colour in it is opaque (a footer that fades in from clear is not: 14 Dec, the room's Waiting button)
           const clearStop = /gradient\(/.test(bi) && [...bi.matchAll(/rgba\([^)]*,\s*([\d.]+)\)|transparent/g)].some((m) => m[0] === 'transparent' || +m[1] < .97);
-          return (bi !== 'none' && !clearStop) || (ub && ub.a > .97); };
+          const frosted = /blur\(([\d.]+)px/.test(uc.backdropFilter || '') && +RegExp.$1 >= 16 && ub && ub.a >= .85;   // thick frosted glass (a sheet, Glass 30 Dec 2026) hides what lies behind it too
+          return (bi !== 'none' && !clearStop) || (ub && ub.a > .97) || frosted; };
         const len = (v, of) => (v.endsWith('%') ? of * parseFloat(v) / 100 : parseFloat(v) || 0);
         const inside = (s, x, y) => { if (x < s.x0 || x > s.x1 || y < s.y0 || y > s.y1) return false; if (!s.rx || !s.ry) return true;
           const dx = x - Math.min(Math.max(x, s.x0 + s.rx), s.x1 - s.rx), dy = y - Math.min(Math.max(y, s.y0 + s.ry), s.y1 - s.ry); return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1; };
@@ -154,6 +155,52 @@ const STATES = ONLY.length ? STATES0.filter((s) => ONLY.includes(s)) : STATES0; 
         await pg.addScriptTag({ content: AXE });
         const v = await pg.evaluate(async () => (await axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((x) => 'a11y ' + x.impact + ': ' + x.help + ' (' + x.nodes.slice(0, 2).map((n) => n.target.join(' ')).join(', ') + ')'));
         for (const i of v) (found[i] = found[i] || []).push(tag + '/' + st);
+      }
+      // 15 words on glass, a gradient or the bare sky (check 7 can only judge words over a solid colour; Glass, 30 Dec 2026):
+      //    hide every word, take a picture, then compare each word's colour with the pixels that were really under it.
+      //    The least readable 5% of those pixels count, so a busy blur under a thin pane fails. A word mostly cut off (by the
+      //    screen's edge or a scrolling box) is left for when it scrolls into view.
+      {
+        const words = await pg.evaluate(() => {
+          const rgb = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; };
+          const solid = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return false; const c = rgb(cs.backgroundColor); if (c && c.a >= 1) return true; } return false; };
+          const moving = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.getTiming().iterations !== Infinity).map((a) => a.effect.target);
+          const out = [], tw = document.createTreeWalker(document.getElementById('app'), NodeFilter.SHOW_TEXT);
+          const pe = document.createElement('style'); pe.textContent = '#app *{pointer-events:auto!important}'; document.head.appendChild(pe);   // so the test below finds what is painted on top
+          const onTop = (el, r) => [.15, .5, .85].every((fx) => [.2, .5, .8].every((fy) => { const t = document.elementFromPoint(Math.min(innerWidth - 1, r.left + r.width * fx), Math.min(innerHeight - 1, r.top + r.height * fy)); return t && (el.contains(t) || t.contains(el)); }));   // not under a sheet or a pinned bar, even in part
+          const clip = (el, r) => { let { left, top, right, bottom } = r; top = Math.max(top, 0); bottom = Math.min(bottom, innerHeight); for (let e = el; e && e.nodeType === 1; e = e.parentElement) { if (getComputedStyle(e).overflow === 'visible') continue; const c = e.getBoundingClientRect(); left = Math.max(left, c.left); top = Math.max(top, c.top); right = Math.min(right, c.right); bottom = Math.min(bottom, c.bottom); } return { left, top, right, bottom, width: right - left, height: bottom - top }; };   // a word cut short with "…" only covers its box
+          while (tw.nextNode()) {
+            const n = tw.currentNode, el = n.parentElement, t = n.textContent.trim();
+            if (!t || /^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(t) || el.closest('[aria-hidden="true"], .ghost, .card, .back, .ht-pic, .ava, .sava, .fan, .qrtile, :disabled, [aria-disabled="true"]') || solid(el) || moving.some((m) => m.contains(el))) continue;   // WCAG leaves disabled controls out
+            let op = 1; for (let e = el; e; e = e.parentElement) op *= +getComputedStyle(e).opacity; if (op < .99) continue;
+            const cs = getComputedStyle(el), fg = rgb(cs.color); if (!fg || fg.a < .3) continue;
+            const px = parseFloat(cs.fontSize), large = px >= 24 || (+cs.fontWeight >= 700 && px >= 18.66);
+            const rg = document.createRange(); rg.selectNodeContents(n);
+            for (const r0 of rg.getClientRects()) { const r = clip(el, r0); if (r.height < r0.height * .6 || r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth || !onTop(el, r)) continue;
+              out.push({ x: Math.max(0, r.left + 1), y: Math.max(0, r.top + 1), w: Math.min(innerWidth, r.right - 1) - Math.max(0, r.left + 1), h: Math.min(innerHeight, r.bottom - 1) - Math.max(0, r.top + 1), fg, large, label: (el.className && String(el.className).split(' ')[0] || el.tagName.toLowerCase()) + ' "' + t.slice(0, 24) + '"' }); }
+          }
+          pe.remove();
+          const s = document.createElement('style'); s.id = 'hidewords'; s.textContent = '#app *,#app *::before,#app *::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}';
+          document.head.appendChild(s); return out; });
+        await pg.waitForTimeout(60);
+        const shot = await pg.screenshot();
+        const faint = await pg.evaluate(async ([b64, words, dbg]) => {
+          document.getElementById('hidewords').remove();
+          const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+          const k = img.width / innerWidth, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+          const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(img, 0, 0);
+          const f = (v) => (v /= 255) <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4), lum = (r, g, b) => .2126 * f(r) + .7152 * f(g) + .0722 * f(b);
+          const out = [];
+          for (const w of words) {
+            const x0 = Math.round(w.x * k), y0 = Math.round(w.y * k), ww = Math.max(1, Math.round(w.w * k)), hh = Math.max(1, Math.round(w.h * k));
+            const d = cx.getImageData(x0, y0, ww, hh).data, lf = lum(w.fg.r, w.fg.g, w.fg.b), cs = [];
+            const a = w.fg.a, mixf = (c, b) => c * a + b * (1 - a);   // a see-through word colour lands on each pixel differently
+            for (let i = 0; i < d.length; i += 8) { const lb = lum(d[i], d[i + 1], d[i + 2]), lw = a < 1 ? lum(mixf(w.fg.r, d[i]), mixf(w.fg.g, d[i + 1]), mixf(w.fg.b, d[i + 2])) : lf; cs.push((Math.max(lw, lb) + .05) / (Math.min(lw, lb) + .05)); }
+            cs.sort((a, b) => a - b); const worst = cs[Math.floor(cs.length * .05)];
+            if (worst < (w.large ? 3 : 4.5)) out.push('faint text on glass or a picture: ' + w.label + ' ' + worst.toFixed(2) + ':1' + (dbg ? ` @${Math.round(w.x)},${Math.round(w.y)} ${Math.round(w.w)}x${Math.round(w.h)}` : ''));
+          }
+          return out; }, [shot.toString('base64'), words, !!process.env.CHECK15_AT]);   // CHECK15_AT=1 adds where each faint word is
+        for (const i of new Set(faint)) (found[i] = found[i] || []).push(tag + '/' + st);
       }
       if (OUT) await pg.screenshot({ path: `${OUT}/${tag}${DARK ? '-dark' : ''}-${st}.png` });
     }
