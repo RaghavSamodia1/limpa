@@ -89,3 +89,5 @@ Raghav, 29 Dec 2026, a tester's screenshot with "Munnu left both the ace of spad
 
 Raghav, 30 Dec 2026: "Do a liquid glass redesign and merge". Done in #54 as a glass look of our own (no Apple marks or icons): see-through controls and panes, capsules, glass sheets, pools of light in the sky; readability measured on the real pixels (check 15), which also found four colours that were already too faint (fine print at the bottom of the sky, the Gold chip, the night "Canasta", green buttons).
 
+
+Raghav, 31 Dec 2026: "The dark mode has a beige glow in the bag round update the colour". The morning sun behind the menu's cards kept its beige at night. Done in #55: a rose glow at night (menu and loading screen), and a rose left pool instead of a brownish ember one.

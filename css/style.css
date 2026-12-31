@@ -1369,6 +1369,7 @@ button.rated{color:#A8401A}   /* the accent was 3.4:1 on card stock */
 [data-theme=dark] .card.wild{background:linear-gradient(180deg,#F4ECE3 40%,#DCD3F2 100%)}
 [data-theme=dark] .fin .fc,[data-theme=dark] .hs-cards i{background:#F4ECE3}
 [data-theme=dark] .btn:disabled{color:var(--ink-3)}   /* the paper behind it is a token already (--stock-rgb) */
+[data-theme=dark] .fan3::before{background:radial-gradient(circle,rgba(232,96,138,.62) 0,rgba(190,52,110,.38) 34%,rgba(128,56,160,.16) 56%,rgba(128,56,160,0) 70%)}   /* the menu's sun at night: a rose glow in the night sky's colours (Raghav, 31 Dec 2026: the morning beige glowed on the dark sky) */
 [data-theme=dark] .lobby-foot .btn:disabled{background:var(--cream-2)}   /* solid, as in light: the list scrolls under it */
 [data-theme=dark] .ht-step b i{color:#1F140F}   /* the step number: a light disc at night, so dark figures */
 [data-theme=dark] .ht-pt b{color:#14110E}       /* points on the bright green / red tags */
@@ -1420,7 +1421,7 @@ button.rated{color:#A8401A}   /* the accent was 3.4:1 on card stock */
   --gl-ring:inset 0 0 0 1px rgba(255,255,255,.5); --gl-top:inset 0 1px 0 rgba(255,255,255,.9); --gl-btn:rgba(255,255,255,.5);   /* a pane's rim, its lit top edge, a round button on a bar */
 }
 :root[data-theme=dark]{
-  --pools:radial-gradient(70% 38% at 6% 40%,rgba(255,120,60,.15),rgba(255,120,60,0) 70%),
+  --pools:radial-gradient(70% 38% at 6% 40%,rgba(220,60,100,.13),rgba(220,60,100,0) 70%),   /* rose, not ember: an orange pool turned brown on the night sky (31 Dec) */
           radial-gradient(64% 40% at 100% 66%,rgba(210,50,110,.2),rgba(210,50,110,0) 70%),
           radial-gradient(84% 34% at 24% 106%,rgba(120,80,210,.2),rgba(120,80,210,0) 72%);
   --gl-rgb:56,38,30; --rim:255,228,208;
