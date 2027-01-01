@@ -68,7 +68,10 @@ async function capture(b) {
   // Chromium has no notch, so the app's safe-area insets are 0. Swap in a copy of the stylesheet with an iPhone's
   // insets, which keeps every screen's top clear of the frame's status bar and island.
   const css = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8').replace(/\.\.\/fonts\//g, furl(path.join(ROOT, 'fonts')) + '/')
-    .replace(/env\(safe-area-inset-top\)/g, SAFE_TOP + 'px').replace(/env\(safe-area-inset-bottom\)/g, '24px');
+    .replace(/env\(safe-area-inset-top\)/g, SAFE_TOP + 'px').replace(/env\(safe-area-inset-bottom\)/g, '24px')
+    // the app measures the insets with a hidden probe that has env() in its own style (inset() in js/app.js): give it the
+    // same insets, or the top bar moves down and the name pills don't (hidden under a solid bar, seen through the glass one)
+    + `\nbody>div[style*="safe-area-inset-top"]{padding:${SAFE_TOP}px 0 24px!important}`;
   fs.writeFileSync(path.join(TMP, 'style.css'), css);
   await pg.goto(furl(path.join(ROOT, 'index.html')) + '?demo');
   await pg.evaluate((href) => { document.querySelector('link[rel=stylesheet]').href = href; }, furl(path.join(TMP, 'style.css')));
