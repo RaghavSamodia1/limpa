@@ -49,9 +49,7 @@ FAIR AND PRIVATE
 ## What's new (1.1.1)
 Limpa's Breakfast is now called Limpa Canasta: the same game, with your friends, ratings and looks kept.
 
-New: a dark mode for evening games. It follows your phone, or pick Light or Dark in Settings > Appearance. And sign in with Apple or Google in one tap. Share the app from the menu: a QR code for the friend next to you, or an invite for WhatsApp.
-
-Also new in 1.1: six players, 3 v 3 with three decks. Table rules: change the meld size, what you need to go out and the extra decks. Card points: a new way to score where every melded card counts. Invite notices when a friend asks you to play, friend codes you can share on WhatsApp, a smoother start and a fresh look.
+New: a fresh glass look, and a dark mode for evening games that follows your phone (or pick in Settings > Appearance). Sign in with Apple or Google in one tap. Share the app from the menu with a QR code or a WhatsApp invite. New players get a short guided first game, and the computer plays smarter with Jokers and the pile.
 
 ## In-App Event (App Store, optional)
 - **Event name (30):** Six players and card points
